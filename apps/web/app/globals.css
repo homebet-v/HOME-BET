@@ -314,12 +314,8 @@ html::-webkit-scrollbar-button {
   border-color: var(--kairo-gold-line);
 }
 
-[data-casino-palette="kairo"] .house-game-collection .casino-scroll {
-  gap: 8px;
-}
-
-[data-casino-palette="kairo"] .house-game-collection .casino-scroll > div {
-  flex: 0 0 calc((100% - 16px) / 3);
+[data-casino-palette="kairo"] .kairo-home-game-grid {
+  gap: 12px;
 }
 
 [data-casino-palette="kairo"] .house-cover-action {

@@ -47,7 +47,7 @@ export function GameCatalog({ games }: { games: readonly CatalogGame[] }) {
       <FilterRibbon label="Categoría" value={category} onChange={setCategory} options={[["", "Todos"], ...Object.entries(categoryNames).filter(([id]) => games.some((game) => game.category === id))]} />
     </div>
     <div className="flex items-center justify-between gap-3"><p role="status" className="text-xs text-zinc-400">{filtered.length} de {games.length} juegos</p>{(query || category || provider) && <button type="button" onClick={() => { setQuery(""); setCategory(""); setProvider(""); }} className="text-xs text-white underline underline-offset-4">Limpiar filtros</button>}</div>
-    {filtered.length === 0 ? <p className="py-8 text-center text-sm text-zinc-400">No encontramos juegos con esos filtros.</p> : <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    {filtered.length === 0 ? <p className="py-8 text-center text-sm text-zinc-400">No encontramos juegos con esos filtros.</p> : <ul className="kairo-catalog-game-grid grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
       {filtered.map((game) => <li key={game.slug} className="kairo-catalog-game-card relative overflow-hidden rounded-xl border border-violet-500/40 bg-[#1b1026]">
         {game.coverImage && <div className={`relative ${game.runtime && game.coverFormat !== "portrait" ? "aspect-[3/2]" : "aspect-[4/5]"} overflow-hidden`}>
           <img src={game.coverImage} style={{ imageRendering: game.artStyle === "pixel" ? "pixelated" : "auto" }} alt={`Portada de ${game.name}`} loading="lazy" className={`h-full w-full object-contain ${game.edition ? `edition-cover edition-cover-${game.edition.toLowerCase()}` : ""}`} />

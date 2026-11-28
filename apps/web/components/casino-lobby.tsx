@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import { GameCollection } from "@/components/game-collection";
 import { HouseFrame } from "@/components/house-frame";
@@ -18,6 +18,53 @@ function subscribeToBannerPreference(onChange: () => void) {
 
 function allowsAnimatedBanners() {
   return window.matchMedia(animatedBannerQuery).matches;
+}
+
+const stillBannerMs = 8000;
+const videoBannerFallbackMs = 12000;
+const bannerSlideMs = 700;
+
+function BannerFrame({ banner, rounded, video, loop }: { banner: Appearance["banners"][number]; rounded: boolean; video: boolean; loop: boolean }) {
+  return <div className={`relative w-full overflow-hidden ${rounded ? "rounded-xl" : ""}`}><img src={banner.image} alt={banner.alt || "Banner de la casa"} className="aspect-[3/1] w-full object-cover" />{video && banner.video && <video poster={banner.image} autoPlay muted loop={loop} playsInline preload="metadata" aria-hidden="true" onError={(event) => { event.currentTarget.remove(); }} className="pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden"><source src={banner.video.replace(/\.mp4$/, ".webm")} type="video/webm" /><source src={banner.video} type="video/mp4" /></video>}</div>;
+}
+
+function HouseBanners({ banners, animate, preview, rounded }: { banners: Appearance["banners"]; animate: boolean; preview: boolean; rounded: boolean }) {
+  const rotate = !preview && banners.length > 1;
+  const slide = rotate && animate;
+  const [index, setIndex] = useState(0);
+  const [sliding, setSliding] = useState(true);
+  const slides = slide ? [...banners, banners[0]] : banners;
+  useEffect(() => {
+    if (!rotate) return;
+    if (slide && index >= banners.length) {
+      const timer = window.setTimeout(() => {
+        setSliding(false);
+        setIndex(0);
+      }, bannerSlideMs + 50);
+      return () => window.clearTimeout(timer);
+    }
+    const banner = banners[index];
+    if (!banner) return;
+    const timer = window.setTimeout(() => {
+      if (slide) {
+        setSliding(true);
+        setIndex((current) => current + 1);
+        return;
+      }
+      setIndex((current) => (current + 1) % banners.length);
+    }, banner.video && animate ? videoBannerFallbackMs : stillBannerMs);
+    return () => window.clearTimeout(timer);
+  }, [rotate, slide, index, animate, banners]);
+  if (slide) {
+    const count = slides.length;
+    return <section aria-label="Banners de la casa" className={`overflow-hidden border-b border-white/10 ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}><div className={rounded ? "overflow-hidden rounded-xl" : "overflow-hidden"}><div className={`flex ${sliding ? "transition-transform duration-700 ease-in-out motion-reduce:transition-none" : ""}`} style={{ width: `${count * 100}%`, transform: `translateX(-${(index * 100) / count}%)` }}>{slides.map((banner, bannerIndex) => {
+      const current = bannerIndex === index;
+      const playVideo = current && bannerIndex < banners.length && Boolean(banner.video);
+      return <div key={`${banner.id}-${bannerIndex}`} className="shrink-0" style={{ width: `${100 / count}%` }} aria-hidden={!current}><div className="relative w-full"><img src={banner.image} alt={current ? banner.alt || "Banner de la casa" : ""} className="aspect-[3/1] w-full object-cover" />{playVideo && banner.video && <video poster={banner.image} autoPlay muted loop={false} playsInline preload="metadata" aria-hidden="true" onEnded={() => { setSliding(true); setIndex((currentIndex) => currentIndex + 1); }} onError={(event) => { event.currentTarget.remove(); }} className="pointer-events-none absolute inset-0 h-full w-full object-cover"><source src={banner.video.replace(/\.mp4$/, ".webm")} type="video/webm" /><source src={banner.video} type="video/mp4" /></video>}</div></div>;
+    })}</div></div></section>;
+  }
+  const shown = rotate ? [banners[index] ?? banners[0]] : banners;
+  return <section aria-label="Banners de la casa" className={`casino-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto border-b border-white/10 ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}>{shown.map((banner) => <div key={banner.id} className="w-full min-w-full shrink-0 snap-center"><BannerFrame banner={banner} rounded={rounded} video={Boolean(banner.video && animate)} loop={!rotate} /></div>)}</section>;
 }
 
 export function CasinoLobby({ appearance, games, preview = false, framed = true }: { appearance: Appearance; games: readonly CatalogGame[]; preview?: boolean; framed?: boolean }) {
@@ -46,8 +93,8 @@ export function CasinoLobby({ appearance, games, preview = false, framed = true 
     };
   }
   const content = <>
-    {appearance.banners.length > 0 && <section aria-label="Banners de la casa" className={`casino-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto border-b border-white/10 ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}>{appearance.banners.map((banner) => <div key={banner.id} className={`relative w-full min-w-full shrink-0 snap-center overflow-hidden ${!preview || appearance.rounded ? "rounded-xl" : ""}`}><img src={banner.image} alt={banner.alt || "Banner de la casa"} className="aspect-[3/1] w-full object-cover" />{banner.video && animateBanners && <video poster={banner.image} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" onError={(event) => { event.currentTarget.remove(); }} className="pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden"><source src={banner.video.replace(/\.mp4$/, ".webm")} type="video/webm" /><source src={banner.video} type="video/mp4" /></video>}</div>)}</section>}
-    {appearance.banners.length > 1 && <p className="px-4 py-2 text-[10px] text-[color:var(--lobby-muted)]">Deslizá para ver los {appearance.banners.length} banners →</p>}
+    {appearance.banners.length > 0 && <HouseBanners banners={appearance.banners} animate={animateBanners} preview={preview} rounded={!preview || appearance.rounded} />}
+    {preview && appearance.banners.length > 1 && <p className="px-4 py-2 text-[10px] text-[color:var(--lobby-muted)]">Deslizá para ver los {appearance.banners.length} banners →</p>}
     {appearance.showWelcome && <div className={`relative overflow-hidden border-b border-white/10 px-5 ${appearance.layout === "spotlight" ? "py-10 sm:px-7" : "py-5"}`} style={{ background: `radial-gradient(ellipse at top right, ${palette.accent}30, transparent 75%)` }}>
       <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] uppercase" style={{ color: palette.accent }}>Una casa. Tu estilo.</p><h2 className={`${appearance.layout === "spotlight" ? "text-3xl" : "text-xl"} max-w-md break-words font-bold tracking-tight`}>{appearance.title || "Bienvenido a tu casa"}</h2><p className="mt-3 max-w-sm break-words text-xs leading-6 text-[color:var(--lobby-muted)]">{appearance.description}</p>
       {preview ? <span className="mt-5 inline-block rounded-lg px-4 py-2 text-xs font-semibold" style={{ background: palette.accent, color: palette.ink }}>Explorar juegos →</span> : <Link href="/juegos" className="mt-5 inline-block rounded-lg px-4 py-2 text-xs font-semibold" style={{ background: palette.accent, color: palette.ink }}>Explorar juegos →</Link>}
