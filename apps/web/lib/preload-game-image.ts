@@ -6,7 +6,10 @@ export function preloadGameImage(src: string): Promise<void> {
 
   const load = new Promise<void>((resolve, reject) => {
     const image = new Image();
-    image.onload = () => resolve();
+    image.onload = () => {
+      if (typeof image.decode === "function") void image.decode().then(resolve, reject);
+      else resolve();
+    };
     image.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
     image.src = src;
   }).catch((error: unknown) => {

@@ -85,3 +85,22 @@
 .rg-player[data-theme="cyber-wheel"] .rg-actions .rg-spin .rg-action-label{font-size:clamp(12px,12cqi,16px)}
 .rg-player[data-theme="neon-vegas"] .rg-actions .rg-spin .rg-action-content{transform:translateY(4px)}
 @media(prefers-reduced-motion:reduce){.rg-player .rg-actions .rg-spinning .rg-action-icon{animation:none}}
+
+.rg-wheel > .rg-pocket-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .rg-wheel-stage .rg-wheel > svg { filter: none; }
+}
+@supports not (width: 1cqw) {
+  .rg-wheel-stage .rg-rotor,
+  .rg-player[data-variant="prism"] .rg-wheel-stage {
+    --prism-wheel-size: min(65vw, 28vh);
+    --prism-wheel-stretch: 1;
+  }
+  .rg-wheel-stage .rg-rotor { width: min(65vw, 28vh); height: min(65vw, 28vh); }
+}

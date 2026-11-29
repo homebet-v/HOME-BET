@@ -6,6 +6,12 @@ const nextConfig: NextConfig = {
     // Una página ya visitada se muestra al volver, sin la pantalla de carga.
     staleTimes: { dynamic: 1800 },
   },
+  async headers() {
+    return ["/images/roulette/:path*", "/images/slots/controls/frost/:path*"].map(source => ({
+      source,
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+    }));
+  },
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@homebet/proveedores"],

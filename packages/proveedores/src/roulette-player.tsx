@@ -1,5 +1,5 @@
 "use client";
-import {useEffect, useRef, useState, type CSSProperties} from 'react';
+import {memo, useEffect, useRef, useState, type CSSProperties} from 'react';
 import {defaultRouletteTheme,voltFoundry,type RouletteTheme} from './roulette-catalog';
 import {RouletteWheelCenter} from './roulette-wheel-center';
 import {PrismWheelBowl, PrismWheelChassis, PrismWheelHub, PrismWheelMaterials, PrismWheelRim, PrismWheelSpoke} from './roulette-prism-wheel';
@@ -16,7 +16,7 @@ const money=(cents:number)=>new Intl.NumberFormat('de-DE',{maximumFractionDigits
 const compact=(cents:number)=>cents>=100000?`${cents/100000}k`:money(cents);
 const kinds: {id:RouletteBetKind;label:string}[]=[{id:'straight',label:'Número'},{id:'split',label:'Caballo · 2'},{id:'street',label:'Calle · 3'},{id:'corner',label:'Cuadro · 4'},{id:'six-line',label:'Línea · 6'},{id:'dozen',label:'Docena'},{id:'column',label:'Columna'},{id:'outside',label:'Simples'}];
 const point=(radius:number,degrees:number)=>{const a=(degrees-90)*Math.PI/180;return {x:160+radius*Math.cos(a),y:160+radius*Math.sin(a)}};
-function Wheel({ theme, result }: { theme: RouletteTheme; result?: number }) {
+const Wheel = memo(function Wheel({ theme, result }: { theme: RouletteTheme; result?: number }) {
  const { wheelStyle: variant } = theme;
  const prism = theme.variant === 'prism';
  const step = 360 / 37;
@@ -45,20 +45,6 @@ function Wheel({ theme, result }: { theme: RouletteTheme; result?: number }) {
   <circle cx="160" cy="160" r="135" fill="#0b0a07" stroke="#38200e" strokeWidth="5"/>
   <circle cx="160" cy="160" r="131" fill="#171008" stroke="url(#rg-metal)" strokeWidth="3"/>
   </>}
-  {EUROPEAN_WHEEL.map((n,i)=>{
-   const a=i*step-step/2,b=a+step,p=point(129,a),q=point(129,b),r=point(88,b),s=point(88,a),t=point(119,i*step),u=point(108,a),v=point(108,b);
-   const color=rouletteColor(n);
-   const pocket = `M${p.x},${p.y} A129,129 0 0 1 ${q.x},${q.y} L${r.x},${r.y} A88,88 0 0 0 ${s.x},${s.y} Z`;
-   return <g key={n}>
-    <path d={pocket} fill={`url(#rg-${color}-pocket)`} stroke={prism?'#738db4':'#d5ad61'} strokeWidth=".65"/>
-    {prism && <path d={pocket} fill="url(#prism-pocket-depth)"/>}
-    <path d={`M${u.x},${u.y} A108,108 0 0 1 ${v.x},${v.y}`} fill="none" stroke={prism?'#a8c6ed':'#eacb7e'} strokeWidth="1.1"/>
-    {prism && <path d={`M${v.x},${v.y} L${r.x},${r.y}`} stroke="#030714" strokeWidth="2.8"/>}
-    <path d={`M${v.x},${v.y} L${r.x},${r.y}`} stroke={prism?'#cce6ff':'#ffedb4'} strokeWidth="1" opacity=".8"/>
-    {prism && n === result && <path className="rg-prism-result-pocket" d={pocket} />}
-    <text x={t.x} y={t.y} textAnchor="middle" dominantBaseline="central" transform={`rotate(${i*step} ${t.x} ${t.y})`} fill="#fff9df" fontFamily="Georgia,serif" fontSize="10.5" fontWeight="700" stroke="#130904" strokeWidth=".2" paintOrder="stroke">{n}</text>
-   </g>;
-  })}
   {prism ? <PrismWheelBowl /> : <>
   <circle cx="160" cy="160" r="87" fill="url(#rg-wood)" stroke="url(#rg-metal)" strokeWidth="4"/>
   <circle cx="160" cy="160" r="84" fill="url(#rg-grain)" stroke="#241007" strokeWidth="2"/>
@@ -69,8 +55,11 @@ function Wheel({ theme, result }: { theme: RouletteTheme; result?: number }) {
   {!prism&&variant==='hex'&&[0,45,90,135,180,225,270,315].map(a=>{const p=point(145,a);return <circle key={a} cx={p.x} cy={p.y} r="2.6" fill="#122c23" stroke="var(--rg-accent)" strokeWidth="1.2"/>})}
   {!prism && <RouletteWheelCenter slug={theme.slug} variant={variant}/>}
   {theme.slug !== 'obsidian-rift' && <circle cx="160" cy="160" r="155" fill="url(#rg-wheel-shine)" pointerEvents="none"/>}
+  {prism && result != null && <g transform={`rotate(${EUROPEAN_WHEEL.indexOf(result as typeof EUROPEAN_WHEEL[number]) * step} 160 160)`}>
+    <circle cx="160" cy="76" r="3" fill="#fff3b1" stroke="#a27719" />
+  </g>}
  </svg>;
-}
+});
 function ActionIcon({kind}:{kind:'undo'|'spin'|'repeat'}){
  return <svg className="rg-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">{kind==='undo'?<path d="M9 5L4 10L9 15M4 10H14C18 10 20 13 20 17"/>:kind==='repeat'?<path d="M20 9A8 8 0 1 0 20 16M16 9H21V4"/>:<path d="M4 7A8 8 0 0 1 18 5L21 8M21 3V8H16M20 17A8 8 0 0 1 6 19L3 16M3 21V16H8"/>}</svg>;
 }
@@ -140,7 +129,7 @@ export default function RoulettePlayer({onExit,theme=defaultRouletteTheme,openin
  const startWaitingMotion = () => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const wheel = wheelRotor.current, ball = ballOrbit.current;
-  if (!wheel || !ball) return;
+  if (!wheel || !ball || !wheel.animate || !ball.animate) return;
   const start = (element: HTMLDivElement, from: number, turn: number, ms: number) => ({
    element, from, turn, ms,
    animation: element.animate(
@@ -341,7 +330,7 @@ export default function RoulettePlayer({onExit,theme=defaultRouletteTheme,openin
    {isPrism && <PrismWheelChassis sides={theme.voltFinish?.facets}
     image={theme.voltFinish?.chassisImage ? `${theme.artRoot}/${theme.voltFinish.chassisImage}` : undefined} />}
    <div className="rg-rotor">
-   <div ref={wheelRotor} className="rg-wheel" style={{transform:`rotate(${rotation}deg)`,transitionDuration:`${wheelDuration}ms`}}><Wheel theme={theme} result={prismResult}/></div>
+   <div ref={wheelRotor} className="rg-wheel" style={{transform:`rotate(${rotation}deg)`,transitionDuration:`${wheelDuration}ms`}}><Wheel theme={theme} result={prismResult}/><img className="rg-pocket-ring" src="/images/roulette/european-pockets-v1.webp" width="640" height="640" alt="" draggable={false}/></div>
    <div ref={ballOrbit} className="rg-ball-orbit" style={{transform:`rotate(${ballRotation}deg)`,transitionDuration:`${duration}ms`,'--prism-ball-turn':`${-ballRotation}deg`,'--prism-ball-time':`${duration}ms`} as CSSProperties} onTransitionEnd={e=>{if(!revealingBoosts&&e.target===e.currentTarget&&e.propertyName==='transform')finish()}}><i/></div>
    </div>
    {isPrism && <PrismWheelHub crystal={`${theme.artRoot}/${theme.voltFinish?.centerImage ?? 'center-crystal.webp'}`}
