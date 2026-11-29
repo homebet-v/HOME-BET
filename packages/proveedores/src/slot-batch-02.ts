@@ -60,7 +60,7 @@ export const slotBatch02Games: readonly SlotGame[] = [
     "batch": 2,
     "version": "1.0.0-demo",
     "banner": "/images/slots/royal-flush/identity-v3/cover-remaster.webp",
-    "cover": "/images/slots/royal-flush/identity-v3/cover-remaster.webp",
+    "cover": "/images/slots/royal-flush/identity-v3/cover-crown-v5.webp",
     "loading": "/images/slots/royal-flush/identity-v3/cover-remaster.webp",
     "sprite": "/images/slots/royal-flush/symbols-transparent.webp",
     "icon": "/images/slots/royal-flush/icon.webp",
