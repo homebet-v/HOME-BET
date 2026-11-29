@@ -83,3 +83,50 @@ test("100.000 rondas pagadas: contabilidad e independencia de los giros de anima
   assert.ok(Math.abs(realized - 0.96) < 0.08, `RTP de muestra: ${realized}`);
 });
 
+
+test("los pilotos liquidan los símbolos mostrados y conservan el saldo en giros gratis", () => {
+  for (const kind of ["center", "cluster", "gear", "ice"] as const) {
+    for (const ticket of [0, 600000, 850000, normalTickets, normalTickets + 34500, TICKET_COUNT - 1]) {
+      const session = newSession();
+      const next = spin(session, BETS[0], 9600, firstTicket(ticket), kind);
+      const round = next.lastRound!;
+      assert.equal(next.balanceCents, session.balanceCents - BETS[0] + round.payoutCents);
+      assert.equal(round.payoutCents, round.wins.reduce((sum, win) => sum + win.multiplier * BETS[0], 0));
+      if (kind === "center") assert.ok(round.wins.every(win => win.line === 1));
+      if (kind === "cluster") for (const win of round.wins) {
+        assert.ok(win.cells && win.cells.length >= 3 && win.cells.every(cell => round.grid[cell] === win.symbol));
+      }
+      if (round.gearStart) {
+        const corners = [0, 1, 4, 3];
+        corners.forEach((cell, index) => assert.equal(round.gearStart![cell], round.grid[corners[(index + 1) % 4]]));
+      }
+    }
+  }
+  for (const column of [0, 2]) {
+    const before = { ...newSession(), freeSpins: 1, featureBetCents: BETS[0] };
+    const next = spin(before, BETS[1], 9600, firstTicket(0), "ice", column);
+    const round = next.lastRound!;
+    assert.deepEqual([0,1,2].map(row => round.grid[row * 3 + column]), column === 0 ? [0,6,4] : [3,6,5]);
+    assert.equal(next.balanceCents, before.balanceCents + round.payoutCents);
+  }
+});
+
+test("Comet Forge solo paga pares opuestos a través del núcleo y conserva sus bonos", () => {
+  const axes = [[3,5], [1,7], [0,8], [6,2]];
+  const visited = new Set<number>();
+  for (const ticket of [0, normalTickets, normalTickets + 34500, TICKET_COUNT - 1]) {
+    for (let seed = 1; seed <= 64; seed++) {
+      const next = spin(newSession(), BETS[0], 9600, firstTicket(ticket, seed * 4927), "forge");
+      const round = next.lastRound!;
+      assert.equal(round.grid[4], 6);
+      const matches = axes.flatMap(([a,b], line) => round.grid[a] < 6 && round.grid[a] === round.grid[b] ? [line] : []);
+      assert.deepEqual(matches, round.wins.map(win => win.line));
+      assert.equal(matches.length, ticket === 0 ? 1 : 0);
+      assert.equal(round.payoutCents, ticket === 0 ? BETS[0] : 0);
+      matches.forEach(line => visited.add(line));
+      if (ticket === normalTickets) assert.equal(round.grid.filter(value => value === 7).length, 3);
+      if (ticket === normalTickets + 34500) assert.equal(round.grid.filter(value => value === 6).length, 3);
+    }
+  }
+  assert.equal(visited.size, 4);
+});

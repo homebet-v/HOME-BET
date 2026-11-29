@@ -17,7 +17,9 @@ export function GameCollection({ games, accent, rounded, showProviders, highligh
   const [favorites, setFavorites] = useState<string[]>([]);
   const filtered = games.filter((game) => category === "all" || game.category === category);
   const favoriteGames = games.filter((game) => favorites.includes(game.slug));
-  const featured = games.filter((_, index) => index % 2 === 0).slice(0, 10);
+  const pilotSlugs = ["golden-sevens", "bosque-micelio", "jardin-relojes", "aurora-glacial"];
+  const pilots = pilotSlugs.flatMap(slug => games.filter(game => game.slug === slug));
+  const featured = [...new Set([...pilots, ...games.filter((_, index) => index % 2 === 0), ...games])].slice(0, 10);
   function tile(game: CatalogGame, section: string) {
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);

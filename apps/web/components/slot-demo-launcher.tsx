@@ -15,7 +15,7 @@ export function SlotDemoLauncher({ game, duplicate = false, label = "Probar con 
   const router = useRouter();
   const cash = useMemo(() => house ? {
     load: () => loadHouseSlot(game.slug),
-    spin: (roundId: string, betCents: number) => playHouseSlot(game.slug, roundId, betCents),
+    spin: (roundId: string, betCents: number, iceChoice?: number) => playHouseSlot(game.slug, roundId, betCents, iceChoice),
     bonus: (roundId: string) => settleHouseSlotBonus(game.slug, roundId),
   } : undefined, [house, game.slug]);
   const [open, setOpen] = useState(autoOpen);

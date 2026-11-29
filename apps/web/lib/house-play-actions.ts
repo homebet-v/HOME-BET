@@ -125,13 +125,13 @@ async function playerGame(slug: string) {
   return { ok: true as const, account, game };
 }
 
-function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number) {
+function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, iceChoice: number) {
   const catalogGame = slotGameBySlug(gameSlug);
   if (!catalogGame) throw new Error("Este juego no está habilitado en la casa.");
   if (view.pendingBonusCents != null) throw new Error("Elegí el premio del bono antes de girar.");
   if (view.freeSpins === 0 && view.balanceCents < betCents) throw new Error("No hay fichas suficientes.");
   const before = sessionForSpin(view);
-  const after = slotEngineProfile(catalogGame).spin(before, betCents, HOUSE_RTP_BPS);
+  const after = slotEngineProfile(catalogGame, iceChoice).spin(before, betCents, HOUSE_RTP_BPS);
   return { before, charge: spinCharge(before, after) };
 }
 
@@ -147,14 +147,14 @@ export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlot
   }
 }
 
-export async function playHouseSlot(slug: string, roundId: string, betCents: number): Promise<HouseResult<HouseSlotView>> {
+export async function playHouseSlot(slug: string, roundId: string, betCents: number, iceChoice = 0): Promise<HouseResult<HouseSlotView>> {
   if (!uuid.test(roundId) || !Number.isSafeInteger(betCents)) return fail("Apuesta no permitida.");
   const ready = await playerGame(slug);
   if (!ready.ok) return ready;
   const { account, game } = ready;
   try {
     const view = await slotState(account.casino.id, account.session.profile.id, game.id, account.balanceCents);
-    const first = chargeSpin(slug, view, betCents);
+    const first = chargeSpin(slug, view, betCents, iceChoice);
     const body = {
       target_casino: account.casino.id,
       target_player: account.session.profile.id,
@@ -177,7 +177,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
     } catch (error) {
       if (!(error instanceof Error) || error.message !== "La jugada cambió. Probá de nuevo.") throw error;
       const fresh = await slotState(account.casino.id, account.session.profile.id, game.id, account.balanceCents);
-      const again = chargeSpin(slug, fresh, betCents);
+      const again = chargeSpin(slug, fresh, betCents, iceChoice);
       settled = await serviceRpc("settle_house_slot", {
         ...body,
         stake_cents: again.charge.stakeCents,

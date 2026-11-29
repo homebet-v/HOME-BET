@@ -21,4 +21,18 @@ const editionIIIProfile = {
   initialGrid: Array.from({ length: 25 }, (_, cell) => (Math.floor(cell / 5) + cell % 5) % 6), spin: editionIII.spin,
   rules: "50 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo pasa a la misma fila o a una vecina. Se suman los premios de distintas líneas sobre la apuesta total.",
 };
-export function slotEngineProfile(game: Pick<SlotGame, "engine">) { return game.engine === "5x5" ? editionIIIProfile : game.engine === "5x3" ? editionIIProfile : classicProfile; }
+export const pilotMechanics = {
+  "taller-de-cometas": { kind: "forge", rules: "La estrella central alimenta cuatro ejes. Dos símbolos normales iguales en extremos opuestos se fusionan a través del núcleo y pagan según la tabla." },
+  "golden-sevens": { kind: "center", rules: "Solo paga la fila central. Tres iguales cierran el giro." },
+  "bosque-micelio": { kind: "cluster", rules: "Tres o más símbolos iguales unidos por sus lados forman un grupo. Cada grupo paga una vez." },
+  "jardin-relojes": { kind: "gear", rules: "Cuando se activa el engranaje, las cuatro casillas superiores izquierdas rotan un cuarto de vuelta antes de evaluar las líneas." },
+  "aurora-glacial": { kind: "ice", rules: "En cada giro gratis elegí un rodillo de hielo. Sus tres símbolos quedan fijos mientras giran los otros dos." },
+} as const;
+export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug">, iceChoice = 0) {
+  if (game.engine === "5x5") return editionIIIProfile;
+  if (game.engine === "5x3") return editionIIProfile;
+  const pilot = Object.hasOwn(pilotMechanics, game.slug) ? pilotMechanics[game.slug as keyof typeof pilotMechanics] : undefined;
+  if (!pilot) return classicProfile;
+  return { ...classicProfile, paylines: pilot.kind === "forge" ? classic.FORGE_AXES : classic.PAYLINES, initialGrid: pilot.kind === "forge" ? [0,1,2,3,6,4,5,2,1] : classicProfile.initialGrid, rules: pilot.rules, spin: (session: classic.SlotSession, bet: number, rtp: number) =>
+    classic.spin(session, bet, rtp, classic.secureRandomInt, pilot.kind, iceChoice) };
+}

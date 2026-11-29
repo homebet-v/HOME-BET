@@ -7,9 +7,10 @@ export const WIN_WEIGHTS = [50, 25, 15, 6, 3, 1] as const;
 export const TICKET_COUNT = 3450000;
 export const FEATURE_TICKETS = 34500;
 export const FREE_SPINS_AWARD = 5;
+export type SlotMechanic = "center" | "cluster" | "gear" | "ice" | "forge";
 export type Grid = readonly number[];
 export type LineWin = { line: number; symbol: number; multiplier: number; count?: number; cells?: readonly number[] };
-export type SlotRound = { id: number; kind: "loss" | "win" | "free-spins" | "bonus"; grid: Grid; betCents: number; payoutCents: number; wins: readonly LineWin[]; isFree: boolean; rtpBps: number };
+export type SlotRound = { gearStart?: Grid; frozenColumn?: number; id: number; kind: "loss" | "win" | "free-spins" | "bonus"; grid: Grid; betCents: number; payoutCents: number; wins: readonly LineWin[]; isFree: boolean; rtpBps: number };
 export type SlotSession = { balanceCents: number; freeSpins: number; featureBetCents: number; featureRtpBps: number; pendingBonus: { rewardCents: number; roundId: number } | null; lastRound: SlotRound | null; rounds: number; totalBetCents: number; totalPaidCents: number };
 export type ProviderRtp = { providerBps: number; gameOverrides: Readonly<Record<string, number>> };
 export const DEFAULT_RTP: ProviderRtp = { providerBps: 9600, gameOverrides: {} };
@@ -68,11 +69,83 @@ function makeGrid(rng: RandomInt, kind: SlotRound["kind"], symbol = 0): { grid: 
   }
   throw new Error("No se pudo crear una grilla coherente. La ronda no se cobró.");
 }
+export const ICE_COLUMNS = [[0, 6, 4], [3, 6, 5]] as const;
+const centerLine = [3, 4, 5];
+const gearCells = [0, 1, 4, 3];
+
+function groups(grid: Grid): LineWin[] {
+  const seen = new Set<number>();
+  const wins: LineWin[] = [];
+  for (let start = 0; start < 9; start++) {
+    if (seen.has(start) || grid[start] >= 6) continue;
+    const cells = [start];
+    seen.add(start);
+    for (const cell of cells) {
+      for (const next of [cell - 3, cell + 3, cell - 1, cell + 1]) {
+        if (next < 0 || next >= 9 || seen.has(next) || grid[next] !== grid[start]) continue;
+        if (Math.abs(next - cell) === 1 && Math.floor(next / 3) !== Math.floor(cell / 3)) continue;
+        cells.push(next);
+        seen.add(next);
+      }
+    }
+    if (cells.length >= 3) wins.push({ line: wins.length, symbol: grid[start], multiplier: MULTIPLIERS[grid[start]], count: cells.length, cells });
+  }
+  return wins;
+}
+
+// Each pair of opposite edge cells feeds the same central forge.
+export const FORGE_AXES = [[3, 4, 5], [1, 4, 7], [0, 4, 8], [6, 4, 2]] as const;
+
+function forgeGrid(rng: RandomInt, kind: SlotRound["kind"], symbol: number) {
+  const grid = Array<number>(9).fill(6);
+  const wins: LineWin[] = [];
+  const activeAxis = kind === "win" ? draw(rng, FORGE_AXES.length) : -1;
+  FORGE_AXES.forEach((cells, line) => {
+    const [first, , last] = cells;
+    if (line === activeAxis) {
+      grid[first] = grid[last] = symbol;
+      wins.push({ line, symbol, multiplier: MULTIPLIERS[symbol], cells });
+    } else {
+      grid[first] = draw(rng, 6);
+      grid[last] = (grid[first] + 1 + draw(rng, 5)) % 6;
+    }
+  });
+  const specials = kind === "bonus" ? 2 : kind === "free-spins" ? 3 : 0;
+  if (specials) {
+    const offset = draw(rng, FORGE_AXES.length);
+    for (let i = 0; i < specials; i++) {
+      const axis = FORGE_AXES[(offset + i) % FORGE_AXES.length];
+      grid[axis[draw(rng, 2) * 2]] = kind === "bonus" ? 6 : 7;
+    }
+  }
+  return { grid, wins };
+}
+
+function mechanicGrid(rng: RandomInt, kind: SlotRound["kind"], symbol: number, mechanic: SlotMechanic, frozen?: number) {
+  if (mechanic === "forge") return forgeGrid(rng, kind, symbol);
+  if (mechanic === "gear" || (mechanic === "ice" && frozen === undefined)) return makeGrid(rng, kind, symbol);
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    const grid = Array.from({length: 9}, () => draw(rng, 6));
+    if (kind === "bonus") [0,5,7].forEach(i => { grid[i] = 6; });
+    if (kind === "free-spins") [0,4,8].forEach(i => { grid[i] = 7; });
+    if (kind === "win") {
+      const corner = draw(rng, 2) * 3 + draw(rng, 2);
+      const square = [corner, corner+1, corner+3, corner+4];
+      const omit = draw(rng, 4);
+      const cells = mechanic === "cluster" ? square.filter((_, i) => i !== omit) : centerLine;
+      cells.forEach(cell => { grid[cell] = symbol; });
+    }
+    if (frozen !== undefined) ICE_COLUMNS[frozen === 0 ? 0 : 1].forEach((value,row) => { grid[row*3+frozen] = value; });
+    const wins = mechanic === "cluster" ? groups(grid) : evaluateGrid(grid).filter(win => mechanic !== "center" || win.line === 1);
+    if (kind === "win" ? wins.length === 1 && wins[0].symbol === symbol : !wins.length) return {grid,wins};
+  }
+  throw new Error("No se pudo completar el tablero.");
+}
 export function newSession(balanceCents = 1000000): SlotSession {
   if (!safe(balanceCents)) throw new Error("Saldo demo inválido.");
   return { balanceCents, freeSpins: 0, featureBetCents: 0, featureRtpBps: 9600, pendingBonus: null, lastRound: null, rounds: 0, totalBetCents: 0, totalPaidCents: 0 };
 }
-export function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt): SlotSession {
+export function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, mechanic?: SlotMechanic, iceChoice = 0): SlotSession {
   if (session.pendingBonus) throw new Error("Elegí un cofre para terminar el bono antes de girar.");
   validateRtp(rtpBps);
   if (!BETS.some((bet) => bet === requestedBetCents)) throw new Error("Apuesta no permitida.");
@@ -86,22 +159,28 @@ export function spin(session: SlotSession, requestedBetCents: number, rtpBps: nu
   const ticket = draw(rng, TICKET_COUNT);
   let threshold = 0, symbol = -1;
   for (let i = 0; i < WIN_WEIGHTS.length; i++) {
-    threshold += (isFree ? 10000 : rtp - 800) * WIN_WEIGHTS[i];
+    threshold += (isFree ? 10000 : mechanic === "center" ? rtp : rtp - 800) * WIN_WEIGHTS[i];
     if (ticket < threshold) { symbol = i; break; }
   }
   let kind: SlotRound["kind"] = symbol >= 0 ? "win" : "loss";
-  if (symbol < 0 && !isFree) {
+  if (symbol < 0 && !isFree && mechanic !== "center") {
     if (ticket < threshold + FEATURE_TICKETS) kind = "free-spins";
     else if (ticket < threshold + 2 * FEATURE_TICKETS) kind = "bonus";
   }
-  const { grid, wins } = makeGrid(rng, kind, Math.max(0, symbol));
+  const frozen = mechanic === "ice" && isFree ? (iceChoice === 2 ? 2 : 0) : undefined;
+  const { grid, wins } = mechanic ? mechanicGrid(rng, kind, Math.max(0,symbol), mechanic, frozen) : makeGrid(rng, kind, Math.max(0,symbol));
+  let gearStart: number[] | undefined;
+  if (mechanic === "gear" && (kind === "win" || draw(rng, 3) === 0)) {
+    gearStart = [...grid];
+    gearCells.forEach((cell,i) => { gearStart![cell] = grid[gearCells[(i+1)%4]]; });
+  }
   const payoutCents = kind === "win" ? bet * MULTIPLIERS[symbol] : 0;
   const bonusReward = kind === "bonus" ? bet * (draw(rng, 5) + 1) : 0;
   const balanceCents = session.balanceCents - (isFree ? 0 : bet) + payoutCents;
   const totalBetCents = session.totalBetCents + (isFree ? 0 : bet);
   const totalPaidCents = session.totalPaidCents + payoutCents;
   if (![balanceCents, totalBetCents, totalPaidCents, bonusReward].every(safe)) throw new Error("El importe supera el rango permitido.");
-  const round: SlotRound = { id: session.rounds + 1, kind, grid, betCents: bet, payoutCents, wins, isFree, rtpBps: rtp };
+  const round: SlotRound = { gearStart, frozenColumn: frozen, id: session.rounds + 1, kind, grid, betCents: bet, payoutCents, wins, isFree, rtpBps: rtp };
   return { balanceCents, totalBetCents, totalPaidCents, lastRound: round, rounds: round.id, freeSpins: kind === "free-spins" ? FREE_SPINS_AWARD : Math.max(0, session.freeSpins - 1), featureBetCents: kind === "free-spins" ? bet : session.featureBetCents, featureRtpBps: kind === "free-spins" ? rtp : session.featureRtpBps, pendingBonus: kind === "bonus" ? { rewardCents: bonusReward, roundId: round.id } : null };
 }
 export function settleBonus(session: SlotSession): SlotSession {
