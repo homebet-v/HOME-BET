@@ -5,6 +5,11 @@ import { useState } from "react";
 import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 
+const featuredSlugs = [
+  "taller-de-cometas", "olympus-gold", "caravana-solar", "cherry-fortune", "golden-sevens",
+  "diamond-fever", "buffalo-thunder", "pharaohs-vault", "wild-west-gold", "royal-flush",
+];
+
 const categories = [{ id: "all", label: "Todos" }, { id: "slots", label: "Slots" }, { id: "roulette", label: "Ruleta" }, { id: "cards", label: "Cartas" }, { id: "instant", label: "Instantáneos" }];
 export function GameCollection({ games, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
   const borderStyle = highlightBorder ? { border: `1px solid ${highlightBorder}` } : undefined;
@@ -17,9 +22,11 @@ export function GameCollection({ games, accent, rounded, showProviders, highligh
   const [favorites, setFavorites] = useState<string[]>([]);
   const filtered = games.filter((game) => category === "all" || game.category === category);
   const favoriteGames = games.filter((game) => favorites.includes(game.slug));
-  const pilotSlugs = ["golden-sevens", "bosque-micelio", "jardin-relojes", "aurora-glacial"];
-  const pilots = pilotSlugs.flatMap(slug => games.filter(game => game.slug === slug));
-  const featured = [...new Set([...pilots, ...games.filter((_, index) => index % 2 === 0), ...games])].slice(0, 10);
+  const gamesBySlug = new Map(games.map(game => [game.slug, game]));
+  const featured = featuredSlugs.flatMap(slug => {
+    const game = gamesBySlug.get(slug);
+    return game ? [game] : [];
+  });
   function tile(game: CatalogGame, section: string) {
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);
