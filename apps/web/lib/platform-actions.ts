@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { catalog } from "./game-library";
 import { isSlug, resolveHost } from "./tenant";
+import { housePasswordUserPath, passwordAccountName, passwordChangeError } from "./house-passwords";
 import { adminSession, casinoBySlug, homeSession, housePlayers } from "./platform";
 import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, type Session } from "./supabase";
 
@@ -176,6 +177,40 @@ export async function setHouseGame(form: FormData) {
   });
   revalidatePath(`/s/admin/${slug}/juegos`);
   revalidatePath(`/s/casa/${slug}`, "layout");
+}
+
+export async function resetHouseUserPassword(form: FormData): Promise<ActionResult> {
+  const request = await headers();
+  const slug = request.get("x-homebet-slug") ?? "";
+  if (request.get("x-homebet-surface") !== "admin" || !slug) return { ok: false, message: "Acceso denegado." };
+  const account = await adminSession(slug);
+  if (!account) return { ok: false, message: "Acceso denegado." };
+
+  const userId = String(form.get("userId") ?? "");
+  const password = String(form.get("password") ?? "");
+  const confirmation = String(form.get("confirmation") ?? "");
+  const problem = passwordChangeError(password, confirmation);
+  const profilePath = housePasswordUserPath(account.casino.id, userId);
+  if (!profilePath) return { ok: false, message: "Elegí un usuario de esta casa." };
+  if (problem) return { ok: false, message: problem };
+
+  try {
+    // The admin token selects the profile. The service role only writes the password after that check.
+    const [profile] = await supabaseRequest<{ id: string; role: "player" | "casino_admin"; display_name: string | null }[]>(
+      profilePath, account.session.auth,
+    );
+    if (!profile || (profile.role !== "player" && profile.role !== "casino_admin"))
+      return { ok: false, message: "Ese usuario no pertenece a esta casa." };
+
+    await supabaseRequest(`/auth/v1/admin/users/${profile.id}`, "service", { password }, "PUT");
+    await supabaseRequest(`/auth/v1/admin/users/${profile.id}/logout`, "service", { scope: "global" }).catch(() => {});
+    const name = passwordAccountName(profile);
+    if (profile.id === account.session.profile.id)
+      return { ok: true, message: "Tu contraseña quedó actualizada. Volvé a ingresar con la nueva." };
+    return { ok: true, message: `Contraseña actualizada para ${name}. Tiene que volver a ingresar.` };
+  } catch {
+    return { ok: false, message: "No se pudo cambiar la contraseña. Volvé a intentar." };
+  }
 }
 
 export async function assignHouseAdmin(form: FormData): Promise<ActionResult> {

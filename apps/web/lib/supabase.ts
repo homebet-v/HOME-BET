@@ -9,7 +9,12 @@ export function supabaseConfigured() {
     (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
 }
 
-export async function supabaseRequest<T>(path: string, access: Access = "public", body?: object | Blob) {
+export async function supabaseRequest<T>(
+  path: string,
+  access: Access = "public",
+  body?: object | Blob,
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+) {
   const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = access === "service"
     ? process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -20,7 +25,7 @@ export async function supabaseRequest<T>(path: string, access: Access = "public"
   if (access === "service" && key.startsWith("eyJ")) headers.set("Authorization", `Bearer ${key}`);
   if (body !== undefined) headers.set("Content-Type", body instanceof Blob ? body.type : "application/json");
   const response = await fetch(new URL(path, projectUrl), {
-    method: body === undefined ? "GET" : "POST",
+    method: method ?? (body === undefined ? "GET" : "POST"),
     headers,
     body: body instanceof Blob || body === undefined ? body : JSON.stringify(body),
     cache: "no-store",
