@@ -6,7 +6,7 @@ import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 
 const featuredSlugs = [
-  "taller-de-cometas", "olympus-gold", "caravana-solar", "cherry-fortune", "golden-sevens",
+  "olympus-gold-ii", "taller-de-cometas", "caravana-solar", "cherry-fortune", "golden-sevens",
   "diamond-fever", "buffalo-thunder", "pharaohs-vault", "wild-west-gold", "royal-flush",
 ];
 
@@ -32,13 +32,13 @@ export function GameCollection({ games, accent, rounded, showProviders, highligh
     const provider = providers.find((item) => item.slug === game.providerSlug);
     const favorite = favorites.includes(game.slug);
     return <article key={game.slug} className={`house-game-tile group relative min-w-0 overflow-hidden border border-white/10 bg-white/[0.04] ${rounded ? "rounded-xl" : ""}`} style={borderStyle}>
-      <div className={game.runtime && game.coverFormat !== "portrait" ? "relative aspect-[3/2] overflow-hidden" : "relative aspect-[4/5] overflow-hidden"}>{game.coverImage ? <img src={game.coverImage} style={{ imageRendering: game.artStyle === "pixel" ? "pixelated" : "auto" }} alt={`Portada de ${game.name}`} draggable={false} className={`h-full w-full object-contain transition duration-300 group-hover:brightness-110 ${game.edition ? `edition-cover edition-cover-${game.edition.toLowerCase()}` : ""}`} loading="lazy" /> : <div className="flex h-full flex-col items-center justify-center gap-3 p-3 text-center" style={{ background: `radial-gradient(ellipse at top, ${game.artwork?.color ?? accent}30, transparent 75%), linear-gradient(150deg, ${game.artwork?.background ?? "#152e42"}, #080e1b)`, color: game.artwork?.color ?? accent }}><span aria-hidden="true" className="text-5xl drop-shadow-lg">{game.artwork?.symbol ?? "✦"}</span><span className="text-base font-black leading-tight tracking-wide uppercase sm:text-lg">{game.name}</span><span className="text-[8px] tracking-[0.2em] opacity-70">PORTADA DE MUESTRA</span></div>}
+      <div className={game.runtime && game.coverFormat !== "portrait" ? "relative aspect-[3/2] overflow-hidden" : "relative aspect-[4/5] overflow-hidden"}>{game.coverImage ? <img src={game.coverImage} style={{ imageRendering: game.artStyle === "pixel" ? "pixelated" : "auto" }} alt={`Portada de ${game.name}`} draggable={false} className={`h-full w-full object-contain transition duration-300 group-hover:brightness-110 ${game.edition && !game.editionOnCover ? `edition-cover edition-cover-${game.edition.toLowerCase()}` : ""}`} loading="lazy" /> : <div className="flex h-full flex-col items-center justify-center gap-3 p-3 text-center" style={{ background: `radial-gradient(ellipse at top, ${game.artwork?.color ?? accent}30, transparent 75%), linear-gradient(150deg, ${game.artwork?.background ?? "#152e42"}, #080e1b)`, color: game.artwork?.color ?? accent }}><span aria-hidden="true" className="text-5xl drop-shadow-lg">{game.artwork?.symbol ?? "✦"}</span><span className="text-base font-black leading-tight tracking-wide uppercase sm:text-lg">{game.name}</span><span className="text-[8px] tracking-[0.2em] opacity-70">PORTADA DE MUESTRA</span></div>}
 
       {playOnCover && <GameEntry name={game.name} slug={game.slug} runtime={game.runtime} cover={{
         revealed: activeCover === coverId,
         onToggle: () => setActiveCover((current) => current === coverId ? null : coverId),
       }} />}
-      {game.edition && <span className={`edition-cover-badge edition-cover-badge-${game.edition.toLowerCase()}`}>Edición {game.edition}</span>}
+      {game.edition && !game.editionOnCover && <span className={`edition-cover-badge edition-cover-badge-${game.edition.toLowerCase()}`}>Edición {game.edition}</span>}
       {playOnCover && showProviders && provider && <img src={provider.iconImage} alt={provider.name} title={provider.name} className="pointer-events-none absolute top-1 left-1 z-10 size-6 object-contain drop-shadow-[0_1px_2px_#000]" loading="lazy" />}
       <button type="button" aria-label={`${favorite ? "Quitar" : "Agregar"} ${game.name} ${favorite ? "de" : "a"} favoritos`} aria-pressed={favorite} onClick={() => setFavorites((current) => favorite ? current.filter((slug) => slug !== game.slug) : [...current, game.slug])} className="house-game-favorite absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-full border border-white/15 bg-slate-950/75 text-white backdrop-blur-sm hover:bg-slate-800"><svg width="17" height="17" viewBox="0 0 24 24" fill={favorite ? accent : "none"} stroke={favorite ? accent : "currentColor"} strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9L12 3Z" /></svg></button></div>
       {playOnCover ? <h4 className="sr-only">{game.name}</h4> : <div className="p-3">

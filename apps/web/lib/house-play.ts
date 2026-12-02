@@ -37,11 +37,11 @@ export function viewToSession(view: HouseSlotView, roundId = view.lastRound?.id 
   return session;
 }
 
-export function spinCharge(before: SlotSession, after: SlotSession) {
+export function spinCharge(before: SlotSession, after: SlotSession, allowedBets: readonly number[] = BETS) {
   const round = after.lastRound;
   if (!round || before.pendingBonus) throw new Error("La ronda no tiene resultado.");
   const played = round.betCents;
-  if (!BETS.includes(played as (typeof BETS)[number])) throw new Error("Apuesta no permitida.");
+  if (!allowedBets.includes(played) && !(round.isFree && BETS.some(bet => bet === played))) throw new Error("Apuesta no permitida.");
   const stakeCents = round.isFree ? 0 : played;
   if (round.isFree !== before.freeSpins > 0) throw new Error("La ronda no coincide con los giros gratis.");
   if (after.freeSpins === FREE_SPINS_AWARD && before.freeSpins === 0 && after.featureBetCents !== stakeCents) throw new Error("La apuesta de los giros gratis no es válida.");

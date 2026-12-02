@@ -555,6 +555,7 @@ html::-webkit-scrollbar-button {
 .slot-paylines polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .slot-payline-glow { stroke: var(--slot-accent); stroke-width: 7; opacity: 0.4; }
 .slot-payline { stroke: var(--slot-secondary); stroke-width: 2; stroke-dasharray: 1; animation: slot-draw-line 550ms ease-out both; }
+.slot-reel-window[data-quick-auto] .slot-payline { animation-duration: 140ms; }
 .slot-reel .slot-winning .slot-symbol { animation: slot-symbol-prize 650ms ease-out both; }
 .slot-free-spins { padding: 10px; border: 1px solid var(--slot-accent); border-radius: 12px; background: var(--slot-surface); text-align: center; font-size: 12px; color: var(--slot-secondary); }
 .slot-control-dock { position: sticky; bottom: 0; z-index: 10; margin-inline: -12px; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid #ffffff24; background: #090e19f5; box-shadow: 0 -12px 30px #0005; backdrop-filter: blur(18px); }

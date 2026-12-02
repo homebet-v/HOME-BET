@@ -6,6 +6,7 @@ function createEdition(game: SlotGame, edition: "II" | "III"): SlotGame {
   const third = edition === "III";
   return {
     ...game,
+    cover: !third && game.slug === "olympus-gold" ? "/images/slots/olympus-gold/identity-v3/cover-ii.webp" : game.cover,
     slug: `${game.slug}-${third ? "iii" : "ii"}`,
     name: `${game.name} ${edition}`,
     themeSlug: game.themeSlug ?? game.slug,

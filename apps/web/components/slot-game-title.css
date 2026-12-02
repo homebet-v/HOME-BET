@@ -7,3 +7,102 @@
 [data-motif="frost"] .slot-game-title { --slot-title-ink: #e0f2fe; }
 [data-motif="celestial"] .slot-game-title { --slot-title-ink: #e0e7ff; }
 [data-motif="paper"] .slot-game-title { --slot-title-ink: #fce7f3; }
+
+.slot-cover-header {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 1200 / 755;
+  display: grid;
+  grid-template-rows: 41.2% 16.3% 36.8% 5.7%;
+  grid-template-columns: 6% minmax(0, 1fr) 6%;
+  margin-inline: auto;
+  border-radius: 10px;
+  /* Keep the artwork at its original scale and trim the clouds below the frame. */
+  background: center top / 100% 108.35% no-repeat;
+  container-type: inline-size;
+}
+
+.slot-player .slot-cover-header .slot-balance-strip.slot-stats-panel {
+  grid-area: 2 / 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 0 3px;
+  border-bottom: 1px solid #d6943280;
+}
+
+.slot-player .slot-cover-header .slot-stats-panel > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  column-gap: clamp(5px, 2cqi, 10px);
+  justify-content: center;
+  align-content: center;
+  min-height: 0;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+
+.slot-player .slot-cover-header .slot-stats-panel .slot-bet-stat { display: none; }
+
+.slot-player .slot-cover-header .slot-stats-panel .slot-prize-stat {
+  border-inline-start: 1px solid #d6943280;
+}
+
+.slot-player .slot-cover-header .slot-stats-panel > div::before {
+  position: static;
+  grid-row: span 2;
+  align-self: center;
+  transform: none;
+  font-size: clamp(12px, 5.2cqi, 24px);
+}
+
+.slot-player .slot-cover-header .slot-stats-panel strong {
+  font-size: clamp(12px, 4.5cqi, 20px);
+}
+
+@media (max-height: 700px) {
+  .slot-cover-header { max-width: 360px; }
+}
+
+.slot-cover-controls {
+  position: absolute;
+  inset-inline: 65.05% 5.85%;
+  top: 9.9%;
+  transform: translateY(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  z-index: 1;
+}
+
+.slot-player .slot-cover-controls > button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(25px, 8.6cqi, 40px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: #ffe3a0;
+  font-size: clamp(14px, 5cqi, 23px);
+  line-height: 1;
+  text-shadow: 0 1px 2px #66340c;
+}
+
+.slot-player .slot-cover-controls > button:hover {
+  color: #fff5d4;
+  background: #ffd45b14;
+}
+
+.slot-player .slot-cover-controls > button:focus-visible {
+  outline: 2px solid #fff0b4;
+  outline-offset: -4px;
+}

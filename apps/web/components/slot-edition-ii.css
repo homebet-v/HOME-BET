@@ -38,6 +38,113 @@
 .slot-player[data-engine="5x3"] .slot-balance-strip { margin-inline: 8px; }
 .slot-player[data-engine="5x3"] .slot-game-title { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-board-stage { margin-top: clamp(0px, calc((100dvh - 560px) * 0.3), 72px); margin-bottom: 14px; }
+.slot-player[data-engine="5x3"] .slot-play-area .slot-board-stage.slot-board-lowered {
+  max-width: none;
+  margin-top: 3px;
+}
+
+.slot-player.slot-lumen-skin .slot-board-lowered .slot-themed-frame {
+  padding: 4px;
+  border: 3px solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(#182b52, #06132c) padding-box,
+    linear-gradient(155deg, #fff1a0, #be6e12 24%, #ffd968 44%, #f7ac26 68%, #fff0a4 82%, #9e5109) border-box;
+  box-shadow: inset 0 0 0 1px #f7bc5488, 0 3px 9px #0009;
+}
+
+.slot-player.slot-lumen-skin .slot-board-lowered .slot-themed-frame .slot-reels {
+  border-radius: 9px;
+}
+
+.slot-board-lowered .slot-chip-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.slot-cabinet-paytable {
+  grid-area: 3 / 1 / 4 / -1;
+  width: 90%;
+  justify-self: center;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: clamp(9px, 2.5cqi, 12px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.slot-cabinet-paytable thead th:first-child { width: 7%; }
+.slot-cabinet-paytable th,
+.slot-cabinet-paytable td { padding: 1px 2px; }
+.slot-cabinet-paytable abbr { text-decoration: none; }
+.slot-cabinet-paytable tbody :is(th, td) { border-top: 1px solid #d6bb812b; }
+.slot-cabinet-paytable tbody th { color: #ffdc87; }
+.slot-cabinet-paytable tbody tr:last-child td { color: #ffe2a0; font-weight: 700; }
+.slot-cabinet-pay-symbol {
+  display: block;
+  position: relative;
+  width: clamp(16px, 6.5cqi, 30px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
 .slot-player[data-engine="5x3"] .slot-reel .slot-symbol { inset: 1%; width: 98%; height: 98%; }
 .slot-player[data-engine="5x3"] .slot-lumen-metrics { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-control-dock.slot-control-dock-theme { margin-inline: 8px; margin-top: clamp(0px, calc((100dvh - 560px) * 0.08), 20px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-reel-step[data-offering-fall] {
+    animation: olympus-offering-fall 220ms cubic-bezier(.35, .05, .65, 1) both;
+  }
+  @keyframes olympus-offering-fall {
+    from { transform: translateY(calc(-100% * var(--offering-fall))); opacity: .35; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
+
+.olympus-wheel {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  background: #030c21e8;
+  color: #ffe6a6;
+  font-size: clamp(12px, 4vw, 17px);
+  pointer-events: none;
+}
+.olympus-wheel-face {
+  position: relative;
+  width: clamp(66px, 34%, 126px);
+  aspect-ratio: 1;
+  border: 3px solid #edbc5b;
+  border-radius: 50%;
+  background: conic-gradient(from -45deg, #1a4289 25%, #79450d 0 50%, #16356b 0 75%, #654010 0);
+  box-shadow: 0 0 12px #edbc5b55;
+  transform: rotate(var(--wheel-angle));
+}
+.olympus-wheel > strong { position: relative; }
+.olympus-wheel > strong::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 5px);
+  left: 50%;
+  border: 5px solid transparent;
+  border-top-color: #ffe58e;
+  transform: translateX(-50%);
+}
+.olympus-wheel-face span { position: absolute; font-weight: 750; }
+.olympus-wheel-face span:nth-child(1) { top: 7%; left: 50%; transform: translateX(-50%); }
+.olympus-wheel-face span:nth-child(2) { right: 8%; top: 50%; transform: translateY(-50%); }
+.olympus-wheel-face span:nth-child(3) { bottom: 7%; left: 50%; transform: translateX(-50%); }
+.olympus-wheel-face span:nth-child(4) { left: 8%; top: 50%; transform: translateY(-50%); }
+.olympus-wheel-result { font-weight: 800; }
+@media (prefers-reduced-motion: no-preference) {
+  .olympus-wheel-face { animation: olympus-wheel-spin var(--wheel-duration) cubic-bezier(.18,.66,.15,1) both; }
+  .olympus-wheel-result { animation: olympus-wheel-reveal 120ms var(--wheel-duration) both; }
+  @keyframes olympus-wheel-spin { from { transform: rotate(0); } }
+  @keyframes olympus-wheel-reveal { from { visibility: hidden; opacity: 0; } to { visibility: visible; opacity: 1; } }
+}

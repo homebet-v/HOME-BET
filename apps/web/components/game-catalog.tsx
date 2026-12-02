@@ -50,8 +50,8 @@ export function GameCatalog({ games }: { games: readonly CatalogGame[] }) {
     {filtered.length === 0 ? <p className="py-8 text-center text-sm text-zinc-400">No encontramos juegos con esos filtros.</p> : <ul className="kairo-catalog-game-grid grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
       {filtered.map((game) => <li key={game.slug} className="kairo-catalog-game-card relative overflow-hidden rounded-xl border border-violet-500/40 bg-[#1b1026]">
         {game.coverImage && <div className={`relative ${game.runtime && game.coverFormat !== "portrait" ? "aspect-[3/2]" : "aspect-[4/5]"} overflow-hidden`}>
-          <img src={game.coverImage} style={{ imageRendering: game.artStyle === "pixel" ? "pixelated" : "auto" }} alt={`Portada de ${game.name}`} loading="lazy" className={`h-full w-full object-contain ${game.edition ? `edition-cover edition-cover-${game.edition.toLowerCase()}` : ""}`} />
-          {game.edition && <span className={`edition-cover-badge edition-cover-badge-${game.edition.toLowerCase()}`}>Edición {game.edition}</span>}
+          <img src={game.coverImage} style={{ imageRendering: game.artStyle === "pixel" ? "pixelated" : "auto" }} alt={`Portada de ${game.name}`} loading="lazy" className={`h-full w-full object-contain ${game.edition && !game.editionOnCover ? `edition-cover edition-cover-${game.edition.toLowerCase()}` : ""}`} />
+          {game.edition && !game.editionOnCover && <span className={`edition-cover-badge edition-cover-badge-${game.edition.toLowerCase()}`}>Edición {game.edition}</span>}
           {(() => {
             const studio = providers.find((item) => item.slug === game.providerSlug);
             return studio && <img src={studio.iconImage} alt={studio.name} title={studio.name} className="pointer-events-none absolute top-1 left-1 z-10 size-6 object-contain drop-shadow-[0_1px_2px_#000]" loading="lazy" />;

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { slotGameBySlug } from "@homebet/proveedores/catalog";
 import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
-import { playerAccount } from "./platform";
+import { authenticatedUser, playerAccount, recentPlayerId } from "./platform";
 import { supabaseRequest } from "./supabase";
 import { slotEngineProfile } from "./slot-engine-profile";
 import {
@@ -89,26 +89,46 @@ async function serviceRpc(name: string, body: object) {
   return text ? JSON.parse(text) as unknown : null;
 }
 
-async function publishedGame(casinoId: string, slug: string) {
+type SlotStateRow = { free_spins: unknown; feature_bet_cents: unknown; feature_rtp_bps: unknown; pending_bonus_cents: unknown };
+const stateColumns = "free_spins,feature_bet_cents,feature_rtp_bps,pending_bonus_cents";
+
+async function publishedGame(house: string, slug: string, playerId?: string) {
   if (!slugPattern.test(slug) || slug.endsWith("-")) return null;
-  const [game] = await supabaseRequest<{ id: string; game_versions: { id: string; published_at: string | null }[] }[]>(
-    `/rest/v1/games?select=id,game_versions(id,published_at)&slug=eq.${slug}&status=eq.published&limit=1`,
-    "service",
-  );
-  if (!game || !uuid.test(game.id)) return null;
-  const [link] = await supabaseRequest<{ game_id: string }[]>(
-    `/rest/v1/casino_games?select=game_id&casino_id=eq.${casinoId}&game_id=eq.${game.id}&enabled=eq.true&limit=1`,
-    "service",
-  );
-  const version = game.game_versions.filter((item) => item.published_at && uuid.test(item.id)).sort((left, right) => (right.published_at ?? "").localeCompare(left.published_at ?? ""))[0];
-  return link && version ? { id: game.id, versionId: version.id } : null;
+  type PublishedLink = {
+    casino_id: string;
+    games: { id: string; player_slot_states?: (SlotStateRow & { casino_id: string })[]; game_versions: { id: string; published_at: string | null }[] };
+  };
+  const query = new URLSearchParams({
+    select: "casino_id,casinos!inner(slug),games!inner(id,game_versions(id,published_at))",
+    "casinos.slug": `eq.${house}`,
+    "games.slug": `eq.${slug}`,
+    "games.status": "eq.published",
+    enabled: "eq.true",
+    limit: "1",
+  });
+  if (playerId) {
+    query.set("select", `casino_id,casinos!inner(slug,profiles!inner(id)),games!inner(id,game_versions(id,published_at),player_slot_states(casino_id,${stateColumns}))`);
+    query.set("casinos.status", "eq.active");
+    query.set("casinos.profiles.id", `eq.${playerId}`);
+    query.set("casinos.profiles.role", "eq.player");
+    query.set("casinos.profiles.verified_at", "not.is.null");
+    query.set("games.player_slot_states.player_id", `eq.${playerId}`);
+  }
+  const [link] = await supabaseRequest<PublishedLink[]>(`/rest/v1/casino_games?${query}`, "service");
+  if (!link || !uuid.test(link.games.id)) return null;
+  const version = link.games.game_versions.filter((item) => item.published_at && uuid.test(item.id)).sort((left, right) => (right.published_at ?? "").localeCompare(left.published_at ?? ""))[0];
+  return version ? { casinoId: link.casino_id, id: link.games.id, versionId: version.id, state: link.games.player_slot_states?.find(row => row.casino_id === link.casino_id) } : null;
 }
 
 async function slotState(casinoId: string, playerId: string, gameId: string, balanceCents: number): Promise<HouseSlotView> {
-  const [row] = await supabaseRequest<{ free_spins: unknown; feature_bet_cents: unknown; feature_rtp_bps: unknown; pending_bonus_cents: unknown }[]>(
-    `/rest/v1/player_slot_states?select=free_spins,feature_bet_cents,feature_rtp_bps,pending_bonus_cents&casino_id=eq.${casinoId}&player_id=eq.${playerId}&game_id=eq.${gameId}&limit=1`,
+  const [row] = await supabaseRequest<SlotStateRow[]>(
+    `/rest/v1/player_slot_states?select=${stateColumns}&casino_id=eq.${casinoId}&player_id=eq.${playerId}&game_id=eq.${gameId}&limit=1`,
     "service",
   );
+  return slotView(row, balanceCents);
+}
+
+function slotView(row: SlotStateRow | undefined, balanceCents: number) {
   const freeSpins = row ? whole(row.free_spins) : 0;
   const featureBetCents = row ? whole(row.feature_bet_cents) : 0;
   const featureRtpBps = row ? whole(row.feature_rtp_bps) : HOUSE_RTP_BPS;
@@ -118,10 +138,10 @@ async function slotState(casinoId: string, playerId: string, gameId: string, bal
 
 async function playerGame(slug: string) {
   const house = await surfaceSlug();
-  const account = house ? await playerAccount(house) : null;
+  if (!house) return { ok: false as const, message: "Ingresá con tu cuenta verificada para jugar." };
+  const [account, game] = await Promise.all([playerAccount(house), publishedGame(house, slug)]);
   if (!account) return { ok: false as const, message: "Ingresá con tu cuenta verificada para jugar." };
-  const game = await publishedGame(account.casino.id, slug);
-  if (!game) return { ok: false as const, message: "Este juego no está habilitado en la casa." };
+  if (!game || game.casinoId !== account.casino.id) return { ok: false as const, message: "Este juego no está habilitado en la casa." };
   return { ok: true as const, account, game };
 }
 
@@ -131,8 +151,9 @@ function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, ice
   if (view.pendingBonusCents != null) throw new Error("Elegí el premio del bono antes de girar.");
   if (view.freeSpins === 0 && view.balanceCents < betCents) throw new Error("No hay fichas suficientes.");
   const before = sessionForSpin(view);
-  const after = slotEngineProfile(catalogGame, iceChoice).spin(before, betCents, HOUSE_RTP_BPS);
-  return { before, charge: spinCharge(before, after) };
+  const engine = slotEngineProfile(catalogGame, iceChoice);
+  const after = engine.spin(before, betCents, HOUSE_RTP_BPS);
+  return { before, charge: spinCharge(before, after, engine.bets) };
 }
 
 export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlotView>> {
@@ -148,16 +169,25 @@ export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlot
 }
 
 export async function playHouseSlot(slug: string, roundId: string, betCents: number, iceChoice = 0): Promise<HouseResult<HouseSlotView>> {
-  if (!uuid.test(roundId) || !Number.isSafeInteger(betCents)) return fail("Apuesta no permitida.");
-  const ready = await playerGame(slug);
-  if (!ready.ok) return ready;
-  const { account, game } = ready;
+  if (!uuid.test(roundId) || !Number.isSafeInteger(betCents) || betCents <= 0) return fail("Apuesta no permitida.");
   try {
-    const view = await slotState(account.casino.id, account.session.profile.id, game.id, account.balanceCents);
+    const [house, hint] = await Promise.all([surfaceSlug(), recentPlayerId()]);
+    if (!house) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const [identity, preparedGame] = await Promise.all([
+      authenticatedUser(),
+      hint ? publishedGame(house, slug, hint) : null,
+    ]);
+    if (!identity) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const playerId = identity.user.id;
+    const game = hint === playerId ? preparedGame : await publishedGame(house, slug, playerId);
+    if (!game) return fail("Este juego no está habilitado en la casa.");
+    // The engine only needs enough chips to model one stake. Settlement locks
+    // the player's ledger, checks the actual balance and returns the committed amount.
+    const view = slotView(game.state, betCents);
     const first = chargeSpin(slug, view, betCents, iceChoice);
     const body = {
-      target_casino: account.casino.id,
-      target_player: account.session.profile.id,
+      target_casino: game.casinoId,
+      target_player: playerId,
       target_game: game.id,
       target_version: game.versionId,
       target_round: roundId,
@@ -176,7 +206,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
       settled = await serviceRpc("settle_house_slot", body);
     } catch (error) {
       if (!(error instanceof Error) || error.message !== "La jugada cambió. Probá de nuevo.") throw error;
-      const fresh = await slotState(account.casino.id, account.session.profile.id, game.id, account.balanceCents);
+      const fresh = await slotState(game.casinoId, playerId, game.id, betCents);
       const again = chargeSpin(slug, fresh, betCents, iceChoice);
       settled = await serviceRpc("settle_house_slot", {
         ...body,
@@ -191,7 +221,6 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
         round_detail: again.charge.round,
       });
     }
-    revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
     return { ok: true, state: parseHouseSlotView(settled) };
   } catch (error) {
     return fail(shownError(error));
@@ -216,7 +245,6 @@ export async function settleHouseSlotBonus(slug: string, roundId: string): Promi
       target_round: roundId,
       round_detail: { payoutCents: charge.payoutCents, kind: "bonus" },
     });
-    revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
     return { ok: true, state: parseHouseSlotView(settled) };
   } catch (error) {
     return fail(shownError(error));

@@ -1,6 +1,7 @@
 import type { LedgerKind } from "./wallet";
 import { catalog } from "./game-library";
 import { cache } from "react";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { sessionCookie, supabaseConfigured, supabaseRequest } from "./supabase";
 
@@ -18,8 +19,20 @@ export const casinoBySlug = cache(async (slug: string) => {
   return casino ?? null;
 });
 
-export const platformSession = cache(async () => {
-  const token = (await cookies()).get(sessionCookie.access)?.value;
+// A short-lived hint lets slot reads overlap live authentication. It never
+// authorizes a round. Only store a fingerprint of the cookie.
+const recentPlayers = new Map<string, { id: string; expires: number }>();
+const sessionToken = cache(async () => (await cookies()).get(sessionCookie.access)?.value);
+const tokenFingerprint = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export async function recentPlayerId() {
+  const token = await sessionToken();
+  const hint = token && recentPlayers.get(tokenFingerprint(token));
+  return hint && hint.expires > Date.now() ? hint.id : null;
+}
+
+export const authenticatedUser = cache(async () => {
+  const token = await sessionToken();
   if (!token || !supabaseConfigured()) return null;
   const auth = { token };
   let user: { id: string };
@@ -29,6 +42,17 @@ export const platformSession = cache(async () => {
     if (error instanceof Error && /^Supabase HTTP 40[13]$/.test(error.message)) return null;
     throw error;
   }
+  const key = tokenFingerprint(token);
+  recentPlayers.delete(key);
+  if (recentPlayers.size >= 512) recentPlayers.delete(recentPlayers.keys().next().value!);
+  recentPlayers.set(key, { id: user.id, expires: Date.now() + 60_000 });
+  return { auth, user };
+});
+
+export const platformSession = cache(async () => {
+  const identity = await authenticatedUser();
+  if (!identity) return null;
+  const { auth, user } = identity;
   const [profile] = await supabaseRequest<Profile[]>(
     `/rest/v1/profiles?select=id,casino_id,role,display_name,identity_number,created_at,verified_at&id=eq.${user.id}`, auth,
   );

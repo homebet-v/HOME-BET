@@ -21,6 +21,7 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
   const sourceSlug = game.themeSlug ?? game.slug;
   const coral = sourceSlug === coralSlug;
   const directory = identityDirectory(sourceSlug);
+  const integratedTitle = game.slug === "olympus-gold-ii";
   return {
     premium: true,
     accent: coral ? "#35e4ff" : game.accent,
@@ -28,7 +29,8 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     surface: coral ? "#031b2b" : theme.surface,
     prizeBadges: badgesFor(sourceSlug),
     scene: remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`,
-    title: `${directory}/title.webp`,
+    title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
+    integratedTitle,
     button: `${directory}/button.webp`,
     spin: `${directory}/spin.webp`,
     chip: `${directory}/chip.webp`,

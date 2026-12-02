@@ -76,13 +76,13 @@ export function createFiveReelEngine(config: { rows: 3 | 5; paylines: readonly (
     }
     throw new Error(`No se pudo crear una grilla 5×${ROWS} coherente. La ronda no se cobró.`);
   }
-  function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt): SlotSession {
+  function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, bets: readonly number[] = BETS): SlotSession {
     if (session.pendingBonus) throw new Error("Terminá el bono antes de girar.");
     validateRtp(rtpBps);
-    if (!BETS.some(value => value === requestedBetCents)) throw new Error("Apuesta no permitida.");
+    if (!bets.includes(requestedBetCents)) throw new Error("Apuesta no permitida.");
     if (!Number.isInteger(session.freeSpins) || session.freeSpins < 0 || session.freeSpins > FREE_SPINS_AWARD || ![session.balanceCents, session.rounds, session.totalBetCents, session.totalPaidCents, session.rounds + 1].every(safe)) throw new Error("La sesión demo no es válida.");
     const isFree = session.freeSpins > 0;
-    if (isFree && !BETS.some(value => value === session.featureBetCents)) throw new Error("La apuesta de los giros gratis no es válida.");
+    if (isFree && !bets.includes(session.featureBetCents) && !BETS.some(value => value === session.featureBetCents)) throw new Error("La apuesta de los giros gratis no es válida.");
     const bet = isFree ? session.featureBetCents : requestedBetCents;
     const rtp = isFree ? session.featureRtpBps : rtpBps;
     validateRtp(rtp);

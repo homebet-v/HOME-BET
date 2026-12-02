@@ -15,12 +15,13 @@ export type CatalogGame = {
   fanArt?: boolean;
   category?: "slots" | "roulette" | "cards" | "instant";
   runtime?: "slot-3x3" | "slot-5x3" | "slot-5x5" | "roulette-european";
+  editionOnCover?: boolean;
   edition?: "II" | "III";
   artwork?: { symbol: string; color: string; background: string };
 };
 
 export const catalog: readonly CatalogGame[] = [
-  ...slotPlayableGames.map((game): CatalogGame => ({ providerSlug: game.providerSlug, slug: game.slug, name: game.name, category: "slots", coverImage: game.cover, artStyle: game.artStyle, fanArt: game.fanArt, edition: game.slug.endsWith("-ii") ? "II" : game.slug.endsWith("-iii") ? "III" : undefined, status: "published", version: game.version, runtime: game.engine === "5x5" ? "slot-5x5" : game.engine === "5x3" ? "slot-5x3" : "slot-3x3" })),
+  ...slotPlayableGames.map((game): CatalogGame => ({ providerSlug: game.providerSlug, slug: game.slug, name: game.name, category: "slots", coverImage: game.cover, editionOnCover: game.slug === "olympus-gold-ii", artStyle: game.artStyle, fanArt: game.fanArt, edition: game.slug.endsWith("-ii") ? "II" : game.slug.endsWith("-iii") ? "III" : undefined, status: "published", version: game.version, runtime: game.engine === "5x5" ? "slot-5x5" : game.engine === "5x3" ? "slot-5x3" : "slot-3x3" })),
   ...[...voltFoundryRouletteThemes, ...rouletteThemes].map((theme): CatalogGame => ({
     providerSlug: theme.variant === "prism" ? voltFoundry.slug : "lumen",
     slug: theme.slug,

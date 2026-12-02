@@ -4,18 +4,29 @@ import * as editionIII from "@homebet/proveedores/engine-5x5";
 import type { SlotGame } from "@homebet/proveedores/catalog";
 
 const classicProfile = {
+  bets: classic.BETS,
   id: "3x3", edition: "I", columns: 3, rows: 3, paylines: classic.PAYLINES,
   paytable: classic.MULTIPLIERS.map(multiplier => [multiplier]), counts: [3],
   initialGrid: [0,1,2,3,4,5,2,1,0], spin: classic.spin,
   rules: "Tres símbolos iguales en una línea pagan. Hay cinco líneas: tres filas y dos diagonales. El multiplicador se aplica a tu apuesta total.",
 };
 const editionIIProfile = {
+  bets: classic.BETS,
   id: "5x3", edition: "II", columns: 5, rows: 3, paylines: editionII.PAYLINES,
   paytable: editionII.PAYTABLE, counts: [3,4,5],
   initialGrid: [0,1,2,3,4,1,2,3,4,5,2,3,4,5,0], spin: editionII.spin,
   rules: "25 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo avanza a la misma fila o a una vecina. Cada línea paga la mejor combinación una sola vez; los premios de distintas líneas se suman. Los multiplicadores se aplican a la apuesta total, sin dividirla entre 25.",
 };
+const olympusBets = [500, 1000, 5000, 10_000, 25_000, 50_000, 100_000].map(chips => chips * 100);
+const olympusProfile = {
+  ...editionIIProfile,
+  bets: olympusBets,
+  spin: (session: classic.SlotSession, bet: number, rtp: number) =>
+    editionII.spin(session, bet, rtp, classic.secureRandomInt, olympusBets),
+};
+
 const editionIIIProfile = {
+  bets: classic.BETS,
   id: "5x5", edition: "III", columns: 5, rows: 5, paylines: editionIII.PAYLINES,
   paytable: editionIII.PAYTABLE, counts: [3,4,5],
   initialGrid: Array.from({ length: 25 }, (_, cell) => (Math.floor(cell / 5) + cell % 5) % 6), spin: editionIII.spin,
@@ -28,9 +39,15 @@ export const pilotMechanics = {
   "jardin-relojes": { kind: "gear", rules: "Cuando se activa el engranaje, las cuatro casillas superiores izquierdas rotan un cuarto de vuelta antes de evaluar las líneas." },
   "aurora-glacial": { kind: "ice", rules: "En cada giro gratis elegí un rodillo de hielo. Sus tres símbolos quedan fijos mientras giran los otros dos." },
 } as const;
-export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug">, iceChoice = 0) {
+export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug">, iceChoice = 0, olympusPreview = false) {
   if (game.engine === "5x5") return editionIIIProfile;
-  if (game.engine === "5x3") return editionIIProfile;
+  if (game.engine === "5x3") {
+    if (game.slug !== "olympus-gold-ii") return editionIIProfile;
+    return olympusPreview ? {
+      ...olympusProfile,
+      spin: (session: classic.SlotSession, bet: number, rtp: number) => editionII.spinOlympus(session, bet, rtp, olympusBets),
+    } : olympusProfile;
+  }
   const pilot = Object.hasOwn(pilotMechanics, game.slug) ? pilotMechanics[game.slug as keyof typeof pilotMechanics] : undefined;
   if (!pilot) return classicProfile;
   return { ...classicProfile, paylines: pilot.kind === "forge" ? classic.FORGE_AXES : classic.PAYLINES, initialGrid: pilot.kind === "forge" ? [0,1,2,3,6,4,5,2,1] : classicProfile.initialGrid, rules: pilot.rules, spin: (session: classic.SlotSession, bet: number, rtp: number) =>
