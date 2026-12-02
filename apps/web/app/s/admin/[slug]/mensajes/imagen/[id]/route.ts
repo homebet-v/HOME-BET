@@ -1,0 +1,6 @@
+import { openHouseMessageImage } from "@/lib/house-message-image";
+
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string; id: string }> }) {
+  const { slug, id } = await params;
+  return openHouseMessageImage(slug, id, "admin");
+}

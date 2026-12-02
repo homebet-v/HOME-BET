@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { GameAssetCache } from "@/components/game-asset-cache";
 import { HouseFrame, HouseFrameFromHost } from "@/components/house-frame";
+import { PlayerChatBubble } from "@/components/player-chat-bubble";
 import { PlayerSessionProvider } from "@/components/player-session";
 import { casinoBySlug, playerAccount, playerHouseSession } from "@/lib/platform";
 import { defaultAppearance } from "@/lib/appearance";
@@ -27,6 +28,7 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
       <GameAssetCache />
       <HouseFrame appearance={appearance}>
         <main className="min-w-0 pb-24">{children}</main>
+        <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={slug} />
       </HouseFrame>
     </PlayerSessionProvider>
   );

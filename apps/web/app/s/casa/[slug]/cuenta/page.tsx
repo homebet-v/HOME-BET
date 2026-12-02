@@ -63,6 +63,7 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
             ? { label: "Verificación en revisión", tone: "wait" as const, detail: "La casa está revisando tu CI y tus fotos. Cuando las apruebe vas a poder cargar y jugar.", primary: { href: "/verificacion", label: "Ver mis datos" } }
             : { label: "Falta verificar la cuenta", tone: "wait" as const, detail: "Sin la verificación no podés jugar ni cargar fichas. Completá tu CI y las tres fotos.", primary: { href: "/verificacion", label: "Completar verificación" } };
     const links = [
+      { href: "/mensajes", label: "Mensajes", hint: "Escribile al equipo de tu casa y consultá sus respuestas." },
       verified && state.primary.href !== "/cargar" ? { href: "/cargar", label: "Cargar fichas", hint: "Enviá el comprobante y esperá la acreditación." } : null,
       verified ? { href: "/saldo", label: "Movimientos", hint: "Cargas, apuestas y premios de esta cuenta." } : null,
       state.primary.href !== "/verificacion" ? { href: "/verificacion", label: "Datos y verificación", hint: "CI, contacto y fotos de tu documento." } : null,
