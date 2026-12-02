@@ -16,6 +16,7 @@ import { useSlotViewport } from "@/lib/use-slot-viewport";
 import { useSlotAudio } from "@/lib/use-slot-audio";
 import { SlotBonus, SlotPrizeCard, WinningLines, lineNames, type BonusReveal } from "@/components/slot-feedback";
 import { useGameSlotLayout } from "@/lib/slot-layout-settings";
+import { mobileStopFrames, reelLandingMs, reelTravel } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
 import { slotChipLabel } from "@/lib/slot-chip-label";
@@ -70,8 +71,6 @@ function ForgeGuide({ game, disabled }: { game: SlotGame; disabled: boolean }) {
 }
 
 type SlotSpeed = 1 | 2 | 3;
-const spinTargetMs = { 1: 1200, 2: 700, 3: 350 } as const;
-const landingFloorMs = { 1: 200, 2: 160, 3: 120 } as const;
 
 function wheelDuration(speed: SlotSpeed) {
   return speed === 3 ? 420 : speed === 2 ? 680 : 960;
@@ -94,9 +93,7 @@ function OlympusWheel({ multiplier, speed }: { multiplier: number; speed: SlotSp
 type ReelMotion = { startedAt: number; id: number; from: readonly number[]; to: readonly number[] | null; live?: boolean; speed: SlotSpeed; reduced: boolean; compact?: boolean };
 
 function reelDuration(motion: ReelMotion, column: number, columns: number) {
-  const remaining = spinTargetMs[motion.speed] - (performance.now() - motion.startedAt);
-  const landing = Math.max(landingFloorMs[motion.speed], remaining);
-  return landing * (0.7 + 0.3 * column / (columns - 1));
+  return reelLandingMs(motion.speed, performance.now() - motion.startedAt, column, columns, Boolean(motion.compact));
 }
 
 function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onStop, cascadeFall }: {
@@ -108,7 +105,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
   const filler = (index: number) => (index + column * 3 + (motion?.id ?? 0)) % game.symbols.length;
   const cycleRows = game.symbols.length;
   const cycle = [...from, ...Array.from({ length: cycleRows - rows }, (_, index) => filler(index))];
-  const travel = motion?.live ? cycleRows + rows + column : motion?.compact ? rows + 6 + column * 2 : 18 + column * 6;
+  const travel = reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows });
   const symbols = motion && !motion.reduced
     ? motion.live
       ? [...Array.from({ length: travel }, (_, index) => cycle[index % cycleRows]),
@@ -116,14 +113,21 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
       : [...from, ...Array.from({ length: travel - rows }, (_, index) => filler(index)),
         ...Array.from({ length: rows }, (_, row) => motion.to?.[row * columns + column] ?? from[row])]
     : Array.from({ length: rows }, (_, row) => grid[row * columns + column]);
-  const offset = motion && !motion.reduced && motion.to ? -100 * travel / symbols.length : 0;
+  const offset = motion && !motion.reduced && motion.to && !motion.compact ? -100 * travel / symbols.length : 0;
 
   useLayoutEffect(() => {
-    if (!motion || motion.reduced || !track.current) return;
-    const translate = (steps: number) => `translate3d(0, ${-100 * steps / symbols.length}%, 0)`;
+    const element = track.current;
+    if (!motion || motion.reduced || !element) {
+      if (element) element.style.transform = "";
+      return;
+    }
+    const step = motion.compact ? element.querySelector<HTMLElement>(".slot-reel-step")?.getBoundingClientRect().height ?? 0 : 0;
+    const translate = (steps: number) => step > 0
+      ? `translate3d(0, ${-(step * steps)}px, 0)`
+      : `translate3d(0, ${-100 * steps / symbols.length}%, 0)`;
     if (!motion.to) {
       const cycleMs = 480;
-      const animation = track.current.animate(
+      const animation = element.animate(
         [{ transform: translate(0) }, { transform: translate(cycleRows) }],
         { duration: cycleMs, iterations: Infinity },
       );
@@ -131,34 +135,40 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
         const elapsed = Number(animation.currentTime) || 0;
         phase.current = { id: motion.id, rows: (elapsed % cycleMs) / cycleMs * cycleRows };
         animation.cancel();
+        if (motion.compact) element.style.transform = translate(phase.current.rows);
       };
     }
 
     const start = motion.live && phase.current.id === motion.id ? phase.current.rows : 0;
-    const keyframes = motion.live ? [
-      { transform: translate(start) },
-      { transform: translate(travel) },
-    ] : motion.compact ? [
-      { transform: translate(0), offset: 0, easing: "cubic-bezier(0.45, 0, 0.7, 0.65)" },
-      { transform: translate(travel * 0.1), offset: 0.15 },
-      { transform: translate(travel * 0.74), offset: 0.6, easing: "cubic-bezier(0.2, 0.45, 0.45, 1)" },
-      { transform: translate(travel), offset: 1 },
-    ] : [
-      { transform: translate(0), offset: 0 },
-      { transform: translate(travel + 0.06), offset: 0.92 },
-      { transform: translate(travel), offset: 1 },
-    ];
-    const animation = track.current.animate(keyframes, {
+    const keyframes = motion.compact
+      ? mobileStopFrames(start, travel, rows).map((frame) => ({
+          transform: translate(frame.steps),
+          offset: frame.offset,
+          ...(frame.easing ? { easing: frame.easing } : {}),
+        }))
+      : motion.live ? [
+          { transform: translate(start) },
+          { transform: translate(travel) },
+        ] : [
+          { transform: translate(0), offset: 0 },
+          { transform: translate(travel + 0.06), offset: 0.92 },
+          { transform: translate(travel), offset: 1 },
+        ];
+    const animation = element.animate(keyframes, {
       duration: reelDuration(motion, column, columns),
-      easing: motion.live ? "cubic-bezier(0.22, 0.42, 0.44, 1)" : motion.compact ? "linear" : "cubic-bezier(0.16, 0.65, 0.28, 1)",
+      easing: motion.compact ? "linear" : motion.live ? "cubic-bezier(0.22, 0.42, 0.44, 1)" : "cubic-bezier(0.16, 0.65, 0.28, 1)",
       fill: "forwards",
     });
     animation.onfinish = () => onStop("stop", column, motion.id);
-    return () => { animation.onfinish = null; animation.cancel(); };
-  }, [motion, column, columns, cycleRows, travel, onStop, symbols.length]);
+    return () => {
+      animation.onfinish = null;
+      animation.cancel();
+      if (motion.compact) element.style.transform = "";
+    };
+  }, [motion, column, columns, cycleRows, travel, rows, onStop, symbols.length]);
 
   return <div className="slot-reel" aria-label={`Rodillo ${column + 1}`}>
-    <div ref={track} className={`slot-reel-track ${motion && !motion.reduced ? "slot-reel-moving" : ""}`} style={{ transform: `translateY(${offset}%)` }} aria-hidden={!!motion}>
+    <div ref={track} className={`slot-reel-track ${motion && !motion.reduced ? "slot-reel-moving" : ""}`} style={offset ? { transform: `translateY(${offset}%)` } : undefined} aria-hidden={!!motion}>
       {symbols.map((symbol, index) => {
         const fall = !motion && cascadeFall ? cascadeFall[index * columns + column] : 0;
         return <div key={index} className="slot-reel-step" data-offering-fall={fall || undefined}
@@ -350,6 +360,7 @@ export default function SlotPlayer({ game, onExit, house }: { game: SlotGame; on
       const motion = {
         startedAt, id: localId, from: previousGrid, live: true, speed,
         reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        compact: window.matchMedia("(pointer: coarse)").matches,
       };
       playCue("spin");
       setReelMotion({ ...motion, to: null });
