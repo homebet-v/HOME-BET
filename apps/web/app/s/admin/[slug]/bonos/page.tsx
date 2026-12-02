@@ -14,7 +14,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
       <h1 className="text-xl font-semibold">Bonos</h1>
       {account.casino.status === "active" && <BonusEditor />}
       <h2 className="font-semibold">Promociones guardadas</h2>
-      {bonuses.length ? <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#142440] px-4">
+      {bonuses.length ? <ul className="house-admin-card divide-y divide-white/10 rounded-xl border border-white/10 bg-[#142440] px-4">
         {bonuses.map((bonus) => <li key={bonus.id} className="grid gap-1 py-3 text-sm">
           <strong>{bonus.name}</strong>
           <span>{bonus.amount / 100}{bonus.kind === "percentage" ? "%" : " fichas"} · Tope {bonus.capCents / 100} fichas</span>

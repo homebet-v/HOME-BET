@@ -31,7 +31,7 @@ export function CreditChipsForm({ players }: { players: { id: string; display_na
     }
   }
 
-  return <form onSubmit={submit} className="max-w-sm space-y-4">
+  return <form onSubmit={submit} className="house-admin-card max-w-sm space-y-4 [[data-admin-theme=kairo]_&]:rounded-xl [[data-admin-theme=kairo]_&]:p-4">
     <label className="grid gap-1">Jugador<select name="playerId" required className={field} defaultValue="">
       <option value="" disabled>Elegí un jugador</option>
       {players.map((player) => <option key={player.id} value={player.id}>{player.display_name || player.id}</option>)}

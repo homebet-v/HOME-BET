@@ -45,7 +45,7 @@ export function WithdrawalQueue({ requests }: { requests: readonly WithdrawalQue
     <ul className="space-y-3">
       {requests.map((request) => {
         const closed = request.status === "accepted" || request.status === "rejected";
-        return <li key={request.id} className="rounded-xl border border-white/10 bg-[#142440] p-4 text-sm">
+        return <li key={request.id} className="house-admin-card rounded-xl border border-white/10 bg-[#142440] p-4 text-sm">
           <div className="flex items-baseline justify-between gap-3">
             <strong>{request.playerName}</strong>
             <span className="tabular-nums">{chips.format(request.requestedCents / 100)} fichas</span>

@@ -10,7 +10,7 @@ export default function AdminGamesPage({ params }: { params: Promise<{ slug: str
     const enabled = new Set(slugs);
     return <section className="space-y-4" data-screen="admin-juegos">
       <h1 className="text-xl font-semibold">Juegos</h1>
-      {games.length ? <ul className="divide-y divide-white/10">
+      {games.length ? <ul className="house-admin-card divide-y divide-white/10 rounded-xl px-3">
         {games.map((game) => <li key={game.id} className="flex items-center justify-between gap-3 py-3">
           <span>{game.name}</span>
           <form action={setHouseGame}>

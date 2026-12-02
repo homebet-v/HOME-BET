@@ -34,14 +34,19 @@ export function HouseMessageThread({ messages, side, status, playerId, olderHref
     {messages.length ? <ol className="flex flex-col gap-3" aria-label="Conversación">
       {messages.map(message => {
         const own = message.author_side === side;
-        return <li key={message.id} className={`max-w-[90%] rounded-xl border px-3 py-2 sm:max-w-[82%] ${own ? "self-end border-sky-400/25 bg-sky-400/10" : "self-start border-white/10 bg-white/5"} ${docked ? (own ? "player-chat-message-own" : "player-chat-message-staff") : ""}`}>
+        const alignment = own ? "self-end" : "self-start";
+        const bubble = side === "house"
+          ? (own ? "border-[#346087] bg-[#173454] shadow-sm shadow-black/40" : "border-[#60497a] bg-[#35254d] shadow-sm shadow-black/40")
+          : (own ? "border-sky-400/25 bg-sky-400/10" : "border-white/10 bg-white/5");
+        const dockedStyle = docked ? (own ? "player-chat-message-own" : "player-chat-message-staff") : "";
+        return <li key={message.id} className={`max-w-[90%] border px-3 py-2 sm:max-w-[82%] ${side === "house" ? "rounded-[5px]" : "rounded-xl"} ${alignment} ${bubble} ${dockedStyle}`}>
           <p className="flex flex-wrap items-baseline gap-x-3 text-[11px] text-slate-300">
             <strong>{own ? (side === "house" ? "Equipo de la casa" : "Vos") : (side === "house" ? "Jugador" : "Equipo de la casa")}</strong>
-            <time dateTime={message.created_at}>{messageDate(message.created_at)}</time>
+            <time dateTime={message.created_at} className={side === "house" ? "text-[10px] text-slate-300" : undefined}>{messageDate(message.created_at)}</time>
             {message.edited_at && <span title={messageDate(message.edited_at)}>Editado</span>}
           </p>
-          {message.hasImage && <a href={`/mensajes/imagen/${message.id}`} target="_blank" rel="noreferrer" aria-label="Abrir imagen adjunta" className="mt-1 block">
-            <img src={`/mensajes/imagen/${message.id}`} alt="Imagen adjunta" loading="lazy" className="max-h-56 w-auto max-w-full rounded-lg object-contain" />
+          {message.hasImage && <a href={`/mensajes/imagen/${message.id}`} target="_blank" rel="noreferrer" aria-label="Abrir imagen adjunta" className={`mt-1.5 block w-fit max-w-full ${side === "house" ? "rounded-[5px] border border-white/20 bg-[#0e1625] p-0.5" : "rounded-lg"}`}>
+            <img src={`/mensajes/imagen/${message.id}`} alt="Imagen adjunta" loading="lazy" className={`block max-h-56 w-auto max-w-full object-contain ${side === "house" ? "rounded-[5px]" : "rounded-md"}`} />
           </a>}
           {message.canEdit && side === "house" ? <HouseMessageEdit message={message} />
             : message.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>}

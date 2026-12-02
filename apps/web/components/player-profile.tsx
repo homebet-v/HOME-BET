@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "./player-avatar";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import "./player-profile.css";
@@ -31,8 +32,10 @@ export function PlayerLogin({ appearance, lead }: { appearance: Appearance; lead
 }
 
 export function PlayerProfile({
-  name, ci, label, detail, tone, totalCents, withdrawableCents, depositNote, primary, links, accent, ink,
+  playerId, kairoAvatar, name, ci, label, detail, tone, totalCents, withdrawableCents, depositNote, primary, links, accent, ink,
 }: {
+  playerId: string;
+  kairoAvatar: boolean;
   name: string;
   ci: string;
   label: string;
@@ -47,13 +50,12 @@ export function PlayerProfile({
   ink: string;
 }) {
   const toneClass = tone === "ok" ? "border-transparent bg-[#00c853] text-black" : tone === "stop" ? "border-red-300/30 text-red-200" : "border-amber-200/30 text-amber-100";
-  const initial = name.trim().slice(0, 1).toUpperCase() || "J";
   return <section className="mx-auto max-w-lg space-y-4 px-4 pt-3 text-white">
     <h1 className="sr-only">{name}{ci ? `, CI ${ci}` : ""}</h1>
     {tone !== "ok" ? <><p className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold ${toneClass}`}>{label}</p><p className="text-sm leading-6 text-slate-200">{detail}</p></> : null}
     {totalCents !== null && withdrawableCents !== null && <div className="rounded-[6px] border border-white/10 bg-black p-4">
       <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-4">
-        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-black/50 text-sm font-semibold">{initial}</span>
+        <PlayerAvatar playerId={playerId} kairo={kairoAvatar} className="size-11" />
         <div className="min-w-0 flex-1">
           <p className="flex min-w-0 items-center gap-1.5"><span className="truncate text-base font-semibold">{name}</span>{tone === "ok" ? <span title="Cuenta verificada" aria-label="Cuenta verificada" className="grid size-4 shrink-0 place-items-center rounded-full bg-[#00c853]"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.2 4.7 8.7 9.8 3.3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span> : null}</p>
           {ci ? <p className="flex items-center gap-1 text-xs text-slate-300">CI {ci}<CopyIdentity value={ci} /></p> : null}

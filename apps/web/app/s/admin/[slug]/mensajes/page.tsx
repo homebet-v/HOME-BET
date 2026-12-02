@@ -2,7 +2,9 @@ import Link from "next/link";
 import { HouseGate } from "@/components/house-gate";
 import { HouseMessageThread, messageDate, messageStatusLabel } from "@/components/house-message-thread";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
+import { RefreshHouseMessages } from "@/components/house-message-realtime";
 import { MessageRefresh } from "@/components/message-refresh";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { NavIcon } from "@/components/nav-icon";
 import { setHouseMessageStatus } from "@/lib/house-message-actions";
 import { houseMessageInbox, houseMessageThread, houseMessageTotals, messageIdPattern, messagePage, messagePageSize, type InboxQueue } from "@/lib/house-messages";
@@ -16,14 +18,6 @@ const queues = [
   { id: "attending", label: "En atención", heading: "Conversaciones en atención", summary: "En atención", color: "text-sky-300" },
   { id: "resolved", label: "Resueltas", heading: "Conversaciones resueltas", summary: "Resueltas hoy", color: "text-emerald-300" },
 ] as const;
-
-const avatarStyles = ["bg-violet-400/15 text-violet-200", "bg-teal-400/15 text-teal-200", "bg-sky-400/15 text-sky-200", "bg-amber-400/15 text-amber-200"];
-
-function Avatar({ name }: { name: string }) {
-  const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toLocaleUpperCase("es");
-  const style = avatarStyles[(initials.codePointAt(0) ?? 0) % avatarStyles.length];
-  return <span aria-hidden="true" className={`grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold ${style}`}>{initials}</span>;
-}
 
 function lastActivity(date: string, now: number) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(date)) / 60_000));
@@ -42,7 +36,7 @@ export default function AdminMessagesPage({ params, searchParams }: {
     if (!account) return null;
     const queue: InboxQueue = query.estado === "resolved" || query.estado === "attending" ? query.estado : "pending";
     const currentQueue = queues.find(item => item.id === queue)!;
-    const order = query.orden === "recent" || (queue !== "pending" && query.orden !== "wait") ? "recent" : "wait";
+    const order = query.orden === "oldest" ? "oldest" : "recent";
     const player = typeof query.jugador === "string" && messageIdPattern.test(query.jugador) ? query.jugador : "";
     const search = typeof query.buscar === "string" ? query.buscar.slice(0, 80).replace(/[^\p{L}\p{N} -]/gu, " ").trim().replace(/\s+/g, " ") : "";
     const page = messagePage(query.pagina);
@@ -51,7 +45,7 @@ export default function AdminMessagesPage({ params, searchParams }: {
     const href = (options: Record<string, string> = {}) => `/mensajes?${new URLSearchParams({ estado: queue, pagina: String(page), orden: order, ...(search ? { buscar: search } : {}), ...options })}`;
 
     const [threads, totals, conversation] = await Promise.all([
-      player ? null : houseMessageInbox(casino.id, session.auth, queue, page, search, order === "wait").catch(() => null),
+      player ? null : houseMessageInbox(casino.id, session.auth, queue, page, search, order === "oldest").catch(() => null),
       houseMessageTotals(casino.id, session.auth).catch(() => null),
       player ? houseMessageThread(casino.id, player, session.auth, history, casino.status === "active" ? session.profile.id : undefined).catch(() => null) : null,
     ]);
@@ -61,12 +55,13 @@ export default function AdminMessagesPage({ params, searchParams }: {
     const nextPage = (threads?.length ?? 0) > messagePageSize;
     const now = Date.now();
 
-    return <section className="mx-auto max-w-4xl rounded-2xl border border-white/15 bg-[#222427] p-3 shadow-sm sm:p-4">
+    return <section data-admin-page="messages" className={`house-admin-gradient relative mx-auto max-w-4xl border border-white/15 p-3 shadow-sm sm:p-4 ${player ? "rounded-[5px]" : "house-message-inbox rounded-2xl"}`}>
+      {(!player || history === 1) && <RefreshHouseMessages playerId={player || undefined} />}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-400/15 text-sky-200"><NavIcon href="/mensajes" /></span>
           <div>
-            <h1 className="text-lg font-semibold leading-tight">Centro de mensajes</h1>
+            <h1 className="text-lg font-bold leading-tight">Centro de mensajes</h1>
             <p className="text-xs text-slate-300">Atención al jugador · {casino.name}</p>
           </div>
         </div>
@@ -76,17 +71,19 @@ export default function AdminMessagesPage({ params, searchParams }: {
         </span>}
       </header>
 
-      {player ? selected && conversation ? <article className="mt-4 flex h-[calc(100dvh-13rem)] min-h-96 min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#131d2c]">
-        <header className="flex shrink-0 items-center gap-3 border-b border-white/10 bg-[#212b39] p-3">
-          <Link href={href()} className="shrink-0 rounded-lg p-2 text-sky-200" aria-label="Volver a conversaciones">←</Link>
-          <Avatar name={selected.profiles?.display_name || "Jugador"} />
+      {player ? selected && conversation ? <article className="mt-4 flex h-[calc(100dvh-13rem)] min-h-96 min-w-0 flex-col overflow-hidden rounded-[5px] border border-[#463955] bg-[#120e1c] shadow-lg shadow-black/30">
+        <header className="flex shrink-0 items-center gap-3 border-b border-[#392d49] bg-[#171125] p-3">
+          <Link href={href()} className="grid size-10 shrink-0 place-items-center rounded-[5px] border border-[#4673a5] bg-[#234a78] text-white shadow-sm shadow-black/30 hover:bg-[#315f93] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300" aria-label="Volver a conversaciones">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+          </Link>
+          <PlayerAvatar playerId={selected.player_id} kairo={slug === "kairobet"} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold">{selected.profiles?.display_name || "Jugador"}</h2>
             <p className="truncate text-xs text-slate-300">{messageStatusLabel[selected.status]}{selected.profiles?.identity_number && ` · CI ${selected.profiles.identity_number}`}</p>
           </div>
           {casino.status === "active" && <HouseSubmissionForm key={player} action={setHouseMessageStatus}
             label={selected.status === "open" ? "Resolver" : "Reabrir"} formClassName="space-y-1"
-            buttonClassName="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/10">
+            buttonClassName="rounded-[5px] border border-white/20 px-3 py-2 text-sm hover:bg-white/10">
             <input type="hidden" name="playerId" value={player} />
             <input type="hidden" name="status" value={selected.status === "open" ? "resolved" : "open"} />
           </HouseSubmissionForm>}
@@ -98,9 +95,9 @@ export default function AdminMessagesPage({ params, searchParams }: {
         />
       </article> : <p role="alert" className="mt-4 text-sm">No se pudo abrir esa conversación. <Link className="text-sky-300 underline" href={href()}>Volver a la bandeja</Link></p> : <>
         <dl className="mt-4 grid grid-cols-3 gap-2">
-          {queues.map(item => <div className="rounded-lg bg-[#212a38] px-2 py-2.5 sm:px-3" key={item.id}>
+          {queues.map(item => <div className="rounded-lg bg-black px-2 py-2.5 sm:px-3" key={item.id}>
             <dt className="text-[11px] text-slate-300 sm:text-xs">{item.summary}</dt>
-            <dd className={`mt-1 text-xl font-semibold tabular-nums ${item.color}`}>{counts[item.id] ?? "—"}</dd>
+            <dd className={`mt-1 text-xl tabular-nums ${item.color}`}>{counts[item.id] ?? "—"}</dd>
           </div>)}
         </dl>
 
@@ -116,18 +113,18 @@ export default function AdminMessagesPage({ params, searchParams }: {
         </div>
 
         <nav aria-label="Estado de conversaciones" className="mt-2 flex flex-wrap gap-1.5 border-b border-[#3f4d60] pb-3">
-          {queues.map(item => <Link key={item.id} href={href({ estado: item.id, pagina: "1", orden: item.id === "pending" ? "wait" : "recent" })}
+          {queues.map(item => <Link key={item.id} href={href({ estado: item.id, pagina: "1" })}
             aria-current={queue === item.id ? "page" : undefined}
-            className={`rounded-md px-2.5 py-1.5 text-xs ${queue === item.id ? "bg-[#2d4864] font-semibold text-sky-100" : "text-slate-300 hover:bg-white/10"}`}>
+            className={`rounded-md px-2.5 py-1.5 text-xs ${queue === item.id ? "bg-[#2d4864] text-sky-100" : "text-slate-300 hover:bg-white/10"}`}>
             {item.label}{item.id !== "resolved" && counts[item.id] != null && ` · ${counts[item.id]}`}
           </Link>)}
         </nav>
 
         <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-[11px] text-slate-300">
-          <h2 className="font-medium uppercase tracking-wide">{currentQueue.heading}</h2>
-          <Link className="rounded px-1.5 py-0.5 hover:bg-white/10" href={href({ pagina: "1", orden: order === "wait" ? "recent" : "wait" })}
-            aria-label={order === "wait" ? "Ordenar por más recientes" : "Ordenar por mayor espera"}>
-            {order === "wait" ? "Mayor espera" : "Más recientes"} ↕
+          <h2 className="uppercase tracking-wide">{currentQueue.heading}</h2>
+          <Link className="rounded px-1.5 py-0.5 hover:bg-white/10" href={href({ pagina: "1", orden: order === "oldest" ? "recent" : "oldest" })}
+            aria-label={order === "oldest" ? "Ordenar por más recientes" : "Ordenar por mayor espera"}>
+            {order === "oldest" ? "Mayor espera" : "Más recientes"} ↕
           </Link>
         </div>
 
@@ -137,12 +134,12 @@ export default function AdminMessagesPage({ params, searchParams }: {
             const recent = thread.recent[0];
             return <li key={thread.player_id}>
               <Link href={href({ jugador: thread.player_id })}
-                className="flex items-center gap-3 rounded-lg bg-[#1b2431] px-3 py-2.5 hover:bg-[#253449] focus-visible:outline-2 focus-visible:outline-sky-300">
-                <Avatar name={name} />
+                className="flex items-center gap-3 rounded-lg bg-black px-3 py-2.5 font-bold hover:bg-[#101010] focus-visible:outline-2 focus-visible:outline-sky-300">
+                <PlayerAvatar playerId={thread.player_id} kairo={slug === "kairobet"} />
                 <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-sm">{name}</strong>
+                  <strong className="block truncate text-sm font-bold">{name}</strong>
                   <p className="mt-0.5 truncate text-xs text-slate-300">{recent ? `${recent.author_side === "house" ? "Equipo: " : ""}${recent.body || (recent.image_path ? "Imagen adjunta" : "")}` : "Conversación iniciada"}</p>
-                  {thread.profiles?.identity_number && <p className="mt-0.5 text-[11px] text-slate-400">CI {thread.profiles.identity_number}</p>}
+                  {thread.profiles?.identity_number && <p className="mt-0.5 text-[11px] text-slate-300">CI {thread.profiles.identity_number}</p>}
                 </div>
                 <time dateTime={thread.last_message_at} title={messageDate(thread.last_message_at)} className={`shrink-0 self-start text-[11px] ${queue === "pending" ? "text-amber-300" : "text-slate-300"}`}>
                   {lastActivity(thread.last_message_at, now)}

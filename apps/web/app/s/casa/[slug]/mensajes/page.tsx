@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HouseGate } from "@/components/house-gate";
 import { HouseMessageThread, messageStatusLabel } from "@/components/house-message-thread";
+import { RefreshHouseMessages } from "@/components/house-message-realtime";
 import { MessageRefresh } from "@/components/message-refresh";
 import { houseMessageThread, messagePage } from "@/lib/house-messages";
 import { playerHouseSession } from "@/lib/platform";
@@ -17,6 +18,7 @@ export default function PlayerMessagesPage({ params, searchParams }: {
     const page = messagePage(query.historial);
     const conversation = await houseMessageThread(account.casino.id, account.session.profile.id, account.session.auth, page).catch(() => null);
     return <section className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6">
+      {page === 1 && <RefreshHouseMessages />}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/cuenta" className="text-sm text-sky-300">← Mi cuenta</Link>

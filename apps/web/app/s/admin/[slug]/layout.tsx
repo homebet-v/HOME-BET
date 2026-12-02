@@ -10,7 +10,7 @@ async function AuthorizedAdmin({ params, children }: { params: Promise<{ slug: s
   const { slug } = await params;
   const authorized = await adminSession(slug);
   if (!authorized) return <PlatformPanelLogin title="Ingresar al panel de la casa" />;
-  return <AdminShell name={authorized.casino.name}>{children}</AdminShell>;
+  return <AdminShell name={authorized.casino.name} kairo={authorized.casino.slug === "kairobet"}>{children}</AdminShell>;
 }
 
 export default function AdminLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {

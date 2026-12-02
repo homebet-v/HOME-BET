@@ -11,7 +11,7 @@ export default function HistoryPage({ params }: { params: Promise<{ slug: string
     if (!movements) return null;
     return <section className="space-y-4">
       <h1 className="text-xl font-bold">Historial de fichas</h1>
-      {movements.length ? <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+      {movements.length ? <div className="house-admin-card overflow-x-auto rounded-xl px-3"><table className="w-full text-left text-sm">
         <thead><tr><th>Fecha</th><th>Jugador</th><th>Responsable</th><th>Fichas</th></tr></thead>
         <tbody>{movements.map((entry) => <tr className="border-t border-white/10" key={entry.id}>
           <td className="whitespace-nowrap py-2 pr-3">{date.format(new Date(entry.created_at))}</td>

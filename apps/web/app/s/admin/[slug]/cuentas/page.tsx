@@ -19,7 +19,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
         <h1 className="text-xl font-semibold">Cuentas</h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">Esta es la cuenta que ven los jugadores cuando cargan fichas. Ellos copian el titular, el CI y el alias para transferir.</p>
       </div>
-      <HouseSubmissionForm action={saveDepositAccount} label="Guardar cuenta">
+      <HouseSubmissionForm action={saveDepositAccount} label="Guardar cuenta" formClassName="house-admin-card space-y-4 rounded-xl border border-white/10 bg-black/30 p-4">
         <label className="grid gap-1 text-sm">Nombre del titular<input name="holder" defaultValue={current?.holder_name ?? ""} required className={field} /></label>
         <label className="grid gap-1 text-sm">CI<input name="identity" defaultValue={current?.identity_number ?? ""} inputMode="numeric" required className={field} /></label>
         <label className="grid gap-1 text-sm">Alias<input name="alias" defaultValue={current?.alias ?? ""} required className={field} /></label>

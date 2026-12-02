@@ -1,10 +1,10 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { adminSession, playerHouseSession } from "./platform";
 import { houseMessageThread, messageIdPattern } from "./house-messages";
-import { signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
+import { sessionCookie, signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
 
 async function messageAccount() {
   const request = await headers();
@@ -13,6 +13,19 @@ async function messageAccount() {
   if (!slug) return null;
   const account = surface === "admin" ? await adminSession(slug) : surface === "casa" ? await playerHouseSession(slug) : null;
   return account?.casino.status === "active" ? { ...account, admin: surface === "admin" } : null;
+}
+
+export async function loadHouseMessageRealtimeSession() {
+  const [account, jar] = await Promise.all([messageAccount(), cookies()]);
+  if (!account) return null;
+  const actorId = account.session.profile.id;
+  const topic = account.admin
+    ? `house-chat:admin:${account.casino.id}`
+    : `house-chat:player:${account.casino.id}:${actorId}`;
+  return {
+    actorId, topic, token: account.session.auth.token,
+    expiresAt: Number(jar.get(sessionCookie.expires)?.value ?? 0) * 1000,
+  };
 }
 
 export async function sendHouseMessage(form: FormData) {

@@ -71,6 +71,8 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
     const palette = palettes[appearance.palette];
 
     return <PlayerProfile
+      playerId={player.session.profile.id}
+      kairoAvatar={slug === "kairobet"}
       name={name}
       ci={details?.identity_number ?? ""}
       label={state.label}

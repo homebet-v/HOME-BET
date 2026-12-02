@@ -20,7 +20,7 @@ async function Domain({ slug }: { slug: string }) {
         </p>
       </section>
       <dl className="grid gap-3">
-        <div className="rounded-2xl border border-white/10 p-4">
+        <div className="house-admin-card rounded-2xl border border-white/10 p-4">
           <dt className="text-sm text-zinc-400">Casa de jugadores</dt>
           <dd className="mt-2">
             <a className="underline" href={casa}>
@@ -28,7 +28,7 @@ async function Domain({ slug }: { slug: string }) {
             </a>
           </dd>
         </div>
-        <div className="rounded-2xl border border-white/10 p-4">
+        <div className="house-admin-card rounded-2xl border border-white/10 p-4">
           <dt className="text-sm text-zinc-400">Este panel</dt>
           <dd className="mt-2">
             <a className="underline" href={admin}>

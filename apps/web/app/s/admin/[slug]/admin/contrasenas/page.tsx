@@ -86,7 +86,7 @@ async function PasswordDesk({
     </form>
     {failed ? <p className="text-sm text-amber-200">No se pudo cargar la lista. Volvé a intentar.</p> : users.length ? <>
       {users.length === 50 ? <p className="text-sm text-slate-300">Mostramos 50 usuarios. Afiná la búsqueda para ver el resto.</p> : null}
-      <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#142440] px-4">
+      <ul className="house-admin-card divide-y divide-white/10 rounded-xl border border-white/10 bg-[#142440] px-4">
         {users.map((user) => <li key={user.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
           <strong>{user.name}</strong>
           <span className="text-slate-300">{user.role}</span>

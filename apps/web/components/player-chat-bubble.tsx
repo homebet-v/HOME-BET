@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { loadPlayerMessages } from "@/lib/house-message-actions";
 import { publicPath } from "@/lib/public-path";
+import { useHouseMessageRealtime } from "./house-message-realtime";
 import { HouseMessageThread } from "./house-message-thread";
 import { NavIcon } from "./nav-icon";
 import { usePlayerSession } from "./player-session";
@@ -19,6 +20,7 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
   const dialog = useRef<HTMLDialogElement>(null);
   const request = useRef(0);
   const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,16 +40,18 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
     }
   }
 
-  if (publicPath(pathname || "/").replace(/\/$/, "") === "/mensajes") return null;
+  const fullHistory = publicPath(pathname || "/").replace(/\/$/, "") === "/mensajes";
+  useHouseMessageRealtime({ enabled: open && Boolean(account) && !fullHistory, onMessage: () => void refresh() });
+  if (fullHistory) return null;
   return <>
     <button type="button" aria-label="Abrir chat de atención" aria-haspopup="dialog" title="Chat de atención"
       className="player-chat-launch fixed right-[max(1rem,env(safe-area-inset-right))] z-40 grid size-12 place-items-center rounded-full border bg-[#12111e] text-white shadow-lg ring-4 ring-black/20 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-4"
-      onClick={() => { dialog.current?.showModal(); if (account) void refresh(); }}>
+      onClick={() => { dialog.current?.showModal(); setOpen(true); if (account) void refresh(); }}>
       <NavIcon href="/mensajes" className="size-5" />
     </button>
 
     <dialog ref={dialog} aria-labelledby={titleId}
-      onClose={() => { request.current++; setLoading(false); }}
+      onClose={() => { request.current++; setOpen(false); setLoading(false); }}
       className="player-chat-dialog fixed inset-auto m-0 overflow-hidden rounded-2xl border p-0 text-slate-100 shadow-2xl">
       <div className="flex h-full min-h-0 flex-col">
         <header className="player-chat-header flex shrink-0 items-center gap-3 p-3">
