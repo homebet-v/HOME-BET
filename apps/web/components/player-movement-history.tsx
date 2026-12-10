@@ -1,0 +1,113 @@
+import { ROULETTE_SPOT_BY_ID } from "@homebet/proveedores/roulette-engine";
+import { formatChips } from "@/lib/house-chips";
+import type { PlayerMovement } from "@/lib/house-operations";
+import { ledgerMovementLabels } from "@/lib/wallet";
+
+const day = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeZone: "America/Asuncion" });
+const time = new Intl.DateTimeFormat("es-PY", { timeStyle: "medium", timeZone: "America/Asuncion", hourCycle: "h23" });
+const widths = ["11%", "22%", "12%", "16%", "10%", "14%", "15%"];
+const cell = "px-2.5 py-2.5 align-top";
+const amountCell = `${cell} text-right tabular-nums`;
+const detail = "mt-0.5 block text-xs leading-4 text-slate-300";
+const types = {
+  "free-spin": "Tragamonedas · Giro gratis",
+  "bonus-payout": "Tragamonedas · Premio de bono",
+  "opens-bonus": "Tragamonedas · Activó un bono",
+  "opens-free-spins": "Tragamonedas · Activó giros gratis",
+  slot: "Tragamonedas · Giro normal",
+} as const;
+
+function roundType(movement: PlayerMovement) {
+  if (movement.round_type === "roulette") {
+    const spot = movement.roulette_spot;
+    if (spot === "multiple") return "Ruleta · Apuestas múltiples";
+    const label = spot ? ROULETTE_SPOT_BY_ID.get(spot)?.label : undefined;
+    return label ? `Ruleta · ${label}` : "Ruleta";
+  }
+  return movement.round_type ? types[movement.round_type] : null;
+}
+
+function resultLabel(movement: PlayerMovement, net: bigint | null) {
+  if (net === null) return null;
+  if (movement.kind === "round") return net > 0 ? "Ganancia neta" : net < 0 ? "Pérdida neta" : "Sin cambio";
+  if (movement.kind === "deposit") return "Ingreso por carga";
+  if (movement.kind === "adjustment") return net > 0 ? "Fichas acreditadas" : "Ajuste de saldo";
+  if (movement.kind === "win") return "Premio acreditado";
+  if (movement.kind === "stake") return "Fichas apostadas";
+  return "Fichas debitadas";
+}
+
+function Amount({ cents, sign = "" }: { cents: string | bigint | null; sign?: string }) {
+  if (cents === null) return <span className="text-slate-400" aria-label="Sin datos">—</span>;
+  return <>{sign}{formatChips(BigInt(cents))}</>;
+}
+
+export function PlayerMovementHistory({ movements }: { movements: PlayerMovement[] }) {
+  if (!movements.length) return <p className="text-sm text-slate-300">Todavía no hay movimientos.</p>;
+
+  return <section aria-label="Movimientos de fichas" className="@container min-w-0 overflow-hidden rounded-xl border border-white/10 bg-[#111b2f]">
+    <header className="flex flex-wrap items-baseline justify-between gap-1 px-3 py-2">
+      <h3 className="text-sm font-semibold">Historial de fichas</h3>
+      <p className="text-xs text-slate-300">Últimos {movements.length} movimientos</p>
+    </header>
+    <p className="border-t border-white/10 px-3 py-1.5 text-xs text-slate-300 @min-[720px]:hidden">
+      Deslizá la tabla para ver todas las columnas.
+    </p>
+    <div tabIndex={0} role="region" aria-label="Tabla de movimientos" className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-300">
+      <table className="w-full min-w-[720px] table-fixed text-sm">
+        <colgroup>{widths.map((width, index) => <col key={index} style={{ width }} />)}</colgroup>
+        <thead className="bg-[#1d2a40] text-xs text-slate-200">
+          <tr>
+            <th scope="col" className={`${cell} text-left`}>Fecha y hora</th>
+            <th scope="col" className={`${cell} text-left`}>Jugada o movimiento</th>
+            <th scope="col" className={amountCell}>Saldo antes</th>
+            <th scope="col" className={amountCell}>Apuesta</th>
+            <th scope="col" className={amountCell}>Premio</th>
+            <th scope="col" className={amountCell}>Resultado</th>
+            <th scope="col" className={`${amountCell} bg-[#22334d] text-sky-200`}>Saldo después</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/10">
+          {movements.map((movement) => {
+            const date = new Date(movement.created_at);
+            const net = movement.net_cents === null ? null : BigInt(movement.net_cents);
+            const stake = movement.stake_cents === null ? null : BigInt(movement.stake_cents);
+            const prize = movement.prize_cents === null ? null : BigInt(movement.prize_cents);
+            const label = movement.kind === "round" ? (movement.game_name ?? "Juego sin identificar")
+              : movement.kind === "deposit" ? "Carga aprobada" : ledgerMovementLabels[movement.kind];
+            const type = roundType(movement);
+            const shortId = `${movement.id.slice(0, 8)}…${movement.id.slice(-4)}`;
+            const outcome = resultLabel(movement, net);
+            const netColor = net === null || net === BigInt(0) ? "text-slate-300"
+              : net < 0 ? "text-rose-300" : movement.kind === "round" || movement.kind === "win" ? "text-emerald-300" : "text-sky-200";
+
+            return <tr key={movement.id} className="odd:bg-[#141e30] even:bg-[#192438]">
+              <td className={`${cell} whitespace-nowrap tabular-nums`}>
+                <time dateTime={movement.created_at}>{day.format(date)}<span className={detail}>{time.format(date)}</span></time>
+              </td>
+              <th scope="row" className={`${cell} text-left font-semibold wrap-break-word`}>
+                {label}
+                {type && <span className={`${detail} font-medium`}>{type}</span>}
+                <span className={`${detail} font-normal`} title={movement.id} aria-label={`ID ${movement.id}`}>ID {shortId}</span>
+              </th>
+              <td className={`${amountCell} wrap-anywhere`}><Amount cents={movement.balance_before_cents} /></td>
+              <td className={`${amountCell} wrap-anywhere`}>
+                <span className={stake !== null && stake > 0 ? "text-rose-300" : ""}><Amount cents={stake === null ? null : -stake} /></span>
+                {movement.balance_after_stake_cents !== null && <span className={detail}>Tras apostar <strong className="font-medium text-slate-200"><Amount cents={movement.balance_after_stake_cents} /></strong></span>}
+              </td>
+              <td className={`${amountCell} wrap-anywhere ${prize !== null && prize > 0 ? "text-emerald-300" : ""}`}>
+                <Amount cents={prize} sign={prize !== null && prize > 0 ? "+" : ""} />
+                {prize === BigInt(0) && <span className={detail}>Sin premio</span>}
+              </td>
+              <td className={`${amountCell} wrap-anywhere ${netColor}`}>
+                <strong><Amount cents={net} sign={net !== null && net > 0 ? "+" : ""} /></strong>
+                {outcome && <span className={detail}>{outcome}</span>}
+              </td>
+              <td className={`${amountCell} bg-[#192a42] font-semibold wrap-anywhere text-sky-200`}><Amount cents={movement.balance_after_cents} /></td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>;
+}

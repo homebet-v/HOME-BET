@@ -4,6 +4,7 @@ import { HouseMessageEdit } from "./house-message-edit";
 import { HouseMessageChat } from "./house-message-chat";
 import type { ReactNode } from "react";
 import type { HouseMessage, MessageStatus } from "@/lib/house-messages";
+import { portalPath } from "@/lib/support-path";
 
 const dateTime = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeStyle: "short", timeZone: "America/Asuncion" });
 export function messageDate(date: string) {
@@ -12,7 +13,7 @@ export function messageDate(date: string) {
 
 export const messageStatusLabel = { open: "Abierta", resolved: "Resuelta" } as const;
 
-export function HouseMessageThread({ messages, side, status, playerId, olderHref, newerHref, canWrite, historyKey = "", docked = false, onSent, beforeComposer }: {
+export function HouseMessageThread({ messages, side, status, playerId, olderHref, newerHref, canWrite, historyKey = "", docked = false, onSent, beforeComposer, supportBase }: {
   messages: readonly HouseMessage[];
   side: "house" | "player";
   status?: MessageStatus;
@@ -24,6 +25,7 @@ export function HouseMessageThread({ messages, side, status, playerId, olderHref
   docked?: boolean;
   onSent?: () => void;
   beforeComposer?: ReactNode;
+  supportBase?: string;
 }) {
   const compact = side === "house" || docked;
   const history = <>
@@ -45,8 +47,8 @@ export function HouseMessageThread({ messages, side, status, playerId, olderHref
             <time dateTime={message.created_at} className={side === "house" ? "text-[10px] text-slate-300" : undefined}>{messageDate(message.created_at)}</time>
             {message.edited_at && <span title={messageDate(message.edited_at)}>Editado</span>}
           </p>
-          {message.hasImage && <a href={`/mensajes/imagen/${message.id}`} target="_blank" rel="noreferrer" aria-label="Abrir imagen adjunta" className={`mt-1.5 block w-fit max-w-full ${side === "house" ? "rounded-[5px] border border-white/20 bg-[#0e1625] p-0.5" : "rounded-lg"}`}>
-            <img src={`/mensajes/imagen/${message.id}`} alt="Imagen adjunta" loading="lazy" className={`block max-h-56 w-auto max-w-full object-contain ${side === "house" ? "rounded-[5px]" : "rounded-md"}`} />
+          {message.hasImage && <a href={portalPath(`/mensajes/imagen/${message.id}`, supportBase)} target="_blank" rel="noreferrer" aria-label="Abrir imagen adjunta" className={`mt-1.5 block w-fit max-w-full ${side === "house" ? "rounded-[5px] border border-white/20 bg-[#0e1625] p-0.5" : "rounded-lg"}`}>
+            <img src={portalPath(`/mensajes/imagen/${message.id}`, supportBase)} alt="Imagen adjunta" loading="lazy" className={`block max-h-56 w-auto max-w-full object-contain ${side === "house" ? "rounded-[5px]" : "rounded-md"}`} />
           </a>}
           {message.canEdit && side === "house" ? <HouseMessageEdit message={message} />
             : message.body && <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">{message.body}</p>}

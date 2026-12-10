@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import Link from "next/link";
 import { GameCollection } from "@/components/game-collection";
 import { HouseFrame } from "@/components/house-frame";
+import { usePlayerSession } from "@/components/player-session";
+import { portalPath } from "@/lib/support-path";
 import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 import { palettes, type Appearance } from "@/lib/appearance";
@@ -68,6 +70,7 @@ function HouseBanners({ banners, animate, preview, rounded }: { banners: Appeara
 }
 
 export function CasinoLobby({ appearance, games, preview = false, framed = true }: { appearance: Appearance; games: readonly CatalogGame[]; preview?: boolean; framed?: boolean }) {
+  const account = usePlayerSession();
   const animateBanners = useSyncExternalStore(subscribeToBannerPreference, allowsAnimatedBanners, () => false);
   const providerStrip = useRef<HTMLDivElement>(null);
   const [providerFilter, setProviderFilter] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export function CasinoLobby({ appearance, games, preview = false, framed = true 
     {preview && appearance.banners.length > 1 && <p className="px-4 py-2 text-[10px] text-[color:var(--lobby-muted)]">Deslizá para ver los {appearance.banners.length} banners →</p>}
     {appearance.showWelcome && <div className={`relative overflow-hidden border-b border-white/10 px-5 ${appearance.layout === "spotlight" ? "py-10 sm:px-7" : "py-5"}`} style={{ background: `radial-gradient(ellipse at top right, ${palette.accent}30, transparent 75%)` }}>
       <p className="mb-2 text-[10px] font-semibold tracking-[0.18em] uppercase" style={{ color: palette.accent }}>Una casa. Tu estilo.</p><h2 className={`${appearance.layout === "spotlight" ? "text-3xl" : "text-xl"} max-w-md break-words font-bold tracking-tight`}>{appearance.title || "Bienvenido a tu casa"}</h2><p className="mt-3 max-w-sm break-words text-xs leading-6 text-[color:var(--lobby-muted)]">{appearance.description}</p>
-      {preview ? <span className="mt-5 inline-block rounded-lg px-4 py-2 text-xs font-semibold" style={{ background: palette.accent, color: palette.ink }}>Explorar juegos →</span> : <Link href="/juegos" className="mt-5 inline-block rounded-lg px-4 py-2 text-xs font-semibold" style={{ background: palette.accent, color: palette.ink }}>Explorar juegos →</Link>}
+      {preview ? <span className="mt-5 inline-block rounded-lg px-4 py-2 text-xs font-semibold" style={{ background: palette.accent, color: palette.ink }}>Explorar juegos →</span> : <Link href={portalPath("/juegos", account?.supportBase)} className="mt-5 inline-block rounded-lg px-4 py-2 text-xs font-semibold" style={{ background: palette.accent, color: palette.ink }}>Explorar juegos →</Link>}
     </div>}
     {appearance.showProviders && <div className="house-provider-strip relative border-b border-white/10 px-6 py-3" role="group" aria-label="Filtrar juegos por proveedor">
       <button type="button" aria-label="Ver proveedores anteriores" onClick={() => providerStrip.current?.scrollBy({ left: -220, behavior: "smooth" })} className="absolute inset-y-0 left-0 z-10 flex w-5 items-center justify-center bg-transparent p-0 transition hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px]" style={{ color: "var(--lobby-muted)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14.5 6-6 6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>

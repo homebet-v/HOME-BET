@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CopyIdentity } from "@/components/copy-identity";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
 import { parseDepositAmount } from "@/lib/deposits";
@@ -16,6 +17,7 @@ export function DepositWizard({ action, account, bonuses }: {
   account: HouseDepositAccount | null;
   bonuses: readonly { id: string; name: string }[];
 }) {
+  const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [amount, setAmount] = useState("");
   const [bonus, setBonus] = useState("");
@@ -31,10 +33,14 @@ export function DepositWizard({ action, account, bonuses }: {
     setStep(2);
   }
 
-  return <HouseSubmissionForm action={action} label="Enviar comprobante" rememberRequest formClassName="space-y-4" buttonClassName={step === 3 ? forward : "hidden"} buttonStyle={step === 3 ? green : undefined}>
-    <ol className="grid grid-cols-3 gap-2 text-[11px] text-slate-400">
-      {["Monto", "Cuenta", "Comprobante"].map((label, index) => <li key={label} className={step === index + 1 ? "font-semibold text-white" : ""}>{index + 1}. {label}</li>)}
-    </ol>
+  return <HouseSubmissionForm action={action} label="Enviar comprobante" rememberRequest formClassName="space-y-4" buttonClassName={step === 3 ? forward : "hidden"} buttonStyle={step === 3 ? green : undefined} onSuccess={() => { setStep(1); setAmount(""); setBonus(""); setError(""); router.refresh(); }}>
+    <div className="flex items-center gap-2">
+      {step > 1 ? <button type="button" onClick={() => setStep(step === 3 ? 2 : 1)} aria-label="Volver" className="grid size-9 shrink-0 place-items-center rounded-full text-white">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+      </button> : null}
+      <h1 className="text-xl font-semibold">Cargar fichas</h1>
+    </div>
+    <DepositSteps step={step} />
     <input type="hidden" name="amount" value={amount} />
     <input type="hidden" name="bonus" value={bonus} />
     {step === 1 && <div className="space-y-4 rounded-[6px] border border-white/10 bg-black p-4">
@@ -55,22 +61,8 @@ export function DepositWizard({ action, account, bonuses }: {
       <button type="button" onClick={continueFromAmount} className={forward} style={green}>Continuar</button>
     </div>}
     {step === 2 && <div className="space-y-3">
-      <div className="rounded-[6px] border border-white/10 bg-black p-4">
-        <h2 className="font-semibold">Transferí {cents === null ? "el monto" : `${chips.format(cents / 100)} fichas`}</h2>
-        <p className="mt-1 text-xs leading-5 text-slate-400">Copiá el titular, el CI o el alias y pegalo en tu banco. El banco se muestra para que sepas dónde va.</p>
-      </div>
-      {account ? <>
-        <AccountLine label="Titular" value={account.holderName} copy />
-        <AccountLine label="CI" value={account.identityNumber} copy />
-        <AccountLine label="Alias" value={account.alias} copy />
-        <AccountLine label="Banco" value={account.bankName} />
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setStep(1)} className="rounded-[6px] border border-white/15 px-4 py-3 text-sm">Volver</button>
-          <button type="button" onClick={() => setStep(3)} className={forward} style={green}>Ya transferí</button>
-        </div>
-      </> : <div className="space-y-3 rounded-[6px] border border-white/10 bg-black p-4">
+      {account ? <TransferCard account={account} amount={cents === null ? "Monto a confirmar" : `${chips.format(cents / 100)} fichas`} onTransferred={() => setStep(3)} /> : <div className="rounded-[6px] border border-white/10 bg-black p-4">
         <p className="text-sm leading-6">La casa todavía no publicó la cuenta para transferir.</p>
-        <button type="button" onClick={() => setStep(1)} className="rounded-[6px] border border-white/15 px-4 py-3 text-sm">Volver</button>
       </div>}
     </div>}
     {step === 3 && <div className="space-y-4 rounded-[6px] border border-white/10 bg-black p-4">
@@ -82,9 +74,27 @@ export function DepositWizard({ action, account, bonuses }: {
         <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className={field} />
       </label>
       <p className="text-xs text-slate-400">JPG, PNG o WebP de hasta 3 MB.</p>
-      <button type="button" onClick={() => setStep(2)} className="text-sm text-slate-300">Volver a la cuenta</button>
     </div>}
   </HouseSubmissionForm>;
+}
+
+const depositSteps = ["Monto", "Cuenta", "Comprobante"] as const;
+
+function DepositSteps({ step }: { step: 1 | 2 | 3 }) {
+  return <ol aria-label="Pasos de la carga" className="grid grid-cols-3 rounded-2xl border border-white/10 bg-black/50 px-1 py-3">
+    {depositSteps.map((label, index) => {
+      const number = (index + 1) as 1 | 2 | 3;
+      const done = number < step;
+      const current = number === step;
+      return <li key={label} aria-current={current ? "step" : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
+        {index > 0 ? <span aria-hidden="true" className={`absolute top-[13px] right-1/2 h-0.5 w-full ${done || current ? "" : "bg-white/15"}`} style={done || current ? green : undefined} /> : null}
+        <span className={`relative z-10 grid size-7 place-items-center rounded-full text-xs font-bold ${done || current ? "text-black" : "border border-white/20 bg-black text-slate-400"}`} style={done || current ? green : undefined}>
+          {done ? <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.2 4.7 8.7 9.8 3.3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : number}
+        </span>
+        <span className={`text-[11px] leading-4 ${current ? "font-semibold text-white" : done ? "text-white/75" : "text-slate-400"}`}>{label}</span>
+      </li>;
+    })}
+  </ol>;
 }
 
 function readableAmount(value: string) {
@@ -95,9 +105,96 @@ function readableAmount(value: string) {
   }
 }
 
-function AccountLine({ label, value, copy = false }: { label: string; value: string; copy?: boolean }) {
-  return <div className="rounded-[6px] border border-white/10 bg-black px-4 py-3">
-    <p className="text-xs text-slate-400">{label}</p>
-    <p className="mt-1 flex items-center justify-between gap-3 font-semibold"><span className="break-all">{value}</span>{copy ? <CopyIdentity value={value} label={label} /> : null}</p>
-  </div>;
+function bankPortrait(name: string) {
+  const key = name.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z]/g, "");
+  if (key.includes("itau")) return "/images/deposits/itau.webp";
+  if (key.includes("mango")) return "/images/deposits/mango.webp";
+  return null;
+}
+
+function TransferCard({ account, amount, onTransferred }: { account: HouseDepositAccount; amount: string; onTransferred: () => void }) {
+  const src = bankPortrait(account.bankName);
+  const rows = [
+    ["Titular", account.holderName],
+    ["CI", account.identityNumber],
+    ["Alias", account.alias],
+    ["Banco", account.bankName],
+  ] as const;
+  return <article aria-label={`Cuenta de ${account.bankName}`} className="relative overflow-hidden rounded-[1.75rem] border border-white/15 shadow-[0_18px_50px_rgba(0,0,0,.45)]">
+    {src ? <img src={src} alt="" className="absolute inset-0 size-full object-cover object-top" /> : <BankCard name={account.bankName} />}
+    <div className="relative flex flex-col bg-linear-to-b from-transparent from-28% to-black/80 px-4 pt-36 pb-4 text-white">
+      <div className="space-y-2">
+        <div>
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-white/75 uppercase">Monto solicitado</p>
+          <p className="text-xl font-bold tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,.7)]">{amount}</p>
+        </div>
+        {rows.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 border-t border-white/15 pt-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-white/70 uppercase">{label}</p>
+            <p className="font-semibold wrap-break-word drop-shadow-[0_1px_6px_rgba(0,0,0,.75)]">{value}</p>
+          </div>
+          <CopyIdentity value={value} label={label} className="size-8 text-white" />
+        </div>)}
+      </div>
+      <button type="button" onClick={onTransferred} className={`${forward} mt-4`} style={green}>Ya transferí</button>
+    </div>
+  </article>;
+}
+
+function BankCard({ name }: { name: string }) {
+  const id = useId().replace(/:/g, "");
+  const hue = bankHue(name);
+  const deep = `hsl(${hue} 42% 7%)`;
+  const mid = `hsl(${hue} 72% 32%)`;
+  const glow = `hsl(${(hue + 24) % 360} 92% 54%)`;
+  const badge = `hsl(${hue} 88% 56%)`;
+  const lines = wordmarkLines(name);
+  const title = Math.max(...lines.map((line) => line.length)) > 14 ? 26 : 40;
+  return <svg viewBox="0 0 398 679" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="absolute inset-0 size-full">
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.45" stopColor={deep} stopOpacity="0" />
+        <stop offset="0.78" stopColor={deep} stopOpacity="0.94" />
+      </linearGradient>
+    </defs>
+    <rect width="398" height="679" fill={deep} />
+    <path d="M-30 210C90 90 210 250 440 70v170C230 360 80 180-30 320Z" fill={mid} />
+    <path d="M-30 250C120 140 230 320 440 150v150C240 430 90 230-30 370Z" fill={glow} opacity="0.72" />
+    <path d="M-40 560C90 490 230 640 450 520v120C240 700 70 590-40 660Z" fill={glow} opacity="0.45" />
+    <rect x="28" y="32" width="96" height="96" rx="24" fill={badge} />
+    <text x="76" y="88" textAnchor="middle" fill={deep} fontFamily="ui-sans-serif, system-ui, sans-serif" fontSize={cardMark(name).length > 3 ? 26 : 32} fontWeight="800">{cardMark(name)}</text>
+    <text x="370" y={lines.length > 1 ? 72 : 92} textAnchor="end" fill="white" fontFamily="ui-sans-serif, system-ui, sans-serif" fontSize={lines.length > 1 ? 26 : title} fontWeight="700">
+      {lines.map((line, index) => <tspan key={`${index}-${line}`} x="370" dy={index === 0 ? 0 : 32}>{line}</tspan>)}
+    </text>
+    <rect width="398" height="679" fill={`url(#${id})`} />
+  </svg>;
+}
+
+function bankHue(name: string) {
+  let hash = 0;
+  for (const char of name) hash = Math.imul(hash, 33) + (char.codePointAt(0) ?? 0);
+  return Math.abs(hash) % 360;
+}
+
+function cardMark(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const [first] = words;
+  if (words.length === 1 && first && first.length <= 6) return first;
+  return words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "").join("") || name.slice(0, 2);
+}
+
+function wordmarkLines(name: string) {
+  const clean = name.trim();
+  if (clean.length <= 12) return [clean];
+  const lines: string[] = [];
+  let current = "";
+  for (const word of clean.split(/\s+/)) {
+    const next = current ? `${current} ${word}` : word;
+    if (current && next.length > 16) {
+      lines.push(current);
+      current = word;
+    } else current = next;
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 2).map((line) => line.length > 16 ? `${line.slice(0, 15)}…` : line);
 }

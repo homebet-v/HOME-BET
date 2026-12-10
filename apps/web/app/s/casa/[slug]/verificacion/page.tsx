@@ -3,16 +3,19 @@ import Link from "next/link";
 import { HouseGate } from "@/components/house-gate";
 import { PlayerIdentityForm } from "@/components/player-identity-form";
 import { defaultAppearance, palettes } from "@/lib/appearance";
-import { playerIdentitySession } from "@/lib/house-operations";
+import { readPlayerIdentity } from "@/lib/house-operations";
+import { portalPlayer } from "@/lib/player-support";
 import { emptyDetails } from "@/lib/verification";
 
 export const metadata = { title: "Mi perfil · Verificación" };
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params}>{async (slug) => {
-    const account = await playerIdentitySession(slug);
+    const account = await portalPlayer(slug);
     if (!account) return <Link className="inline-block p-4 underline" href="/cuenta">Ingresá con tu CI para verificar tu cuenta</Link>;
-    const { casino, details, session } = account;
+    const { casino, session } = account;
+    const details = await readPlayerIdentity(casino.id, session.profile.id, session.auth);
+    if (!details) return <p className="p-4">No se pudieron leer los datos de la cuenta.</p>;
     const theme = defaultAppearance(casino.name);
     const palette = palettes[theme.palette];
     const verified = Boolean(session.profile.verified_at);
@@ -50,7 +53,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
       </header>
 
       {details.verification_reason && <p className="rounded-[6px] border border-white/10 bg-black p-4 text-sm text-amber-100">{details.verification_reason}</p>}
-      {verified || waiting || rejected
+      {verified || waiting || rejected || account.base
         ? <section className="space-y-3 rounded-[6px] border border-white/10 bg-black p-4 sm:p-6">
           <h2 className="font-semibold">Datos de mi cuenta</h2>
           <dl className="divide-y divide-white/10 text-sm">

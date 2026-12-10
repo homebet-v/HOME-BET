@@ -1,3 +1,4 @@
+import { DataSkeleton } from "@/components/data-skeleton";
 import { HomeHeading } from "@/components/home-heading";
 import { homeCasinos } from "@/lib/platform";
 import { Suspense } from "react";
@@ -54,5 +55,5 @@ async function Domains() {
 }
 
 export default function DomainsPage() {
-  return <Suspense fallback={<p>Cargando dominios…</p>}><Domains /></Suspense>;
+  return <Suspense fallback={<DataSkeleton label="Cargando dominios" />}><Domains /></Suspense>;
 }

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AssignHouseAdminForm } from "@/components/assign-house-admin-form";
+import { DataSkeleton } from "@/components/data-skeleton";
 import { CreateCasinoForm } from "@/components/create-casino-form";
 import { homeCasinos, homeSession } from "@/lib/platform";
 import { surfaceOrigin } from "@/lib/tenant";
@@ -25,5 +26,5 @@ async function Houses() {
 }
 
 export default function HousesPage() {
-  return <Suspense fallback={<p>Cargando casas…</p>}><Houses /></Suspense>;
+  return <Suspense fallback={<DataSkeleton label="Cargando casas" />}><Houses /></Suspense>;
 }

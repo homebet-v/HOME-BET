@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { creditChips } from "@/lib/platform-actions";
 
 export function CreditChipsForm({ players }: { players: { id: string; display_name: string | null }[] }) {
+  const router = useRouter();
   const operation = useRef<{ key: string; reference: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -23,6 +25,7 @@ export function CreditChipsForm({ players }: { players: { id: string; display_na
       if (result.ok) {
         operation.current = null;
         element.reset();
+        router.refresh();
       }
     } catch {
       setMessage("No se pudo confirmar la acreditación. Reintentá con los mismos datos.");

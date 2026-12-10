@@ -45,7 +45,7 @@ export async function houseMessageTotals(casinoId: string, auth: Access) {
   return totals;
 }
 
-export async function houseMessageThread(casinoId: string, playerId: string, auth: Access, page: number, editorId?: string) {
+export async function houseMessageThread(casinoId: string, playerId: string, auth: Access | "service", page: number, editorId?: string) {
   const scope = `casino_id=eq.${casinoId}&player_id=eq.${playerId}`;
   const [threads, messages] = await Promise.all([
     supabaseRequest<MessageThread[]>(`/rest/v1/house_message_threads?select=player_id,status,last_message_at,profiles(display_name,identity_number)&${scope}`, auth),

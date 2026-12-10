@@ -13,7 +13,20 @@ type DirectoryRow = {
   created_at: string; verified_at: string | null; last_sign_in_at: string | null; balance_cents: number; withdrawable_cents: number;
 };
 export type DirectoryPlayer = Registration & { balanceCents: number; withdrawableCents: number };
-export type PlayerMovement = { id: string; kind: LedgerKind; amount_cents: number; created_at: string };
+export type PlayerMovement = {
+  id: string;
+  created_at: string;
+  kind: LedgerKind | "round" | "deposit";
+  game_name: string | null;
+  round_type: "roulette" | "free-spin" | "bonus-payout" | "opens-bonus" | "opens-free-spins" | "slot" | null;
+  roulette_spot: string | null;
+  balance_before_cents: string | null;
+  stake_cents: string | null;
+  balance_after_stake_cents: string | null;
+  prize_cents: string | null;
+  net_cents: string | null;
+  balance_after_cents: string | null;
+};
 export type DepositRow = DepositRequest & { receiptAvailable: boolean };
 
 export async function housePlayerDirectory(slug: string) {
@@ -73,9 +86,14 @@ export async function playerIdentitySession(slug: string) {
   const account = await playerHouseSession(slug);
   if (!account) return null;
   const { casino, session } = account;
+  const details = await readPlayerIdentity(casino.id, session.profile.id, session.auth);
+  return details ? { casino, session, details } : null;
+}
+
+export async function readPlayerIdentity(casinoId: string, playerId: string, auth: { token: string } | "service") {
   const [details] = await supabaseRequest<{
     identity_number: string | null; identity_details: Partial<IdentityDetails>; identity_files: Partial<IdentityPhotos>; identity_draft_saved_at: string | null;
     verification_decision: "pending" | "denied" | "rejected"; verification_reason: string; verification_submitted_at: string | null;
-  }[]>(`/rest/v1/profiles?select=identity_number,identity_details,identity_files,identity_draft_saved_at,verification_decision,verification_reason,verification_submitted_at&id=eq.${session.profile.id}`, session.auth);
-  return details ? { casino, session, details } : null;
+  }[]>(`/rest/v1/profiles?select=identity_number,identity_details,identity_files,identity_draft_saved_at,verification_decision,verification_reason,verification_submitted_at&id=eq.${playerId}&casino_id=eq.${casinoId}&role=eq.player`, auth);
+  return details ?? null;
 }

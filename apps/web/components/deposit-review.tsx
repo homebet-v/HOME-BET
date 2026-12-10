@@ -12,12 +12,13 @@ const date = (value: string) => new Intl.DateTimeFormat("es-PY", { dateStyle: "s
 const button = "inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-xs font-semibold hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40";
 
 type DepositNotice = { kind: "accepted" | "rejected"; title: string; message: string; id: string };
-function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolved }: {
-  request: DepositRow; player?: DirectoryPlayer; reviewer: string;
+function DepositDetail({ request, player, reviewer, available, onBack, onClaimed, onResolved }: {
+  request: DepositRow; player?: DirectoryPlayer; reviewer: string; available: number | null;
   onBack: () => void; onClaimed: () => void; onResolved: (notice: DepositNotice) => void;
 }) {
   const [receiptUrl, setReceiptUrl] = useState("");
   const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
   useEffect(() => {
     let active = true;
     if (request.receiptAvailable) void openDepositReceipt(request.id).then(
@@ -26,7 +27,6 @@ function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolve
     );
     return () => { active = false; };
   }, [request.id, request.receiptAvailable]);
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const actionLock = useRef<"idle" | "confirming" | "processing" | "done">("idle");
   const receiptDialog = useRef<HTMLDialogElement>(null);
@@ -58,7 +58,7 @@ function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolve
     actionLock.current = "processing";
     setBusy(true);
     try {
-      if (!await resolveDeposit(request.id, "reviewing")) throw new Error("La solicitud ya fue tomada.");
+      if (await resolveDeposit(request.id, "reviewing") !== true) throw new Error("La solicitud ya fue tomada.");
       setNote("Solicitud tomada para revisión.");
       onClaimed();
     } catch {
@@ -74,7 +74,9 @@ function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolve
     actionLock.current = "processing";
     setBusy(true);
     try {
-      if (!await resolveDeposit(request.id, "accepted")) throw new Error("La solicitud ya fue tomada o resuelta.");
+      const result = await resolveDeposit(request.id, "accepted");
+      if (result === "insufficient-chips") throw new Error("La casa no tiene fichas suficientes para acreditar esta carga.");
+      if (!result) throw new Error("La solicitud ya fue tomada o resuelta.");
       actionLock.current = "done";
       onResolved({ kind: "accepted", title: "Carga acreditada", message: `${format(total)} fichas para ${name}.`, id: crypto.randomUUID() });
     } catch (error) { actionLock.current = "idle"; setBusy(false); setNote((error as Error).message); }
@@ -90,7 +92,7 @@ function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolve
     actionLock.current = "processing";
     setBusy(true);
     try {
-      if (!await resolveDeposit(request.id, "rejected", reason)) throw new Error("No se pudo rechazar la solicitud.");
+      if (await resolveDeposit(request.id, "rejected", reason) !== true) throw new Error("No se pudo rechazar la solicitud.");
       actionLock.current = "done";
       onResolved({ kind: "rejected", title: "Carga rechazada", message: `${name} · No se acreditaron fichas.`, id: crypto.randomUUID() });
     } catch (error) { actionLock.current = "idle"; setBusy(false); rejectionDialog.current?.close(); setNote((error as Error).message); }
@@ -108,6 +110,7 @@ function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolve
           <dl className="grid min-w-0 grid-cols-3 divide-x divide-[#343434] text-[11px]"><div className="min-w-0 px-1.5 py-1"><dt className="text-[9px] font-bold leading-3 text-slate-300">Carga</dt><dd className="text-base font-bold leading-5 tabular-nums">{format(request.requestedCents)}</dd></div><div className="min-w-0 px-1.5 py-1"><dt className="text-[9px] font-bold leading-3 text-slate-300">Bono</dt><dd className="text-base font-bold leading-5 tabular-nums text-[#00e676]">+ {format(bonus)}</dd></div><div className="min-w-0 px-1.5 py-1"><dt className="text-[9px] font-bold leading-3 text-slate-300">{accepted ? "Acreditado" : request.status === "rejected" ? "Sin acreditar" : "Total a acreditar"}</dt><dd className="text-base font-bold leading-5 tabular-nums text-[#00b0ff]">{request.status === "rejected" ? "0" : format(total)}</dd></div></dl>
           {actionable && <div className="grid grid-cols-2 items-center gap-1 border-t border-[#343434] p-1 deposit-credit-buttons"><button type="button" disabled={!receiptUrl || busy} onClick={load} className="h-8 rounded border-2 border-[#003b1c] bg-[#008a43] px-1 text-xs font-bold text-white hover:bg-[#007238] disabled:opacity-40">Cargar</button><button type="button" disabled={busy} onClick={askRejection} className="h-8 rounded border-2 border-[#650e0e] bg-[#dc2626] px-1 text-xs font-bold text-white hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-40">Rechazar</button></div>}
         </div>
+        {actionable && available !== null && <p className="py-1 text-xs text-slate-300">Disponible en la casa <strong className="tabular-nums text-white">{format(available)} fichas</strong></p>}
         {request.status === "pending" && <button type="button" disabled={busy} onClick={claim} className={button}>Tomar solicitud</button>}
         {note && <p role="status" className="text-[10px] leading-4 text-sky-200">{note}</p>}
         {request.status === "rejected" && <p className="rounded-lg bg-red-400/5 p-2 text-[11px] leading-4 text-red-200">{request.reason}</p>}
@@ -124,8 +127,8 @@ function DepositDetail({ request, player, reviewer, onBack, onClaimed, onResolve
   </dialog>;
 }
 
-export function DepositReview({ casinoId, requests, players, reviewer }: {
-  casinoId: string; requests: DepositRow[]; players: DirectoryPlayer[]; reviewer: string;
+export function DepositReview({ casinoId, requests, players, reviewer, available }: {
+  casinoId: string; requests: DepositRow[]; players: DirectoryPlayer[]; reviewer: string; available: number | null;
 }) {
   const router = useRouter();
   const [filter, setFilter] = useState<"open" | "all" | DepositRequest["status"]>("all");
@@ -153,8 +156,8 @@ export function DepositReview({ casinoId, requests, players, reviewer }: {
     <div role="status" aria-live="polite" aria-atomic="true" className="fixed bottom-4 right-4 z-50 w-[min(340px,calc(100vw-32px))]">
       {notice && <div className={`flex items-start gap-3 rounded-[8px] border border-[#343434] border-l-4 bg-[#111111] p-3 text-white shadow-2xl ${notice.kind === "accepted" ? "border-l-[#00c96a]" : "border-l-[#ef4444]"}`}><span aria-hidden="true" className={`mt-0.5 text-lg font-bold ${notice.kind === "accepted" ? "text-[#00e676]" : "text-[#ef4444]"}`}>{notice.kind === "accepted" ? "✓" : "×"}</span><div className="min-w-0 flex-1"><p className="text-sm font-bold">{notice.title}</p><p className="mt-1 text-xs leading-5 text-slate-300">{notice.message}</p></div><button type="button" aria-label="Cerrar aviso" onClick={() => setNotice(null)} className="flex size-7 shrink-0 items-center justify-center rounded text-lg text-slate-400 hover:bg-white/10 hover:text-white">×</button></div>}
     </div>
-    {selected ? <DepositDetail key={selected.id} request={selected} player={players.find((player) => player.id === selected.playerId)} reviewer={reviewer} onClaimed={() => router.refresh()} onBack={() => setSelectedId(null)} onResolved={(result) => { setSelectedId(null); setNotice(result); router.refresh(); }} /> : <>
-      <header className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">Cargas</h1><p className="text-[11px] text-slate-500">20 por página · Más recientes primero</p></header>
+    {selected ? <DepositDetail key={selected.id} request={selected} player={players.find((player) => player.id === selected.playerId)} reviewer={reviewer} available={available} onClaimed={() => router.refresh()} onBack={() => setSelectedId(null)} onResolved={(result) => { setSelectedId(null); setNotice(result); router.refresh(); }} /> : <>
+      <header className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">Cargas</h1>{available !== null && <p className="text-sm text-slate-300">Disponible para repartir <strong className="tabular-nums text-white">{format(available)} fichas</strong></p>}</header>
       <div className="house-admin-card overflow-hidden rounded-xl border border-white/10 bg-[#171f31] p-2">
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md bg-[#202c44] p-2">
           <label><span className="sr-only">Estado de la carga</span><select value={filter} onChange={(event) => { setFilter(event.target.value as typeof filter); setPage(1); }} className="h-8 rounded-md border border-white/10 bg-[#293654] px-2 text-xs text-white outline-none focus:border-sky-400"><option value="open">Pendientes y en revisión</option><option value="pending">Pendientes</option><option value="reviewing">En revisión</option><option value="accepted">Pagadas</option><option value="rejected">Rechazadas</option><option value="all">Todas</option></select></label>

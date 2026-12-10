@@ -1,0 +1,23 @@
+.list {
+  container: player-directory / inline-size;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 82px 98px 10px;
+  align-items: center;
+  gap: 6px;
+}
+
+@container player-directory (max-width: 400px) {
+  .row {
+    grid-template-columns: 20px minmax(0, 1fr) 66px 74px 8px;
+    column-gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .avatar {
+    width: 20px;
+    height: 20px;
+  }
+}

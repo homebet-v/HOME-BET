@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { DataSkeleton } from "@/components/data-skeleton";
 
 async function ReadSlug({
   params,
@@ -19,7 +20,7 @@ export function HouseGate({
   children: (slug: string) => ReactNode | Promise<ReactNode>;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<DataSkeleton tone="admin" />}>
       <ReadSlug params={params}>{children}</ReadSlug>
     </Suspense>
   );

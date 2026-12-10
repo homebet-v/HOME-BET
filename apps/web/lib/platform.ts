@@ -2,8 +2,10 @@ import type { LedgerKind } from "./wallet";
 import { catalog } from "./game-library";
 import { cache } from "react";
 import { createHash } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { sessionCookie, supabaseConfigured, supabaseRequest } from "./supabase";
+import { supportHeader } from "./support-path";
+import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
 
 export type Casino = { id: string; slug: string; name: string; status: "active" | "suspended" };
 export type Profile = {
@@ -60,9 +62,14 @@ export const platformSession = cache(async () => {
 });
 
 export const playerHouseSession = cache(async (slug: string) => {
+  // A support tab can coexist with a real player login in the same browser.
+  const request = await headers();
+  if (request.has(supportHeader)) return null;
   const [casino, session] = await Promise.all([casinoBySlug(slug), platformSession()]);
   if (casino?.status !== "active" || session?.profile.role !== "player" || session.profile.casino_id !== casino.id) return null;
-  return { casino, session };
+  const restrictions = await playerPortalRestrictions(casino.id, session.profile.id, trustedPlayerIp(request));
+  if (restrictions.permanently_blocked || restrictions.ip_blocked) return null;
+  return { casino, session, restrictions };
 });
 
 export const playerAccount = cache(async (slug: string) => {
@@ -88,14 +95,11 @@ export async function housePlayers(slug: string) {
   return { casino, players, session };
 }
 
-export async function playerLedger(slug: string) {
-  const account = await playerAccount(slug);
-  if (!account) return null;
-  const entries = await supabaseRequest<Entry[]>(
-    `/rest/v1/ledger_entries?select=id,amount_cents,kind,created_at&casino_id=eq.${account.casino.id}&player_id=eq.${account.session.profile.id}&order=created_at.desc,ledger_position.desc&limit=50`,
-    account.session.auth,
+export function playerLedger(casinoId: string, playerId: string, auth: { token: string } | "service") {
+  return supabaseRequest<Entry[]>(
+    `/rest/v1/ledger_entries?select=id,amount_cents,kind,created_at&casino_id=eq.${casinoId}&player_id=eq.${playerId}&order=created_at.desc,ledger_position.desc&limit=50`,
+    auth,
   );
-  return { ...account, entries };
 }
 
 export const homeSession = cache(async () => {
@@ -146,10 +150,26 @@ export async function houseLedger(slug: string) {
   );
 }
 
-export async function homeLedger() {
+export type HomeChipAccount = {
+  casino_id: string;
+  casino_name: string;
+  casino_slug: string;
+  casino_status: Casino["status"];
+  credited_cents: number;
+  player_balance_cents: number;
+  net_play_cents: number;
+  available_cents: number;
+  assigned_cents: number;
+};
+
+export async function homeChipAccounts() {
   const session = await homeSession();
-  return session ? supabaseRequest<(Entry & { casinos: { name: string } })[]>(
-    "/rest/v1/ledger_entries?select=id,amount_cents,kind,created_at,casinos!inner(name)&order=created_at.desc&limit=100",
-    session.auth,
-  ) : [];
+  return session ? supabaseRequest<HomeChipAccount[]>("/rest/v1/rpc/home_chip_accounts", session.auth, {}) : null;
+}
+
+export async function houseChipBalance(slug: string) {
+  const account = await adminSession(slug);
+  return account ? supabaseRequest<number | null>(
+    "/rest/v1/rpc/house_chip_balance", account.session.auth, { target_casino: account.casino.id },
+  ) : null;
 }

@@ -511,36 +511,6 @@ html::-webkit-scrollbar-button {
 }
 .deposit-detail-receipt { overflow: hidden; }
 
-.player-list { container-type: inline-size; container-name: player-list; }
-.player-list .player-list-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 7px;
-  padding-right: 220px;
-}
-.player-status-mobile { display: block; }
-.player-status-desktop { display: none; }
-.player-status-mobile { position: absolute; top: 50%; right: 123px; width: 80px; transform: translateY(-50%); }
-.player-balance { position: absolute; top: 50%; right: 18px; width: 92px; transform: translateY(-50%); }
-.player-row-arrow { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); }
-.player-list-heading, .player-list-extra { display: none; }
-@container player-list (min-width: 900px) {
-  .player-list-row, .player-list-heading {
-    position: static;
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 12px;
-    align-items: center;
-    column-gap: 10px;
-  }
-  .player-list .player-list-row { position: static; padding-right: 8px; }
-  .player-list-extra { display: block; }
-  .player-status-mobile { display: none; }
-  .player-status-desktop { display: inline; }
-  .player-balance, .player-row-arrow { position: static; top: auto; right: auto; width: auto; transform: none; }
-}
-
 .deposit-credit-summary-actions { grid-template-columns: minmax(0, 1fr); }
 .deposit-detail-data dd { overflow-wrap: anywhere; }
 @container deposit-card (min-width: 500px) {

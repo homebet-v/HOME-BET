@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { AdminShell } from "@/components/admin-shell";
+import { PanelSkeleton } from "@/components/data-skeleton";
 import { PlatformPanelLogin } from "@/components/platform-panel-login";
 import { adminSession } from "@/lib/platform";
 
@@ -14,5 +15,5 @@ async function AuthorizedAdmin({ params, children }: { params: Promise<{ slug: s
 }
 
 export default function AdminLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
-  return <Suspense fallback={<p className="p-6">Cargando la casa…</p>}><AuthorizedAdmin params={params}>{children}</AuthorizedAdmin></Suspense>;
+  return <Suspense fallback={<PanelSkeleton tone="admin" />}><AuthorizedAdmin params={params}>{children}</AuthorizedAdmin></Suspense>;
 }

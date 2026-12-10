@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { catalog } from "./game-library";
 import { isSlug, resolveHost } from "./tenant";
 import { housePasswordUserPath, passwordAccountName, passwordChangeError } from "./house-passwords";
+import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
 import { adminSession, casinoBySlug, homeSession, housePlayers } from "./platform";
 import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, type Session } from "./supabase";
 
@@ -37,6 +38,7 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
     const casino = surface === "admin" || isPlayer ? await casinoBySlug(slug) : null;
     if ((surface === "admin" && !casino) || (isPlayer && casino?.status !== "active"))
       return { ok: false, message: "Esta casa no está disponible." };
+    const ip = isPlayer ? trustedPlayerIp(request) : null;
 
     // Auth accepts email/password. Use a stable internal identifier scoped to the house.
     const email = isPlayer && casino
@@ -46,6 +48,8 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
     if (register) {
       if (!isPlayer || !casino || password !== form.get("confirmation"))
         return { ok: false, message: "Revisá la confirmación de la contraseña." };
+      if (ip && (await playerPortalRestrictions(casino.id, null, ip)).ip_blocked)
+        return { ok: false, message: "Esta conexión está bloqueada en la casa." };
       const name = String(form.get("name") ?? "").trim();
       if (name.length < 2 || name.length > 80) return { ok: false, message: "Ingresá tu nombre." };
 
@@ -85,6 +89,16 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
       return { ok: false, message: isPlayer && !profile
         ? "Tu cuenta está pendiente de verificación. Contactá al administrador de la casa."
         : "La cuenta no tiene acceso a esta dirección." };
+    }
+    if (isPlayer && casino) {
+      const restrictions = await playerPortalRestrictions(casino.id, session.user.id, ip);
+      if (restrictions.permanently_blocked || restrictions.ip_blocked) {
+        await supabaseRequest("/auth/v1/logout?scope=local", { token: session.access_token }, {}).catch(() => {});
+        return { ok: false, message: "El acceso a esta casa está bloqueado. Contactá con la administración." };
+      }
+      if (ip) await supabaseRequest("/rest/v1/rpc/record_player_connection_ip", "service", {
+        target_casino: casino.id, target_player: session.user.id, source_ip: ip,
+      }).catch(() => {});
     }
     const jar = await cookies();
     const options = sessionCookieOptions(request.get("host") ?? "");
@@ -134,7 +148,9 @@ export async function creditChips(form: FormData): Promise<ActionResult> {
       cents, request_ref: reference,
     });
     return { ok: true, message: "Fichas acreditadas." };
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "Supabase HTTP 422")
+      return { ok: false, message: "La casa no tiene fichas suficientes para esta acreditación." };
     return { ok: false, message: "No se pudo confirmar la acreditación. Podés reintentar la misma operación." };
   }
 }

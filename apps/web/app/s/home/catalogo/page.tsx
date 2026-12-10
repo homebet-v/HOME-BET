@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { DataSkeleton } from "@/components/data-skeleton";
 import { homeSession, publishedGames } from "@/lib/platform";
 import { publishCatalog } from "@/lib/platform-actions";
 
@@ -21,5 +22,5 @@ async function PublishedCatalog() {
 }
 
 export default function CatalogPage() {
-  return <Suspense fallback={<p>Cargando catálogo…</p>}><PublishedCatalog /></Suspense>;
+  return <Suspense fallback={<DataSkeleton label="Cargando catálogo" />}><PublishedCatalog /></Suspense>;
 }

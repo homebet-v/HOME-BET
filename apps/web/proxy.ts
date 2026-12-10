@@ -2,6 +2,7 @@ import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured,
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { resolveHost, surfacePath } from "./lib/tenant";
+import { parseSupportPath, supportHeader } from "./lib/support-path";
 
 function deploymentHost(name: string): string | undefined {
   const raw = process.env[name]?.trim().toLowerCase().replace(/\.$/, "");
@@ -37,13 +38,24 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "localhost",
     aliases,
   );
+  const support = surface.kind === "casa" ? parseSupportPath(pathname) : null;
+  const endingSupport = support?.innerPath === "/salir";
+  if (support && (endingSupport ? request.method !== "POST" : !["GET", "HEAD"].includes(request.method))) {
+    return new NextResponse(null, { status: 405, headers: { Allow: endingSupport ? "POST" : "GET, HEAD" } });
+  }
   const url = request.nextUrl.clone();
-  url.pathname = surfacePath(surface, pathname);
+  const routedPath = endingSupport ? "/soporte/salir" : support?.innerPath ?? pathname;
+  // A support URL can only render the player portal, never its handoff routes.
+  if (support && !endingSupport && (routedPath === "/soporte" || routedPath.startsWith("/soporte/"))) {
+    return new NextResponse(null, { status: 404 });
+  }
+  url.pathname = surfacePath(surface, routedPath);
 
   const refreshToken = request.cookies.get(sessionCookie.refresh)?.value;
   const expiresAt = Number(request.cookies.get(sessionCookie.expires)?.value ?? 0);
   let refreshed: ReturnType<typeof sessionValues> | undefined;
-  if (refreshToken && expiresAt <= Date.now() / 1000 + 30 && supabaseConfigured()) {
+  const supportRequest = support || (surface.kind === "casa" && pathname === "/soporte/ingresar");
+  if (!supportRequest && refreshToken && expiresAt <= Date.now() / 1000 + 30 && supabaseConfigured()) {
     try {
       const session = await supabaseRequest<Session>("/auth/v1/token?grant_type=refresh_token", "public", { refresh_token: refreshToken });
       refreshed = sessionValues(session);
@@ -54,10 +66,16 @@ export async function proxy(request: NextRequest) {
   }
 
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete(supportHeader);
+  if (support) requestHeaders.set(supportHeader, support.id);
   requestHeaders.set("x-homebet-surface", surface.kind);
   requestHeaders.set("x-homebet-slug", surface.slug ?? "");
 
   const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  if (supportRequest) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+  }
   if (refreshed) {
     const options = sessionCookieOptions(hostHeader);
     for (const [key, value] of Object.entries(refreshed)) response.cookies.set(key, value, options);

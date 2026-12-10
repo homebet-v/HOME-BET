@@ -2,8 +2,9 @@ import { HouseGate } from "@/components/house-gate";
 import { MissingHouse } from "@/components/missing-house";
 import { PlayerLogin, PlayerProfile } from "@/components/player-profile";
 import { defaultAppearance, palettes } from "@/lib/appearance";
-import { playerIdentitySession } from "@/lib/house-operations";
-import { casinoBySlug, playerAccount, playerHouseSession } from "@/lib/platform";
+import { readPlayerIdentity } from "@/lib/house-operations";
+import { casinoBySlug } from "@/lib/platform";
+import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { supabaseRequest } from "@/lib/supabase";
 import { depositStatusLabels, type DepositRequest } from "@/lib/deposits";
 
@@ -15,15 +16,14 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
     if (!house) return <MissingHouse slug={slug} />;
     if (house.status === "suspended") return <p className="p-4 text-sm text-slate-400">Esta casa está suspendida.</p>;
     const appearance = defaultAppearance(house.name);
-    const player = await playerHouseSession(slug);
+    const player = await portalPlayer(slug);
     if (!player) return <PlayerLogin appearance={appearance} />;
 
     const verified = Boolean(player.session.profile.verified_at);
-    const [identity, wallet] = await Promise.all([
-      playerIdentitySession(slug),
-      verified ? playerAccount(slug) : Promise.resolve(null),
+    const [details, wallet] = await Promise.all([
+      readPlayerIdentity(house.id, player.session.profile.id, player.session.auth),
+      verified ? portalAccount(slug) : Promise.resolve(null),
     ]);
-    const details = identity?.details;
     const decision = details?.verification_decision;
     const waiting = Boolean(details?.verification_submitted_at && decision === "pending");
     const rejected = decision === "rejected";
@@ -65,7 +65,7 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
     const links = [
       { href: "/mensajes", label: "Mensajes", hint: "Escribile al equipo de tu casa y consultá sus respuestas." },
       verified && state.primary.href !== "/cargar" ? { href: "/cargar", label: "Cargar fichas", hint: "Enviá el comprobante y esperá la acreditación." } : null,
-      verified ? { href: "/saldo", label: "Movimientos", hint: "Cargas, apuestas y premios de esta cuenta." } : null,
+      verified ? { href: "/saldo", label: "Movimientos", hint: "Tus cargas y tus retiros, en apartados separados." } : null,
       state.primary.href !== "/verificacion" ? { href: "/verificacion", label: "Datos y verificación", hint: "CI, contacto y fotos de tu documento." } : null,
     ].filter((link) => link !== null);
     const palette = palettes[appearance.palette];
@@ -83,6 +83,7 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
       depositNote={depositNote}
       primary={state.primary}
       links={links}
+      supportBase={player.base}
       accent={palette.accent}
       ink={palette.ink}
     />;

@@ -11,32 +11,30 @@ function isCurrent(path: string, href: string): boolean {
   return path === href || path.startsWith(`${href}/`);
 }
 
-export function HomeNav() {
-  const path = publicPath(usePathname() || "/");
-
+function HomeNavigation({ path }: { path?: string }) {
   return (
-    <nav aria-label="Fábrica" className="flex flex-col gap-5 px-3 py-2">
+    <nav aria-label="Fábrica" className="flex flex-col gap-6 px-3 pb-4">
       {homeSections.map((section) => (
-        <div key={section.label ?? "resumen"} className="flex flex-col gap-1">
+        <div key={section.label ?? "resumen"} className="flex flex-col">
           {section.label ? (
-            <p className="px-3 pb-1 text-[11px] tracking-[0.16em] text-slate-400 uppercase">
+            <p className="px-3 pb-2 text-[11px] tracking-[0.09em] text-[#a5a0b9] uppercase">
               {section.label}
             </p>
           ) : null}
           {section.items.map((item) => {
-            const active = isCurrent(path, item.href);
+            const active = path !== undefined && isCurrent(path, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-lg border-l-2 px-3 py-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                className={`flex min-h-9 items-center gap-2.5 rounded-lg border px-3 py-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${
                   active
-                    ? "border-sky-300 bg-sky-400/20 text-sky-100 ring-1 ring-inset ring-sky-300/20"
-                    : "border-transparent text-slate-300 hover:bg-sky-400/10 hover:text-white"
+                    ? "border-violet-500/15 border-l-violet-400 bg-linear-to-r from-[#392855] to-[#28213e] text-[#f5efff] shadow-[inset_2px_0_8px_#9144ff45]"
+                    : "border-transparent text-[#d5d0e1] hover:bg-violet-400/10 hover:text-white"
                 }`}
               >
-                <NavIcon href={item.href} />{item.label}
+                <NavIcon href={item.href} className="size-4" />{item.label}
               </Link>
             );
           })}
@@ -46,23 +44,10 @@ export function HomeNav() {
   );
 }
 
+export function HomeNav() {
+  return <HomeNavigation path={publicPath(usePathname() || "/")} />;
+}
+
 export function HomeNavFallback() {
-  return (
-    <nav aria-label="Fábrica" className="flex flex-col gap-5 px-3 py-2">
-      {homeSections.map((section) => (
-        <div key={section.label ?? "resumen"} className="flex flex-col gap-1">
-          {section.label ? (
-            <p className="px-3 pb-1 text-[11px] tracking-[0.16em] text-slate-400 uppercase">
-              {section.label}
-            </p>
-          ) : null}
-          {section.items.map((item) => (
-            <Link key={item.href} href={item.href} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs text-slate-300">
-              <NavIcon href={item.href} />{item.label}
-            </Link>
-          ))}
-        </div>
-      ))}
-    </nav>
-  );
+  return <HomeNavigation />;
 }

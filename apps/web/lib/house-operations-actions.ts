@@ -8,6 +8,7 @@ import { parseDepositAmount } from "./deposits";
 import { withdrawalPayout, withdrawalRequestCents } from "./withdrawals";
 import { playerIdentitySession, type PlayerMovement } from "./house-operations";
 import { adminSession, playerAccount } from "./platform";
+import type { HousePlayerRestrictions, Restriction } from "./player-restrictions";
 import { signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
 import { emptyDetails, validateDetails, type IdentityDetails, type IdentityPhotos } from "./verification";
 
@@ -40,11 +41,18 @@ export async function loadAdminPlayer(playerId: string) {
   const account = await adminAccount();
   if (!account || !uuid.test(playerId)) return null;
   const { casino, session } = account;
-  const [rows, movements] = await Promise.all([
+  const [rows, movements, notes, restrictions] = await Promise.all([
     supabaseRequest<{ identity_files: Partial<IdentityPhotos> }[]>(
       `/rest/v1/profiles?select=identity_files&id=eq.${playerId}&role=eq.player&casino_id=eq.${casino.id}`, session.auth),
     supabaseRequest<PlayerMovement[]>(
-      `/rest/v1/ledger_entries?select=id,kind,amount_cents,created_at&player_id=eq.${playerId}&casino_id=eq.${casino.id}&order=created_at.desc,ledger_position.desc&limit=50`, session.auth),
+      "/rest/v1/rpc/house_player_movements", session.auth, { target_casino: casino.id, target_player: playerId },
+    ).catch(() => null),
+    supabaseRequest<{ note: string }[]>(
+      `/rest/v1/player_admin_notes?select=note&casino_id=eq.${casino.id}&player_id=eq.${playerId}`, session.auth,
+    ).catch(() => null),
+    supabaseRequest<HousePlayerRestrictions[]>("/rest/v1/rpc/read_house_player_restrictions", session.auth, {
+      target_casino: casino.id, target_player: playerId,
+    }).catch(() => null),
   ]);
   if (!rows[0]) return null;
   const prefix = `${casino.id}/${playerId}/identity/`;
@@ -54,7 +62,29 @@ export async function loadAdminPlayer(playerId: string) {
     const path = files[key];
     return [key, path ? await signedHouseDocument(path).catch(() => null) : null] as const;
   }));
-  return { movements, available, previews: Object.fromEntries(previews) as Partial<Record<keyof IdentityPhotos, string | null>> };
+  return {
+    movements, available, adminNote: notes ? notes[0]?.note ?? "" : null, restrictions: restrictions?.[0] ?? null,
+    previews: Object.fromEntries(previews) as Partial<Record<keyof IdentityPhotos, string | null>>,
+  };
+}
+
+export async function updateAdminPlayerRestriction(playerId: string, restriction: Restriction, enabled: boolean) {
+  const account = await adminAccount();
+  if (!account || !uuid.test(playerId) || typeof enabled !== "boolean" ||
+    !["deposit", "withdrawal", "permanent", "ip"].includes(restriction))
+    return { settings: null, message: "No tenés acceso a ese perfil." };
+  const auth = account.session.auth;
+  const target = { target_casino: account.casino.id, target_player: playerId };
+  const saved = await supabaseRequest<boolean>("/rest/v1/rpc/set_house_player_restriction", auth, {
+    ...target, restriction, enabled,
+  });
+  if (!saved) return {
+    settings: null,
+    message: restriction === "ip" && enabled ? "No se pudo activar el bloqueo por IP. Verificá que el jugador tenga una IP registrada." : "No se pudo cambiar el bloqueo.",
+  };
+  const [settings] = await supabaseRequest<HousePlayerRestrictions[]>("/rest/v1/rpc/read_house_player_restrictions", auth, target);
+  revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
+  return { settings: settings ?? null, message: enabled ? "Bloqueo activado." : "Bloqueo levantado." };
 }
 
 export async function openPlayerDocument(playerId: string, key: keyof IdentityPhotos) {
@@ -80,13 +110,21 @@ export async function saveAdminPlayer(form: FormData) {
   return ok ? "Datos guardados." : "No se pudo guardar el perfil.";
 }
 
-export async function reviewAdminPlayer(playerId: string, decision: "verified" | "denied" | "rejected", reason: string) {
+export async function saveAdminPlayerNote(playerId: string, note: string) {
   const account = await adminAccount();
   if (account?.casino.status !== "active" || !uuid.test(playerId)) return "No tenés acceso a ese perfil.";
-  reason = reason.trim();
-  if (decision !== "verified" && !reason) return "Indicá el motivo de la decisión.";
+  if (typeof note !== "string" || note.length > 1000) return "La nota puede tener hasta 1.000 caracteres.";
+  const ok = await supabaseRequest<boolean>("/rest/v1/rpc/save_player_admin_note", account.session.auth, {
+    target_casino: account.casino.id, target_player: playerId, note_text: note,
+  });
+  return ok ? "Nota guardada." : "No se pudo guardar la nota.";
+}
+
+export async function reviewAdminPlayer(playerId: string, decision: "verified" | "denied" | "rejected") {
+  const account = await adminAccount();
+  if (account?.casino.status !== "active" || !uuid.test(playerId)) return "No tenés acceso a ese perfil.";
   const ok = await supabaseRequest<boolean>("/rest/v1/rpc/review_house_player", account.session.auth, {
-    target_casino: account.casino.id, target_player: playerId, decision, reason,
+    target_casino: account.casino.id, target_player: playerId, decision, reason: "",
   });
   if (ok) refreshPlayers(account.casino.slug);
   return ok ? "Decisión guardada." : "No se pudo actualizar la verificación.";
@@ -169,6 +207,8 @@ export async function submitDeposit(form: FormData) {
   const slug = await surfaceSlug("casa");
   const account = slug ? await playerAccount(slug) : null;
   if (!account) return { ok: false, message: "Ingresá con una cuenta verificada para solicitar una carga." };
+  const blocked = "Las cargas están bloqueadas para tu cuenta.";
+  if (account.restrictions.deposit_blocked) return { ok: false, message: blocked };
   try {
     const receipt = form.get("receipt");
     if (!(receipt instanceof File)) return { ok: false, message: "Adjuntá una imagen del comprobante." };
@@ -191,7 +231,8 @@ export async function submitDeposit(form: FormData) {
       requested_amount: amount, receipt: path, bonus: bonus || null,
     });
     return { ok: true, message: "Carga enviada a revisión." };
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "Supabase HTTP 423") return { ok: false, message: blocked };
     return { ok: false, message: "No se pudo enviar la carga. Revisá el monto, el bono y el comprobante." };
   }
 }
@@ -200,6 +241,8 @@ export async function submitWithdrawal(form: FormData) {
   const slug = await surfaceSlug("casa");
   const account = slug ? await playerAccount(slug) : null;
   if (!account) return { ok: false, message: "Ingresá con una cuenta verificada para pedir un retiro." };
+  const blocked = "Los retiros están bloqueados para tu cuenta.";
+  if (account.restrictions.withdrawal_blocked) return { ok: false, message: blocked };
   try {
     const id = String(form.get("requestId") ?? "");
     if (!uuid.test(id)) return { ok: false, message: "La referencia de la solicitud no es válida." };
@@ -230,6 +273,7 @@ export async function submitWithdrawal(form: FormData) {
     revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
     return { ok: true, message: "Retiro enviado. Esas fichas ya salieron de tu saldo." };
   } catch (error) {
+    if (error instanceof Error && error.message === "Supabase HTTP 423") return { ok: false, message: blocked };
     if (error instanceof Error && !error.message.startsWith("Supabase")) return { ok: false, message: error.message };
     return { ok: false, message: "No se pudo enviar el retiro. Revisá el monto y los datos de pago." };
   }
@@ -272,9 +316,14 @@ export async function openDepositReceipt(id: string) {
 export async function resolveDeposit(id: string, decision: "reviewing" | "accepted" | "rejected", reason = "") {
   const account = await adminAccount();
   if (account?.casino.status !== "active" || !uuid.test(id)) return false;
-  return supabaseRequest<boolean>("/rest/v1/rpc/review_player_deposit", "service", {
-    target_casino: account.casino.id, target_id: id, actor_id: account.session.profile.id, decision, explanation: reason.trim(),
-  });
+  try {
+    return await supabaseRequest<boolean>("/rest/v1/rpc/review_player_deposit", "service", {
+      target_casino: account.casino.id, target_id: id, actor_id: account.session.profile.id, decision, explanation: reason.trim(),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "Supabase HTTP 422") return "insufficient-chips";
+    throw error;
+  }
 }
 
 export async function createDepositBonus(form: FormData) {

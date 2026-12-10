@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
+import { headers } from "next/headers";
 import { GameAssetCache } from "@/components/game-asset-cache";
 import { HouseFrame, HouseFrameFromHost } from "@/components/house-frame";
 import { PlayerChatBubble } from "@/components/player-chat-bubble";
 import { PlayerSessionProvider } from "@/components/player-session";
-import { casinoBySlug, playerAccount, playerHouseSession } from "@/lib/platform";
+import { PlayerSupportExpiry } from "@/components/player-support-expiry";
+import { casinoBySlug } from "@/lib/platform";
+import { portalAccount, portalPlayer } from "@/lib/player-support";
+import { supportHeader } from "@/lib/support-path";
+import { surfaceOrigin } from "@/lib/tenant";
 import { defaultAppearance } from "@/lib/appearance";
 import { MissingHouse } from "@/components/missing-house";
 
@@ -19,16 +24,29 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 async function CasaFrame({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
   const { slug } = await params;
-  const [house, account, player] = await Promise.all([casinoBySlug(slug), playerAccount(slug), playerHouseSession(slug)]);
+  const [house, account, player, request] = await Promise.all([casinoBySlug(slug), portalAccount(slug), portalPlayer(slug), headers()]);
   if (!house) return <MissingHouse slug={slug} />;
   if (house.status !== "active") return <p className="p-6">Esta casa está suspendida.</p>;
+  const adminUrl = `${surfaceOrigin("admin", slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN)}/jugadores`;
+  if (request.has(supportHeader) && !player?.base) return <section className="space-y-3 p-6">
+    <h1 className="text-xl font-semibold">Acceso de soporte vencido</h1>
+    <a className="text-sky-300 underline" href={adminUrl}>Volver al panel</a>
+  </section>;
   const appearance = defaultAppearance(house.name);
+  const support = player?.base;
   return (
-    <PlayerSessionProvider key={slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account) } : null}>
-      <GameAssetCache />
+    <PlayerSessionProvider key={support || slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
+      {!support && <GameAssetCache />}
       <HouseFrame appearance={appearance}>
+        {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">
+          <PlayerSupportExpiry expiresAt={player.expiresAt} />
+          <p><strong>Modo soporte</strong> · {player.session.profile.display_name || "Jugador"} · Solo lectura</p>
+          <form action={`${support}/salir`} method="post">
+            <button type="submit" className="rounded-lg bg-amber-950 px-3 py-2 text-xs font-semibold text-white">Salir de la vista</button>
+          </form>
+        </aside>}
         <main className="min-w-0 pb-24">{children}</main>
-        <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={slug} />
+        {!support && <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={slug} />}
       </HouseFrame>
     </PlayerSessionProvider>
   );

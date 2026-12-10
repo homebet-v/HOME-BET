@@ -1,4 +1,5 @@
-import { adminSession, playerHouseSession } from "./platform";
+import { adminSession } from "./platform";
+import { portalPlayer } from "./player-support";
 import { messageIdPattern } from "./house-messages";
 import { signedHouseDocument, supabaseRequest } from "./supabase";
 
@@ -6,7 +7,7 @@ export async function openHouseMessageImage(slug: string, id: string, side: "adm
   const headers = { "Cache-Control": "private, no-store" };
   const missing = () => new Response(null, { status: 404, headers });
   if (!messageIdPattern.test(id)) return missing();
-  const account = side === "admin" ? await adminSession(slug) : await playerHouseSession(slug);
+  const account = side === "admin" ? await adminSession(slug) : await portalPlayer(slug);
   if (!account) return missing();
   const { casino, session } = account;
   const playerFilter = side === "player" ? `&player_id=eq.${session.profile.id}` : "";
