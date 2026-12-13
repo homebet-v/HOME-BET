@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { GameAssetCache } from "@/components/game-asset-cache";
 import { HouseFrame, HouseFrameFromHost } from "@/components/house-frame";
 import { PlayerChatBubble } from "@/components/player-chat-bubble";
+import { PlayerDepositNotices } from "@/components/player-deposit-notices";
 import { PlayerSessionProvider } from "@/components/player-session";
 import { PlayerSupportExpiry } from "@/components/player-support-expiry";
 import { casinoBySlug } from "@/lib/platform";
@@ -37,6 +38,7 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
   return (
     <PlayerSessionProvider key={support || slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
       {!support && <GameAssetCache />}
+      {player && !support && <PlayerDepositNotices key={player.session.profile.id} />}
       <HouseFrame appearance={appearance}>
         {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">
           <PlayerSupportExpiry expiresAt={player.expiresAt} />

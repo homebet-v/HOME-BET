@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authenticate, endSession } from "@/lib/platform-actions";
 
-export function PlatformLogin({ player = false }: { player?: boolean }) {
+export function PlatformLogin({ player = false, onAuthenticated }: { player?: boolean; onAuthenticated?: () => void }) {
   const router = useRouter();
   const [register, setRegister] = useState(false);
   const [pending, setPending] = useState(false);
@@ -23,10 +23,9 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
       if (result.ok && register) {
         element.reset();
         setRegister(false);
-      } else if (result.ok && result.next) {
-        router.push(result.next);
       } else if (result.ok) {
-        router.refresh();
+        onAuthenticated?.();
+        router.replace(result.next ?? "/");
       }
     } catch {
       setMessage("No se pudo conectar. Volvé a intentar.");

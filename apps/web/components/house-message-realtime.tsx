@@ -4,13 +4,17 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { loadHouseMessageRealtimeSession } from "@/lib/house-message-actions";
 
-export function useHouseMessageRealtime({ enabled, playerId, onMessage }: {
+export function useHouseMessageRealtime({ enabled, playerId, event = "message_created", onMessage, onConnectionChange }: {
   enabled: boolean;
   playerId?: string;
+  event?: "message_created" | "deposit_credited";
   onMessage: () => void;
+  onConnectionChange?: (connected: boolean) => void;
 }) {
   const callback = useRef(onMessage);
+  const connectionCallback = useRef(onConnectionChange);
   useEffect(() => { callback.current = onMessage; }, [onMessage]);
+  useEffect(() => { connectionCallback.current = onConnectionChange; }, [onConnectionChange]);
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -52,14 +56,15 @@ export function useHouseMessageRealtime({ enabled, playerId, onMessage }: {
       await client.setAuth(initial.token);
       if (stopped) return;
       client.channel(initial.topic, { config: { private: true } })
-        .on("broadcast", { event: "message_created" }, ({ payload }) => {
+        .on("broadcast", { event }, ({ payload }) => {
           if (payload?.senderId === initial.actorId || (playerId && payload?.playerId !== playerId)) return;
           notify();
         })
         .subscribe(status => {
-          if (stopped || status !== "SUBSCRIBED") return;
-          // A reconnect can recover messages sent while the connection was down.
-          if (connectedBefore) notify();
+          if (stopped) return;
+          connectionCallback.current?.(status === "SUBSCRIBED");
+          if (status !== "SUBSCRIBED") return;
+          if (connectedBefore || event === "deposit_credited") notify();
           connectedBefore = true;
         });
     }
@@ -69,10 +74,11 @@ export function useHouseMessageRealtime({ enabled, playerId, onMessage }: {
     });
     return () => {
       stopped = true;
+      connectionCallback.current?.(false);
       clearTimeout(pending);
       cleanup?.();
     };
-  }, [enabled, playerId]);
+  }, [enabled, event, playerId]);
 }
 
 export function RefreshHouseMessages({ playerId }: { playerId?: string }) {

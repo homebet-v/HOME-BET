@@ -43,7 +43,7 @@ async function authenticateHousePanel(casino: Casino, email: string, password: s
     );
     if (profile?.role === "superadmin" || (profile?.role === "casino_admin" && profile.casino_id === casino.id)) {
       await storeSession(session, host);
-      return { ok: true, message: "" };
+      return { ok: true, message: "", next: "/" };
     }
     await supabaseRequest("/auth/v1/logout?scope=local", auth, {}).catch(() => {});
   }
@@ -113,8 +113,8 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
     const host = request.get("host") ?? "";
     if (surface === "admin" && casino) return await authenticateHousePanel(casino, email, password, host);
     const session = await signInWithPassword(email, password);
-    const profileForSession = () => supabaseRequest<{ role: string; casino_id: string | null; verified_at?: string | null }[]>(
-      `/rest/v1/profiles?select=role,casino_id${isPlayer ? ",verified_at" : ""}&id=eq.${session.user.id}`,
+    const profileForSession = () => supabaseRequest<{ role: string; casino_id: string | null }[]>(
+      `/rest/v1/profiles?select=role,casino_id&id=eq.${session.user.id}`,
       { token: session.access_token },
     );
     let [profile] = await profileForSession();
@@ -145,7 +145,7 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
         target_casino: casino.id, target_player: session.user.id, ci: identifier,
       }).catch(() => {});
     }
-    return { ok: true, message: "", next: isPlayer && !profile?.verified_at ? "/verificacion" : undefined };
+    return { ok: true, message: "", next: "/" };
   } catch {
     if (surface === "admin") return { ok: false, message: "No se pudo ingresar. Revisá tu correo de acceso y contraseña." };
     return { ok: false, message: isPlayer

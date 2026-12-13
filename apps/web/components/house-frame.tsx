@@ -118,7 +118,7 @@ export function HouseFrame({ appearance, preview = false, children }: { appearan
     <Suspense fallback={<HouseNav appearance={appearance} preview={preview} palette={palette} account={account} pathname="" onOpen={() => setAccessOpen(true)} />}>
       <HouseNavLive appearance={appearance} preview={preview} palette={palette} account={account} onOpen={() => setAccessOpen(true)} />
     </Suspense>
-    {!preview && !account?.supportBase && <PlayerAccess appearance={appearance} open={accessOpen} onClose={() => setAccessOpen(false)} />}
+    {!preview && !account && <PlayerAccess appearance={appearance} open={accessOpen} onClose={() => setAccessOpen(false)} />}
   </div>;
 }
 
