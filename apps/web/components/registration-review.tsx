@@ -9,8 +9,8 @@ import type { DirectoryPlayer } from "@/lib/house-operations";
 import { verificationLabels, type VerificationStatus } from "@/lib/verification";
 import styles from "./registration-review.module.css";
 
-export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false }: {
-  players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean;
+export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false, cashier = false }: {
+  cashier?: boolean; players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean;
 }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
@@ -41,7 +41,7 @@ export function RegistrationReview({ players, houseName, mode = "registrations",
     };
   }, [mode, router, selectedProfileOpen]);
   const control = "rounded-md border border-white/10 bg-[#293654] px-2 py-1.5 text-[11px] text-white outline-none focus:border-sky-400";
-  if (selected) return <div className="space-y-4" data-screen={mode === "players" ? "admin-jugador" : "admin-registro"}><div className="flex flex-wrap items-center gap-4"><button type="button" onClick={() => setSelectedId(null)} className="flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs text-sky-300 hover:bg-white/5">← Volver a {mode === "players" ? "jugadores" : "registros"}</button><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Perfil del usuario</h1></div><AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} /></div>;
+  if (selected) return <div className="space-y-4" data-screen={mode === "players" ? "admin-jugador" : "admin-registro"}><div className="flex flex-wrap items-center gap-4"><button type="button" onClick={() => setSelectedId(null)} className="flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs text-sky-300 hover:bg-white/5">← Volver a {mode === "players" ? "jugadores" : "registros"}</button><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Perfil del usuario</h1></div><AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} cashier={cashier} /></div>;
   return <div className={`space-y-2 ${kairo ? "kairo-player-list-bold" : ""}`} data-screen={mode === "players" ? "admin-jugadores" : "admin-registros"}>
     <header className="flex flex-wrap items-center justify-between gap-2"><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">{mode === "players" ? "Jugadores" : "Registros"}</h1><p role="status" className="text-[10px] text-slate-400"><strong className="text-slate-200">{filtered.length}</strong> / {rows.length} usuarios</p>{mode === "registrations" && <p className="mt-2 text-sm text-slate-400">Solicitudes pendientes de verificar de esta casa.</p>}</header>
     <div className={`house-admin-card player-list min-w-0 overflow-hidden rounded-lg border border-white/10 bg-[#171f31] ${styles.list}`}>

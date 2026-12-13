@@ -1,10 +1,9 @@
-import { HouseGate } from "@/components/house-gate";
+import { adminPageSession, HouseGate } from "@/components/house-gate";
 import { MissingHouse } from "@/components/missing-house";
-import { adminSession } from "@/lib/platform";
 import { surfaceOrigin } from "@/lib/tenant";
 
 async function Domain({ slug }: { slug: string }) {
-  const house = (await adminSession(slug))?.casino;
+  const house = (await adminPageSession(slug))?.casino;
   if (!house) return <MissingHouse slug={slug} />;
 
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;

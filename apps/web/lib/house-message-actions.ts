@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { adminSession, playerHouseSession } from "./platform";
+import { operationsSession, playerHouseSession } from "./platform";
 import { houseMessageThread, messageIdPattern } from "./house-messages";
 import { sessionCookie, signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
 
@@ -11,7 +11,7 @@ async function messageAccount() {
   const slug = request.get("x-homebet-slug");
   const surface = request.get("x-homebet-surface");
   if (!slug) return null;
-  const account = surface === "admin" ? await adminSession(slug) : surface === "casa" ? await playerHouseSession(slug) : null;
+  const account = surface === "admin" ? await operationsSession(slug) : surface === "casa" ? await playerHouseSession(slug) : null;
   return account?.casino.status === "active" ? { ...account, admin: surface === "admin" } : null;
 }
 

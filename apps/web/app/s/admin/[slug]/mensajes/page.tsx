@@ -8,7 +8,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { NavIcon } from "@/components/nav-icon";
 import { setHouseMessageStatus } from "@/lib/house-message-actions";
 import { houseMessageInbox, houseMessageThread, houseMessageTotals, messageIdPattern, messagePage, messagePageSize, type InboxQueue } from "@/lib/house-messages";
-import { adminSession } from "@/lib/platform";
+import { operationsSession } from "@/lib/platform";
 
 export const metadata = { title: "Mensajes · Mi casino" };
 type Query = { buscar?: string; estado?: string; jugador?: string; pagina?: string; historial?: string; orden?: string };
@@ -32,7 +32,7 @@ export default function AdminMessagesPage({ params, searchParams }: {
   searchParams: Promise<Query>;
 }) {
   return <HouseGate params={params}>{async slug => {
-    const [account, query] = await Promise.all([adminSession(slug), searchParams]);
+    const [account, query] = await Promise.all([operationsSession(slug), searchParams]);
     if (!account) return null;
     const queue: InboxQueue = query.estado === "resolved" || query.estado === "attending" ? query.estado : "pending";
     const currentQueue = queues.find(item => item.id === queue)!;

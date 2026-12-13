@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CopyIdentity } from "@/components/copy-identity";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
@@ -10,19 +10,40 @@ import type { HouseDepositAccount } from "@/lib/deposit-account";
 const field = "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-2";
 const forward = "w-full rounded-[6px] px-4 py-3 text-sm font-bold text-black";
 const green = { background: "linear-gradient(180deg, #3dff86 0%, #00c853 46%, #067a34 100%)" };
+const kairoForward = "mx-auto block w-4/5 shrink-0 rounded-[6px] px-4 py-3 text-sm font-bold text-[#fff5ff] disabled:opacity-50";
+const kairoViolet = { background: "linear-gradient(180deg, #961aff 0%, #7a12e0 46%, #620dc0 100%)" };
+const ruby = { background: "linear-gradient(180deg, #f01838 0%, #c8102e 48%, #6e0818 100%)" };
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
-export function DepositWizard({ action, account, bonuses }: {
+export function DepositWizard({ action, account, bonuses, themeCard = false }: {
   action: (data: FormData) => Promise<{ ok: boolean; message: string }>;
   account: HouseDepositAccount | null;
   bonuses: readonly { id: string; name: string }[];
+  themeCard?: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [amount, setAmount] = useState("");
   const [bonus, setBonus] = useState("");
   const [error, setError] = useState("");
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const previewRef = useRef<string | null>(null);
   const cents = readableAmount(amount);
+
+  function replacePreview(file: File | undefined) {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    const next = file && file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
+    previewRef.current = next;
+    setReceiptPreview(next);
+    if (!file) setError("");
+    else if (!next) setError("Usá una imagen JPG, PNG o WebP.");
+    else if (file.size > 3_000_000) setError("El comprobante tiene que pesar hasta 3 MB.");
+    else setError("");
+  }
+
+  useEffect(() => () => {
+    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  }, []);
 
   function continueFromAmount() {
     if (cents === null) {
@@ -33,65 +54,77 @@ export function DepositWizard({ action, account, bonuses }: {
     setStep(2);
   }
 
-  return <HouseSubmissionForm action={action} label="Enviar comprobante" rememberRequest formClassName="space-y-4" buttonClassName={step === 3 ? forward : "hidden"} buttonStyle={step === 3 ? green : undefined} onSuccess={() => { setStep(1); setAmount(""); setBonus(""); setError(""); router.refresh(); }}>
+  const fill = step === 2 || step === 3 || (step === 1 && themeCard);
+  return <HouseSubmissionForm action={action} label="Enviar comprobante" rememberRequest formClassName={fill ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-4"} fieldsetClassName={fill ? "flex min-h-0 flex-1 flex-col gap-3" : undefined} buttonClassName={step === 3 ? (themeCard ? kairoForward : `${forward} shrink-0`) : "hidden"} buttonStyle={step === 3 ? (themeCard ? kairoViolet : green) : undefined} onSuccess={() => { replacePreview(undefined); setStep(1); setAmount(""); setBonus(""); setError(""); router.refresh(); }}>
     <div className="flex items-center gap-2">
-      {step > 1 ? <button type="button" onClick={() => setStep(step === 3 ? 2 : 1)} aria-label="Volver" className="grid size-9 shrink-0 place-items-center rounded-full text-white">
+      {step > 1 ? <button type="button" onClick={() => { if (step === 3) replacePreview(undefined); setStep(step === 3 ? 2 : 1); }} aria-label="Volver" className="grid size-9 shrink-0 place-items-center rounded-full text-white">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
       </button> : null}
       <h1 className="text-xl font-semibold">Cargar fichas</h1>
     </div>
-    <DepositSteps step={step} />
+    <DepositSteps step={step} rubyAccent={themeCard} />
     <input type="hidden" name="amount" value={amount} />
     <input type="hidden" name="bonus" value={bonus} />
-    {step === 1 && <div className="space-y-4 rounded-[6px] border border-white/10 bg-black p-4">
+    {step === 1 && <div className={themeCard ? "relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e6bb66]/55 shadow-[0_0_28px_#961aff66]" : "space-y-4 rounded-[6px] border border-white/10 bg-black p-4"}>
+      {themeCard ? <img src="/images/deposits/kairo-amount.webp" alt="" className="pointer-events-none absolute inset-0 size-full object-cover object-top" /> : null}
+      <div className={themeCard ? "relative mt-auto" : undefined}>
+      {themeCard ? <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-linear-to-b from-transparent to-[#070414]" /> : null}
+      {themeCard ? <div className="pointer-events-none absolute inset-x-0 bottom-0 top-10 bg-[#070414]" /> : null}
+      <div className={themeCard ? "relative space-y-4 px-5 pt-10 pb-4 text-center" : "space-y-4"}>
       <div>
-        <h2 className="font-semibold">¿Cuánto querés cargar?</h2>
-        <p className="mt-1 text-xs leading-5 text-slate-400">Escribí el monto. En el paso siguiente vas a ver a qué cuenta transferir.</p>
+        <h2 className={themeCard ? "text-xl font-semibold" : "font-semibold"}>¿Cuánto querés cargar?</h2>
+        <p className={themeCard ? "mt-1.5 text-sm leading-6 text-slate-200" : "mt-1 text-xs leading-5 text-slate-400"}>Escribí el monto. En el paso siguiente vas a ver a qué cuenta transferir.</p>
       </div>
-      <label className="grid gap-1 text-sm">Monto en fichas
-        <input name="amount-entry" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); continueFromAmount(); } }} className={field} />
+      <label className={themeCard ? "mx-auto grid w-11/12 gap-1.5 text-base" : "grid gap-1 text-sm"}>Monto en fichas
+        <input name="amount-entry" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); continueFromAmount(); } }} className={themeCard ? "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-3 text-center text-lg" : field} />
       </label>
-      {bonuses.length > 0 && <label className="grid gap-1 text-sm">Bono
-        <select value={bonus} onChange={(event) => setBonus(event.target.value)} className={field}>
+      {bonuses.length > 0 && <label className={themeCard ? "mx-auto grid w-11/12 gap-1.5 text-base" : "grid gap-1 text-sm"}>Bono
+        <select value={bonus} onChange={(event) => setBonus(event.target.value)} className={themeCard ? "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-3 text-center text-lg" : field}>
           <option value="">Sin bono</option>
           {bonuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>}
       {error ? <p className="text-sm text-slate-200">{error}</p> : null}
-      <button type="button" onClick={continueFromAmount} className={forward} style={green}>Continuar</button>
+      <button type="button" onClick={continueFromAmount} className={themeCard ? kairoForward : forward} style={themeCard ? kairoViolet : green}>Continuar</button>
+      </div>
+      </div>
     </div>}
     {step === 2 && <div className="space-y-3">
-      {account ? <TransferCard account={account} amount={cents === null ? "Monto a confirmar" : `${chips.format(cents / 100)} fichas`} onTransferred={() => setStep(3)} /> : <div className="rounded-[6px] border border-white/10 bg-black p-4">
+      {account ? <TransferCard account={account} amount={cents === null ? "Monto a confirmar" : `${chips.format(cents / 100)} fichas`} onTransferred={() => setStep(3)} themeCard={themeCard} /> : <div className="rounded-[6px] border border-white/10 bg-black p-4">
         <p className="text-sm leading-6">La casa todavía no publicó la cuenta para transferir.</p>
       </div>}
     </div>}
-    {step === 3 && <div className="space-y-4 rounded-[6px] border border-white/10 bg-black p-4">
+    {step === 3 && <div className="min-h-0 flex-1 space-y-4 overflow-y-auto rounded-[6px] border border-white/10 bg-black p-4">
       <div>
         <h2 className="font-semibold">Subí el comprobante</h2>
         <p className="mt-1 text-xs leading-5 text-slate-400">Cuando lo enviás, la casa lo ve en Cargas y acredita las fichas.</p>
       </div>
-      <label className="grid gap-1 text-sm">Comprobante de pago
-        <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className={field} />
+      <label className="grid gap-2 text-sm">Comprobante de pago
+        <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp" required className="sr-only" onChange={(event) => replacePreview(event.target.files?.[0])} />
+        {receiptPreview ? <img src={receiptPreview} alt="Vista previa del comprobante" className="max-h-72 w-full rounded-lg border border-white/15 bg-black object-contain" /> : <span className="grid min-h-28 place-items-center rounded-lg border border-dashed border-white/25 px-3 py-6 text-center text-slate-300">Elegí la foto del comprobante</span>}
       </label>
+      {receiptPreview ? <p className="text-center text-xs text-slate-400">Tocá la foto si querés cambiarla.</p> : null}
       <p className="text-xs text-slate-400">JPG, PNG o WebP de hasta 3 MB.</p>
+      {error ? <p className="text-sm text-amber-200">{error}</p> : null}
     </div>}
   </HouseSubmissionForm>;
 }
 
 const depositSteps = ["Monto", "Cuenta", "Comprobante"] as const;
 
-function DepositSteps({ step }: { step: 1 | 2 | 3 }) {
-  return <ol aria-label="Pasos de la carga" className="grid grid-cols-3 rounded-2xl border border-white/10 bg-black/50 px-1 py-3">
+function DepositSteps({ step, rubyAccent = false }: { step: 1 | 2 | 3; rubyAccent?: boolean }) {
+  const accent = rubyAccent ? ruby : green;
+  return <ol aria-label="Pasos de la carga" className="grid shrink-0 grid-cols-3 rounded-xl border border-white/10 bg-black/50 px-1 py-1.5">
     {depositSteps.map((label, index) => {
       const number = (index + 1) as 1 | 2 | 3;
       const done = number < step;
       const current = number === step;
-      return <li key={label} aria-current={current ? "step" : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
-        {index > 0 ? <span aria-hidden="true" className={`absolute top-[13px] right-1/2 h-0.5 w-full ${done || current ? "" : "bg-white/15"}`} style={done || current ? green : undefined} /> : null}
-        <span className={`relative z-10 grid size-7 place-items-center rounded-full text-xs font-bold ${done || current ? "text-black" : "border border-white/20 bg-black text-slate-400"}`} style={done || current ? green : undefined}>
+      return <li key={label} aria-current={current ? "step" : undefined} className="relative flex flex-col items-center gap-1 text-center">
+        {index > 0 ? <span aria-hidden="true" className={`absolute top-[11px] right-1/2 h-0.5 w-full ${done || current ? "" : "bg-white/15"}`} style={done || current ? accent : undefined} /> : null}
+        <span className={`relative z-10 grid size-6 place-items-center rounded-full text-[11px] font-bold ${done || current ? (rubyAccent ? "text-[#fff6f4]" : "text-black") : "border border-white/20 bg-black text-slate-400"}`} style={done || current ? accent : undefined}>
           {done ? <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.2 4.7 8.7 9.8 3.3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : number}
         </span>
-        <span className={`text-[11px] leading-4 ${current ? "font-semibold text-white" : done ? "text-white/75" : "text-slate-400"}`}>{label}</span>
+        <span className={`text-[10px] leading-4 ${current ? "font-semibold text-white" : done ? "text-white/75" : "text-slate-400"}`}>{label}</span>
       </li>;
     })}
   </ol>;
@@ -112,7 +145,7 @@ function bankPortrait(name: string) {
   return null;
 }
 
-function TransferCard({ account, amount, onTransferred }: { account: HouseDepositAccount; amount: string; onTransferred: () => void }) {
+function TransferCard({ account, amount, onTransferred, themeCard = false }: { account: HouseDepositAccount; amount: string; onTransferred: () => void; themeCard?: boolean }) {
   const src = bankPortrait(account.bankName);
   const rows = [
     ["Titular", account.holderName],
@@ -120,23 +153,21 @@ function TransferCard({ account, amount, onTransferred }: { account: HouseDeposi
     ["Alias", account.alias],
     ["Banco", account.bankName],
   ] as const;
-  return <article aria-label={`Cuenta de ${account.bankName}`} className="relative overflow-hidden rounded-[1.75rem] border border-white/15 shadow-[0_18px_50px_rgba(0,0,0,.45)]">
+  return <article aria-label={`Cuenta de ${account.bankName}`} className="relative overflow-hidden rounded-2xl border border-white/15 shadow-[0_18px_50px_rgba(0,0,0,.45)]">
     {src ? <img src={src} alt="" className="absolute inset-0 size-full object-cover object-top" /> : <BankCard name={account.bankName} />}
-    <div className="relative flex flex-col bg-linear-to-b from-transparent from-28% to-black/80 px-4 pt-36 pb-4 text-white">
-      <div className="space-y-2">
-        <div>
-          <p className="text-[10px] font-semibold tracking-[0.16em] text-white/75 uppercase">Monto solicitado</p>
-          <p className="text-xl font-bold tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,.7)]">{amount}</p>
-        </div>
-        {rows.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 border-t border-white/15 pt-2">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.14em] text-white/70 uppercase">{label}</p>
-            <p className="font-semibold wrap-break-word drop-shadow-[0_1px_6px_rgba(0,0,0,.75)]">{value}</p>
-          </div>
-          <CopyIdentity value={value} label={label} className="size-8 text-white" />
-        </div>)}
+    <div className="relative flex flex-col bg-linear-to-b from-transparent from-28% to-black/85 px-3 pt-28 pb-3 text-white">
+      <div>
+        <p className="text-[10px] font-semibold tracking-[0.14em] text-white/75 uppercase">Monto solicitado</p>
+        <p className="text-lg leading-tight font-bold tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,.7)]">{amount}</p>
       </div>
-      <button type="button" onClick={onTransferred} className={`${forward} mt-4`} style={green}>Ya transferí</button>
+      {rows.map(([label, value]) => <div key={label} className="flex items-center justify-between gap-2 border-t border-white/15 py-1">
+        <div className="min-w-0 leading-tight">
+          <p className="text-[9px] font-semibold tracking-[0.14em] text-white/70 uppercase">{label}</p>
+          <p className="text-sm font-semibold wrap-break-word drop-shadow-[0_1px_6px_rgba(0,0,0,.75)]">{value}</p>
+        </div>
+        <CopyIdentity value={value} label={label} className="size-7 text-white" />
+      </div>)}
+      <button type="button" onClick={onTransferred} className={themeCard ? `mt-2 ${kairoForward}` : "mt-2 w-full rounded-[6px] px-4 py-2 text-sm font-bold text-black"} style={themeCard ? kairoViolet : green}>Ya transferí</button>
     </div>
   </article>;
 }

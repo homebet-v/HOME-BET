@@ -1,27 +1,28 @@
-import { HouseGate } from "@/components/house-gate";
+import { adminPageSession, HouseGate } from "@/components/house-gate";
 import { CashierEditor } from "@/components/cashier-editor";
-import { adminSession } from "@/lib/platform";
+import type { Cashier, CashierEvent } from "@/lib/cashiers";
 import { supabaseRequest } from "@/lib/supabase";
-
-const labels = { internal: "Cajero de la casa", external: "Cajero externo", affiliate: "Afiliado" };
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params}>{async (slug) => {
-    const account = await adminSession(slug);
+    const account = await adminPageSession(slug);
     if (!account) return null;
-    const plans = await supabaseRequest<{ id: string; name: string; email: string; mode: keyof typeof labels }[]>(
-      `/rest/v1/cashier_plans?select=id,name,email,mode&casino_id=eq.${account.casino.id}&order=created_at.desc`,
-      account.session.auth,
-    );
-    return <section className="space-y-4">
-      <h1 className="text-xl font-semibold">Cajeros</h1>
-      {account.casino.status === "active" && <CashierEditor />}
-      <h2 className="font-semibold">Perfiles guardados</h2>
-      {plans.length ? <ul className="house-admin-card divide-y divide-white/10 rounded-xl border border-white/10 bg-[#142440] px-4">
-        {plans.map((plan) => <li key={plan.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-          <strong>{plan.name}</strong><span>{plan.email}</span><span className="text-slate-300">{labels[plan.mode]} · Pendiente de habilitación</span>
-        </li>)}
-      </ul> : <p>Todavía no hay perfiles guardados.</p>}
-    </section>;
+    const { casino, session } = account;
+    try {
+      const [cashiers, events] = await Promise.all([
+        supabaseRequest<Cashier[]>(
+          `/rest/v1/cashier_plans?select=id,name,email,mode,phone,business_name,agreement,access_price_pyg,chip_limit,created_at,auth_user_id,suspended_at,last_login_at,password_changed_at&casino_id=eq.${casino.id}&order=created_at.desc`, session.auth,
+        ),
+        supabaseRequest<CashierEvent[]>(
+          `/rest/v1/cashier_access_events?select=id,cashier_id,kind,actor_name,created_at&casino_id=eq.${casino.id}&order=created_at.desc,id.desc&limit=100`, session.auth,
+        ),
+      ]);
+      return <CashierEditor cashiers={cashiers} events={events} active={casino.status === "active"} />;
+    } catch {
+      return <section className="space-y-3">
+        <h1 className="text-2xl font-bold">Cajeros</h1>
+        <p role="status" className="house-admin-card rounded-xl border border-white/10 p-4 text-sm text-slate-300">No se pudo cargar el equipo de cajeros. Volvé a intentar.</p>
+      </section>;
+    }
   }}</HouseGate>;
 }

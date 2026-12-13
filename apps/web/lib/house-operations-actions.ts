@@ -7,7 +7,7 @@ import { depositAccountFields } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
 import { withdrawalPayout, withdrawalRequestCents } from "./withdrawals";
 import { playerIdentitySession, type PlayerMovement } from "./house-operations";
-import { adminSession, playerAccount } from "./platform";
+import { adminSession, operationsSession, playerAccount } from "./platform";
 import type { HousePlayerRestrictions, Restriction } from "./player-restrictions";
 import { signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
 import { emptyDetails, validateDetails, type IdentityDetails, type IdentityPhotos } from "./verification";
@@ -26,6 +26,11 @@ async function adminAccount() {
   return slug ? adminSession(slug) : null;
 }
 
+async function operationsAccount() {
+  const slug = await surfaceSlug("admin");
+  return slug ? operationsSession(slug) : null;
+}
+
 function readIdentity(form: FormData) {
   const details = Object.fromEntries(identityKeys.map((key) => [key, String(form.get(key) ?? "").trim()])) as IdentityDetails;
   const error = Object.values(details).some((value) => value.length > 254) ? "Revisá la longitud de los datos." : validateDetails(details);
@@ -38,7 +43,7 @@ function refreshPlayers(slug: string) {
 }
 
 export async function loadAdminPlayer(playerId: string) {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (!account || !uuid.test(playerId)) return null;
   const { casino, session } = account;
   const [rows, movements, notes, restrictions] = await Promise.all([
@@ -69,7 +74,7 @@ export async function loadAdminPlayer(playerId: string) {
 }
 
 export async function updateAdminPlayerRestriction(playerId: string, restriction: Restriction, enabled: boolean) {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (!account || !uuid.test(playerId) || typeof enabled !== "boolean" ||
     !["deposit", "withdrawal", "permanent", "ip"].includes(restriction))
     return { settings: null, message: "No tenés acceso a ese perfil." };
@@ -88,7 +93,7 @@ export async function updateAdminPlayerRestriction(playerId: string, restriction
 }
 
 export async function openPlayerDocument(playerId: string, key: keyof IdentityPhotos) {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (!account || !uuid.test(playerId) || !photoKeys.includes(key)) return null;
   const { casino, session } = account;
   const [profile] = await supabaseRequest<{ identity_files: Partial<IdentityPhotos> }[]>(
@@ -98,7 +103,7 @@ export async function openPlayerDocument(playerId: string, key: keyof IdentityPh
 }
 
 export async function saveAdminPlayer(form: FormData) {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   const playerId = String(form.get("playerId") ?? "");
   if (account?.casino.status !== "active" || !uuid.test(playerId)) return "No tenés acceso a ese perfil.";
   const { details, error } = readIdentity(form);
@@ -111,7 +116,7 @@ export async function saveAdminPlayer(form: FormData) {
 }
 
 export async function saveAdminPlayerNote(playerId: string, note: string) {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (account?.casino.status !== "active" || !uuid.test(playerId)) return "No tenés acceso a ese perfil.";
   if (typeof note !== "string" || note.length > 1000) return "La nota puede tener hasta 1.000 caracteres.";
   const ok = await supabaseRequest<boolean>("/rest/v1/rpc/save_player_admin_note", account.session.auth, {
@@ -121,7 +126,7 @@ export async function saveAdminPlayerNote(playerId: string, note: string) {
 }
 
 export async function reviewAdminPlayer(playerId: string, decision: "verified" | "denied" | "rejected") {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (account?.casino.status !== "active" || !uuid.test(playerId)) return "No tenés acceso a ese perfil.";
   const ok = await supabaseRequest<boolean>("/rest/v1/rpc/review_house_player", account.session.auth, {
     target_casino: account.casino.id, target_player: playerId, decision, reason: "",
@@ -280,7 +285,7 @@ export async function submitWithdrawal(form: FormData) {
 }
 
 export async function reviewWithdrawal(id: string, decision: "pending" | "reviewing" | "accepted" | "rejected") {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (!account || account.casino.status !== "active" || !uuid.test(id)) return { ok: false, message: "No se pudo actualizar el retiro." };
   try {
     await supabaseRequest("/rest/v1/rpc/review_player_withdrawal", "service", {
@@ -305,7 +310,7 @@ export async function reviewWithdrawal(id: string, decision: "pending" | "review
 }
 
 export async function openDepositReceipt(id: string) {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (!account || !uuid.test(id)) return null;
   const [row] = await supabaseRequest<{ receipt_path: string; player_id: string }[]>(
     `/rest/v1/deposit_requests?select=receipt_path,player_id&id=eq.${id}&casino_id=eq.${account.casino.id}`, account.session.auth,
@@ -314,7 +319,7 @@ export async function openDepositReceipt(id: string) {
 }
 
 export async function resolveDeposit(id: string, decision: "reviewing" | "accepted" | "rejected", reason = "") {
-  const account = await adminAccount();
+  const account = await operationsAccount();
   if (account?.casino.status !== "active" || !uuid.test(id)) return false;
   try {
     return await supabaseRequest<boolean>("/rest/v1/rpc/review_player_deposit", "service", {
@@ -350,34 +355,5 @@ export async function createDepositBonus(form: FormData) {
     return "Bono guardado.";
   } catch {
     return "No se pudo guardar el bono. Revisá los montos y las fechas.";
-  }
-}
-
-export async function saveCashierPlan(form: FormData) {
-  const account = await adminAccount();
-  if (account?.casino.status !== "active") return "No tenés acceso a esta casa.";
-  const name = String(form.get("name") ?? "").trim();
-  const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const mode = String(form.get("mode") ?? "");
-  const business = String(form.get("business-name") ?? "").trim();
-  const agreement = String(form.get("agreement") ?? "").trim();
-  const limit = String(form.get("chip-limit") ?? "");
-  const price = String(form.get("access-price") ?? "");
-  const positive = /^[1-9][0-9]{0,11}$/;
-  if (!name || name.length > 80 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      !["internal", "external", "affiliate"].includes(mode) || (mode !== "internal" && !positive.test(limit)) ||
-      (mode === "affiliate" && (!business || business.length > 60 || agreement.length > 120 || !positive.test(price))))
-    return "Revisá los datos del perfil y sus límites.";
-  try {
-    await supabaseRequest("/rest/v1/rpc/upsert_cashier_plan", account.session.auth, {
-      target_casino: account.casino.id,
-      plan: { name, email, mode, business_name: mode === "affiliate" ? business : null,
-        agreement: mode === "affiliate" ? agreement : null, access_price_pyg: mode === "affiliate" ? price : null,
-        chip_limit: mode !== "internal" ? limit : null },
-    });
-    revalidatePath(`/s/admin/${account.casino.slug}/admin/cajeros`);
-    return "Configuración guardada.";
-  } catch {
-    return "No se pudo guardar la configuración.";
   }
 }

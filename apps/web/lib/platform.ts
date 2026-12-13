@@ -6,10 +6,11 @@ import { cookies, headers } from "next/headers";
 import { sessionCookie, supabaseConfigured, supabaseRequest } from "./supabase";
 import { supportHeader } from "./support-path";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
+import { readCashierAccess } from "./cashier-auth";
 
 export type Casino = { id: string; slug: string; name: string; status: "active" | "suspended" };
 export type Profile = {
-  id: string; casino_id: string | null; role: "player" | "casino_admin" | "superadmin";
+  id: string; casino_id: string | null; role: "player" | "casino_admin" | "superadmin" | "cashier";
   display_name: string | null; identity_number: string | null; created_at: string; verified_at: string | null;
 };
 type Entry = { id: string; amount_cents: number; kind: LedgerKind; created_at: string };
@@ -37,7 +38,7 @@ export const authenticatedUser = cache(async () => {
   const token = await sessionToken();
   if (!token || !supabaseConfigured()) return null;
   const auth = { token };
-  let user: { id: string };
+  let user: { id: string; app_metadata?: { cashier_plan_id?: string } };
   try {
     user = await supabaseRequest<typeof user>("/auth/v1/user", auth);
   } catch (error) {
@@ -85,14 +86,14 @@ export const playerAccount = cache(async (slug: string) => {
 });
 
 export async function housePlayers(slug: string) {
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (!account) return null;
   const { casino, session } = account;
   const players = await supabaseRequest<Profile[]>(
     `/rest/v1/profiles?select=id,casino_id,role,display_name,created_at,verified_at&casino_id=eq.${casino.id}&role=eq.player&order=created_at.desc&limit=100`,
     session.auth,
   );
-  return { casino, players, session };
+  return { ...account, players };
 }
 
 export function playerLedger(casinoId: string, playerId: string, auth: { token: string } | "service") {
@@ -113,6 +114,22 @@ export const adminSession = cache(async (slug: string) => {
     (session.profile.role === "casino_admin" && session.profile.casino_id === casino.id))
     ? { casino, session }
     : null;
+});
+
+export const cashierSession = cache(async (slug: string) => {
+  const [casino, identity] = await Promise.all([casinoBySlug(slug), authenticatedUser()]);
+  if (casino?.status !== "active" || !identity?.user.app_metadata?.cashier_plan_id) return null;
+  const cashier = await readCashierAccess(casino.id, identity.auth);
+  return cashier ? { casino, cashier, session: { auth: identity.auth, profile: { id: identity.user.id } } } : null;
+});
+
+export const operationsSession = cache(async (slug: string) => {
+  const admin = await adminSession(slug);
+  if (admin) return { ...admin, cashier: null };
+  const session = await platformSession();
+  if (session?.profile.role !== "cashier") return null;
+  const account = await cashierSession(slug);
+  return account?.cashier.mode === "internal" ? account : null;
 });
 
 export async function homeCasinos() {
@@ -142,7 +159,7 @@ export async function publishedGames(access: { token: string }) {
 }
 
 export async function houseLedger(slug: string) {
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (!account) return null;
   return supabaseRequest<(Entry & { player_id: string; adjustment_actor: string | null })[]>(
     `/rest/v1/ledger_entries?select=id,amount_cents,kind,created_at,player_id,adjustment_actor&casino_id=eq.${account.casino.id}&order=created_at.desc&limit=100`,
@@ -168,7 +185,7 @@ export async function homeChipAccounts() {
 }
 
 export async function houseChipBalance(slug: string) {
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   return account ? supabaseRequest<number | null>(
     "/rest/v1/rpc/house_chip_balance", account.session.auth, { target_casino: account.casino.id },
   ) : null;

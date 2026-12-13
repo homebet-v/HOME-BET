@@ -6,6 +6,6 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
   return <HouseGate params={params}>{async (slug) => {
     const directory = await housePlayerDirectory(slug);
     if (!directory) return null;
-    return <RegistrationReview players={directory.players} houseName={directory.casino.name} mode="registrations" />;
+    return <RegistrationReview players={directory.players} cashier={Boolean(directory.cashier)} houseName={directory.casino.name} mode="registrations" />;
   }}</HouseGate>;
 }

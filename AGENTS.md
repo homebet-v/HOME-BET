@@ -78,6 +78,7 @@ Roles en `public.profiles`:
 
 - `superadmin`: `casino_id` nulo. Ve y opera todas las casas. Entra por Home y puede iniciar sesión en cualquiera de los paneles de administración.
 - `casino_admin`: una casa. Entra por `{slug}-admin`. No lee otra casa.
+- `cashier`: una casa. Entra por `{slug}-admin` como Cajero. El cajero de la casa activo puede usar Operaciones con los permisos de caja y el saldo de la tesorería.
 - `player`: una casa. Entra solo por el host de esa casa.
 
 Toda tabla nueva de datos de una casa lleva `casino_id` y RLS. El aislamiento entre bet1 y bet2 es RLS, no esconder un botón.

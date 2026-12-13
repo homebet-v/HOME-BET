@@ -36,7 +36,7 @@ function Heading({ icon, children, inline = false }: { icon: string; children: R
   return <h3 className={`flex items-center gap-2 text-sm font-semibold ${inline ? "" : "mb-3"}`}><NavIcon href={icon} />{children}</h3>;
 }
 
-export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPlayer; houseName: string }) {
+export function AdminPlayerProfile({ player, houseName, cashier = false }: { player: DirectoryPlayer; houseName: string; cashier?: boolean }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const passwordDialog = useRef<HTMLDialogElement>(null);
@@ -111,7 +111,7 @@ export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPla
           <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
             <button type="submit" form={`profile-${player.id}`} disabled={pending}
               className={`${actionButton} ${blueAction} disabled:opacity-60`}>Guardar datos</button>
-            <button type="button" aria-haspopup="dialog" onClick={() => passwordDialog.current?.showModal()}
+            {!cashier && <><button type="button" aria-haspopup="dialog" onClick={() => passwordDialog.current?.showModal()}
               className={`${actionButton} ${blueAction}`}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0">
                 <rect x="5" y="10" width="14" height="11" rx="2" />
@@ -124,7 +124,7 @@ export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPla
               <button type="submit" className={`${actionButton} ${blueAction}`}>
                 <NavIcon href="/perfil" className="size-4" />Ingresar como usuario
               </button>
-            </form>
+            </form></>}
           </div>
         </section>
       </div>

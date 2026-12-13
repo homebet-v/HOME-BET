@@ -1,6 +1,6 @@
 import { HouseGate } from "@/components/house-gate";
 import { WithdrawalQueue, type WithdrawalQueueItem } from "@/components/withdrawal-queue";
-import { adminSession } from "@/lib/platform";
+import { operationsSession } from "@/lib/platform";
 import { supabaseRequest } from "@/lib/supabase";
 import type { WithdrawalStatus } from "@/lib/withdrawals";
 
@@ -20,7 +20,7 @@ type Row = {
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params}>{async (slug) => {
-    const account = await adminSession(slug);
+    const account = await operationsSession(slug);
     if (!account) return null;
     const rows = await supabaseRequest<Row[]>(
       `/rest/v1/withdrawal_requests?select=id,player_id,status,requested_cents,created_at,destination,payout_method,holder_name,bank_name,account_number,payout_identity&casino_id=eq.${account.casino.id}&order=created_at.desc&limit=50`,

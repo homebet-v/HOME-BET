@@ -1,11 +1,11 @@
-import { HouseGate } from "@/components/house-gate";
+import { adminPageSession, HouseGate } from "@/components/house-gate";
 import { MissingHouse } from "@/components/missing-house";
 import { AppearanceEditor } from "@/components/appearance-editor";
-import { adminSession, publicHouseCatalog } from "@/lib/platform";
+import { publicHouseCatalog } from "@/lib/platform";
 
 export const metadata = { title: "Apariencia · Mi casino" };
 async function Editor({ slug }: { slug: string }) {
-  const house = (await adminSession(slug))?.casino;
+  const house = (await adminPageSession(slug))?.casino;
   if (!house) return <MissingHouse slug={slug} />;
   return <AppearanceEditor key={slug} name={house.name} games={await publicHouseCatalog(slug)} />;
 }

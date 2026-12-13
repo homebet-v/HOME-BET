@@ -1,10 +1,10 @@
-import { HouseGate } from "@/components/house-gate";
-import { adminSession, houseGameSlugs, publishedGames } from "@/lib/platform";
+import { adminPageSession, HouseGate } from "@/components/house-gate";
+import { houseGameSlugs, publishedGames } from "@/lib/platform";
 import { setHouseGame } from "@/lib/platform-actions";
 
 export default function AdminGamesPage({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params}>{async (slug) => {
-    const account = await adminSession(slug);
+    const account = await adminPageSession(slug);
     if (!account) return null;
     const [games, slugs] = await Promise.all([publishedGames(account.session.auth), houseGameSlugs(slug)]);
     const enabled = new Set(slugs);

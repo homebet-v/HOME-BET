@@ -3,9 +3,9 @@
 import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-export function HouseSubmissionForm({ action, label, children, rememberRequest = false, formClassName, buttonClassName, buttonStyle, onSuccess, buttonContent }: {
+export function HouseSubmissionForm({ action, label, children, rememberRequest = false, formClassName, fieldsetClassName, buttonClassName, buttonStyle, onSuccess, buttonContent }: {
   action: (data: FormData) => Promise<{ ok: boolean; message: string }>; label: string; children: ReactNode; rememberRequest?: boolean;
-  formClassName?: string; buttonClassName?: string; buttonStyle?: CSSProperties; onSuccess?: () => void; buttonContent?: ReactNode;
+  formClassName?: string; fieldsetClassName?: string; buttonClassName?: string; buttonStyle?: CSSProperties; onSuccess?: () => void; buttonContent?: ReactNode;
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
@@ -44,7 +44,7 @@ export function HouseSubmissionForm({ action, label, children, rememberRequest =
   }
 
   return <form onSubmit={submit} className={formClassName ?? "space-y-4 rounded-xl border border-white/10 bg-black/30 p-4"}>
-    <fieldset disabled={busy} className="space-y-3">{children}</fieldset>
+    <fieldset disabled={busy} className={fieldsetClassName ?? "space-y-3"}>{children}</fieldset>
     <button disabled={busy} aria-label={buttonContent ? (busy ? "Enviando…" : label) : undefined} className={buttonClassName ?? "rounded-lg bg-sky-400 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50"} style={buttonStyle}>{busy ? "Enviando…" : buttonContent ?? label}</button>
     {message && <p role="status" className="text-sm">{message}</p>}
   </form>;

@@ -1,4 +1,4 @@
-import { HouseGate } from "@/components/house-gate";
+import { adminPageSession, HouseGate } from "@/components/house-gate";
 import { HousePasswordReset } from "@/components/house-password-reset";
 import {
   housePasswordUsersPath,
@@ -7,7 +7,6 @@ import {
   passwordSearchTerm,
   type PasswordAccountRole,
 } from "@/lib/house-passwords";
-import { adminSession } from "@/lib/platform";
 import { supabaseRequest } from "@/lib/supabase";
 
 const field = "w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2";
@@ -44,7 +43,7 @@ async function PasswordDesk({
   slug: string;
   searchParams: Promise<{ q?: string | string[] }>;
 }) {
-  const account = await adminSession(slug);
+  const account = await adminPageSession(slug);
   if (!account) return null;
   const raw = (await searchParams).q;
   const query = passwordSearchTerm(Array.isArray(raw) ? raw[0] ?? "" : raw ?? "");

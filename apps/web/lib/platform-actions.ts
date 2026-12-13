@@ -4,18 +4,59 @@ import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { catalog } from "./game-library";
+import { cashierAuthEmail, readCashierAccess } from "./cashier-auth";
 import { isSlug, resolveHost } from "./tenant";
 import { housePasswordUserPath, passwordAccountName, passwordChangeError } from "./house-passwords";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
-import { adminSession, casinoBySlug, homeSession, housePlayers } from "./platform";
+import { adminSession, casinoBySlug, homeSession, housePlayers, type Casino } from "./platform";
 import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, type Session } from "./supabase";
 
 type ActionResult = { message: string; ok: boolean; next?: string };
+type PasswordSession = Session & { user: { id: string } };
 
 async function ensurePlayerProfile(userId: string | null, casinoId: string) {
   return supabaseRequest<boolean>("/rest/v1/rpc/ensure_ci_player_profile", "service", {
     target_user: userId, target_casino: casinoId,
   });
+}
+
+function signInWithPassword(email: string, password: string) {
+  return supabaseRequest<PasswordSession>("/auth/v1/token?grant_type=password", "public", { email, password });
+}
+
+async function storeSession(session: Session, host: string) {
+  const jar = await cookies();
+  const options = sessionCookieOptions(host);
+  for (const [key, value] of Object.entries(sessionValues(session))) jar.set(key, value, options);
+}
+
+async function authenticateHousePanel(casino: Casino, email: string, password: string, host: string): Promise<ActionResult> {
+  // Keep real administrator credentials usable when a house assigned the same identifier to a cashier.
+  const session = await signInWithPassword(email, password).catch((error: unknown) => {
+    if (error instanceof Error && /^Supabase HTTP (400|401|403|422)$/.test(error.message)) return null;
+    throw error;
+  });
+  if (session) {
+    const auth = { token: session.access_token };
+    const [profile] = await supabaseRequest<{ role: string; casino_id: string | null }[]>(
+      `/rest/v1/profiles?select=role,casino_id&id=eq.${session.user.id}`, auth,
+    );
+    if (profile?.role === "superadmin" || (profile?.role === "casino_admin" && profile.casino_id === casino.id)) {
+      await storeSession(session, host);
+      return { ok: true, message: "" };
+    }
+    await supabaseRequest("/auth/v1/logout?scope=local", auth, {}).catch(() => {});
+  }
+  if (casino.status !== "active") return { ok: false, message: "Esta casa no está disponible." };
+
+  const cashier = await signInWithPassword(cashierAuthEmail(casino.id, email), password);
+  const auth = { token: cashier.access_token };
+  if (!await readCashierAccess(casino.id, auth, true)) {
+    await supabaseRequest("/auth/v1/logout?scope=local", auth, {}).catch(() => {});
+    return { ok: false, message: "La cuenta no tiene acceso activo a esta casa." };
+  }
+  await storeSession(cashier, host);
+  return { ok: true, message: "", next: "/" };
 }
 
 export async function authenticate(form: FormData): Promise<ActionResult> {
@@ -41,9 +82,8 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
     const ip = isPlayer ? trustedPlayerIp(request) : null;
 
     // Auth accepts email/password. Use a stable internal identifier scoped to the house.
-    const email = isPlayer && casino
-      ? `${createHash("sha256").update(`${casino.id}:${identifier}`).digest("hex")}@players.homebet.example`
-      : identifier;
+    let email = identifier;
+    if (isPlayer && casino) email = `${createHash("sha256").update(`${casino.id}:${identifier}`).digest("hex")}@players.homebet.example`;
 
     if (register) {
       if (!isPlayer || !casino || password !== form.get("confirmation"))
@@ -70,9 +110,9 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
       }
       return { ok: true, message: "Cuenta creada. Ingresá con tu CI para enviar los datos de verificación." };
     }
-    const session = await supabaseRequest<Session & { user: { id: string } }>(
-      "/auth/v1/token?grant_type=password", "public", { email, password },
-    );
+    const host = request.get("host") ?? "";
+    if (surface === "admin" && casino) return await authenticateHousePanel(casino, email, password, host);
+    const session = await signInWithPassword(email, password);
     const profileForSession = () => supabaseRequest<{ role: string; casino_id: string | null; verified_at?: string | null }[]>(
       `/rest/v1/profiles?select=role,casino_id${isPlayer ? ",verified_at" : ""}&id=eq.${session.user.id}`,
       { token: session.access_token },
@@ -82,7 +122,6 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
       [profile] = await profileForSession();
     }
     const allowed = surface === "home" ? profile?.role === "superadmin"
-      : surface === "admin" ? profile?.role === "superadmin" || (profile?.role === "casino_admin" && profile.casino_id === casino?.id)
       : surface === "casa" && profile?.role === "player" && profile.casino_id === casino?.id;
     if (!allowed) {
       await supabaseRequest("/auth/v1/logout?scope=local", { token: session.access_token }, {}).catch(() => {});
@@ -100,9 +139,7 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
         target_casino: casino.id, target_player: session.user.id, source_ip: ip,
       }).catch(() => {});
     }
-    const jar = await cookies();
-    const options = sessionCookieOptions(request.get("host") ?? "");
-    for (const [key, value] of Object.entries(sessionValues(session))) jar.set(key, value, options);
+    await storeSession(session, host);
     if (isPlayer && casino) {
       await supabaseRequest("/rest/v1/rpc/record_player_ci", "service", {
         target_casino: casino.id, target_player: session.user.id, ci: identifier,
@@ -110,6 +147,7 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
     }
     return { ok: true, message: "", next: isPlayer && !profile?.verified_at ? "/verificacion" : undefined };
   } catch {
+    if (surface === "admin") return { ok: false, message: "No se pudo ingresar. Revisá tu correo de acceso y contraseña." };
     return { ok: false, message: isPlayer
       ? register ? "No se pudo crear la cuenta. Si ya te registraste, probá ingresar con tu CI."
         : "No se pudo ingresar. Revisá tu CI y contraseña."

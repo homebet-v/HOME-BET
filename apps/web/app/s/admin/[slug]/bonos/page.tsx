@@ -1,13 +1,12 @@
-import { HouseGate } from "@/components/house-gate";
+import { adminPageSession, HouseGate } from "@/components/house-gate";
 import { BonusEditor } from "@/components/bonus-editor";
 import { houseBonuses } from "@/lib/house-operations";
-import { adminSession } from "@/lib/platform";
 
 const date = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeStyle: "short", timeZone: "America/Asuncion" });
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params}>{async (slug) => {
-    const account = await adminSession(slug);
+    const account = await adminPageSession(slug);
     if (!account) return null;
     const bonuses = await houseBonuses(account.casino.id, account.session.auth);
     return <section className="space-y-4">

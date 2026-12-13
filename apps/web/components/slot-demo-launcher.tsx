@@ -5,6 +5,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { defaultSlotTheme, slotThemes, type SlotGame } from "@homebet/proveedores/catalog";
 
+import { readGameSounds } from "@/lib/game-sound-actions";
+import { emptyGameSounds, type GameSoundSet } from "@/lib/game-sound-files";
 import { loadHouseSlot, playHouseSlot, settleHouseSlotBonus } from "@/lib/house-play-actions";
 import { preloadGameImage } from "@/lib/preload-game-image";
 import { slotStartupImages, slotVisualProfile } from "@/lib/slot-visual-profile";
@@ -19,14 +21,17 @@ export function SlotDemoLauncher({ game, duplicate = false, label = "Probar con 
     bonus: (roundId: string) => settleHouseSlotBonus(game.slug, roundId),
   } : undefined, [house, game.slug]);
   const [open, setOpen] = useState(autoOpen);
+  const [sounds, setSounds] = useState<GameSoundSet>(emptyGameSounds);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!open) return;
     const previous = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     dialog.current?.showModal();
-    return () => { document.documentElement.style.overflow = previous; };
-  }, [open]);
+    let alive = true;
+    void readGameSounds(game.slug).then((next) => { if (alive) setSounds(next); }).catch(() => { if (alive) setSounds(emptyGameSounds); });
+    return () => { alive = false; document.documentElement.style.overflow = previous; };
+  }, [open, game.slug]);
   function prepare() {
     const theme = slotThemes[game.themeSlug ?? game.slug] ?? defaultSlotTheme;
     void Promise.allSettled(slotStartupImages(game, slotVisualProfile(game, theme)).map(preloadGameImage));
@@ -34,7 +39,7 @@ export function SlotDemoLauncher({ game, duplicate = false, label = "Probar con 
   }
   return <>
     {!hideTrigger && <button type="button" tabIndex={duplicate ? -1 : undefined} onPointerDown={prepare} onClick={() => { prepare(); setOpen(true); }} className={className || "mt-3 w-full rounded-lg border border-amber-300/25 bg-amber-300/10 px-3 py-2.5 text-xs font-bold text-amber-100 hover:bg-amber-300/20"}>{label}</button>}
-    {open && <dialog ref={dialog} aria-label={house ? game.name : `Demo de ${game.name}`} onCancel={(event) => { if (event.target !== event.currentTarget) return; event.preventDefault(); setOpen(false); if (house) router.refresh(); }} className="slot-demo-dialog fixed inset-0 m-auto h-dvh max-h-dvh w-screen max-w-4xl overflow-y-auto rounded-none sm:h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-24px)] sm:w-[calc(100vw-24px)] border border-white/15 bg-[#070a13] p-0 text-white shadow-2xl backdrop:bg-black/85"><SlotPlayer game={game} house={cash} onExit={() => { setOpen(false); if (house) router.refresh(); }} /></dialog>}
+    {open && <dialog ref={dialog} aria-label={house ? game.name : `Demo de ${game.name}`} onCancel={(event) => { if (event.target !== event.currentTarget) return; event.preventDefault(); setOpen(false); if (house) router.refresh(); }} className="slot-demo-dialog fixed inset-0 m-auto h-dvh max-h-dvh w-screen max-w-4xl overflow-y-auto rounded-none sm:h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-24px)] sm:w-[calc(100vw-24px)] border border-white/15 bg-[#070a13] p-0 text-white shadow-2xl backdrop:bg-black/85"><SlotPlayer game={game} house={cash} sounds={sounds} onExit={() => { setOpen(false); if (house) router.refresh(); }} /></dialog>}
   </>;
 }
 

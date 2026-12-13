@@ -1,6 +1,6 @@
 import "server-only";
 
-import { adminSession, playerHouseSession } from "./platform";
+import { operationsSession, playerHouseSession } from "./platform";
 import { supabaseRequest } from "./supabase";
 import { emptyDetails, emptyPhotos, type IdentityDetails, type IdentityPhotos, type Registration } from "./verification";
 import type { LedgerKind } from "./wallet";
@@ -30,7 +30,7 @@ export type PlayerMovement = {
 export type DepositRow = DepositRequest & { receiptAvailable: boolean };
 
 export async function housePlayerDirectory(slug: string) {
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (!account) return null;
   const { casino, session } = account;
   const players = await supabaseRequest<DirectoryRow[]>("/rest/v1/rpc/house_player_directory", session.auth, { target_casino: casino.id });
@@ -50,7 +50,7 @@ type DatabaseDeposit = {
 };
 
 export async function houseDeposits(slug: string) {
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (!account) return null;
   const rows = await supabaseRequest<DatabaseDeposit[]>(
     `/rest/v1/deposit_requests?select=*&casino_id=eq.${account.casino.id}&order=created_at.desc,id.desc`, account.session.auth,

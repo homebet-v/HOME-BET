@@ -27,10 +27,10 @@ export default function LoadPage({ params }: { params: Promise<{ slug: string }>
       bankName: destination[0].bank_name,
     } : null;
     const showWizard = !account.restrictions.deposit_blocked && !account.base;
-    return <section className="mx-auto max-w-lg space-y-4 p-4 text-white">
+    return <section className={showWizard ? "mx-auto flex h-[calc(100dvh-10.5rem)] max-w-lg flex-col px-3 pt-2 text-white" : "mx-auto max-w-lg space-y-4 p-4 text-white"}>
       {showWizard ? null : <h1 className="text-xl font-semibold">Cargar fichas</h1>}
       {account.restrictions.deposit_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Las cargas están bloqueadas para esta cuenta.</p> : null}
-      {showWizard ? <DepositWizard action={submitDeposit} account={transfer} bonuses={bonuses} /> : null}
+      {showWizard ? <DepositWizard action={submitDeposit} account={transfer} bonuses={bonuses} themeCard={slug === "kairobet"} /> : null}
     </section>;
   }}</HouseGate>;
 }

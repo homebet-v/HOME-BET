@@ -233,9 +233,9 @@ html::-webkit-scrollbar-button {
 [data-casino-palette="kairo"] .house-topbar {
   isolation: isolate;
   overflow: hidden;
-  min-height: 50px;
-  border-bottom: 2px solid var(--kairo-violet);
-  background: linear-gradient(105deg, #100519, #040a1c 54%, #0b0416);
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 0%, #961aff90, transparent 55%),
+    linear-gradient(130deg, #221022, #0d0816 53%, #21102b);
 }
 
 [data-casino-palette="kairo"] .house-topbar::before {
@@ -401,11 +401,11 @@ html::-webkit-scrollbar-button {
 
 [data-casino-palette="kairo"] .house-bottom-nav {
   inset-inline: 8px;
-  bottom: max(8px, env(safe-area-inset-bottom));
+  bottom: calc(max(8px, env(safe-area-inset-bottom)) + 16px);
   width: auto;
   max-width: 34rem;
   margin-inline: auto;
-  padding-block: 4px;
+  padding-block: 2px;
   background: radial-gradient(ellipse at 50% 0%, #961aff90, transparent 55%),
     linear-gradient(130deg, #221022, #0d0816 53%, #21102b) !important;
 }

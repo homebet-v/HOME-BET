@@ -33,28 +33,39 @@ export default function WithdrawalsPage({ params }: { params: Promise<{ slug: st
     );
     const open = requests.find((row) => row.status === "pending" || row.status === "reviewing");
     const withdrawable = account.withdrawableCents;
+    const themeCard = slug === "kairobet";
+    const balance = <div className={themeCard ? undefined : "rounded-[6px] border border-white/10 bg-black p-4"}>
+      <p className={themeCard ? "text-xs text-slate-200" : "text-xs text-slate-400"}>Disponible para retirar</p>
+      <p className={themeCard ? "text-3xl leading-none font-bold tabular-nums" : "mt-1 text-3xl font-bold tabular-nums"}>{chips.format(withdrawable / 100)} <span className={themeCard ? "text-base font-normal text-slate-200" : "text-base font-normal text-slate-300"}>fichas</span></p>
+      <p className={themeCard ? "mt-1 text-[11px] leading-4 text-slate-300" : "mt-3 text-xs leading-5 text-slate-400"}>Solo los premios se retiran. Las cargas y los bonos quedan para jugar. Si el cajero rechaza el pago, las fichas vuelven.</p>
+    </div>;
+    const openRequest = open ? <div className={themeCard ? "text-sm leading-6" : "rounded-[6px] border border-white/10 bg-black p-4 text-sm leading-6"}>
+      <p>Pediste <strong>{chips.format(open.requested_cents / 100)} fichas</strong>. El pedido está {withdrawalStatusLabels[open.status].toLowerCase()}. Esas fichas ya salieron de tu saldo.</p>
+      <div className={themeCard ? "mt-2 space-y-1 text-sm text-slate-200" : "mt-2 space-y-1 text-xs text-slate-400"}>{payoutLines(open).map((line) => <p key={line}>{line}</p>)}</div>
+    </div> : null;
+    const ask = account.restrictions.withdrawal_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Los retiros están bloqueados para esta cuenta.</p>
+      : open || account.base ? null : withdrawable > 0 ? <WithdrawalRequest action={submitWithdrawal} available={chips.format(withdrawable / 100)} themeCard={themeCard} /> : <p className={themeCard ? "text-sm leading-6 text-slate-200" : "text-sm leading-6 text-slate-300"}>Todavía no hay premios para retirar. Cuando ganes, el pedido se hace desde acá.</p>;
 
-    return <section className="mx-auto max-w-lg space-y-4 p-4 text-white">
-      <h1 className="text-xl font-semibold">Retiros</h1>
-      <div className="rounded-[6px] border border-white/10 bg-black p-4">
-        <p className="text-xs text-slate-400">Disponible para retirar</p>
-        <p className="mt-1 text-3xl font-bold tabular-nums">{chips.format(withdrawable / 100)} <span className="text-base font-normal text-slate-300">fichas</span></p>
-        <p className="mt-3 text-xs leading-5 text-slate-400">Solo los premios se pueden retirar. Las cargas y los bonos quedan para jugar. Al solicitar, el monto sale de tu saldo. Si el cajero rechaza el pago, las fichas vuelven.</p>
-      </div>
-      {open ? <div className="rounded-[6px] border border-white/10 bg-black p-4 text-sm leading-6">
-        <p>Pediste <strong>{chips.format(open.requested_cents / 100)} fichas</strong>. El pedido está {withdrawalStatusLabels[open.status].toLowerCase()}. Esas fichas ya salieron de tu saldo.</p>
-        <div className="mt-2 space-y-1 text-xs text-slate-400">{payoutLines(open).map((line) => <p key={line}>{line}</p>)}</div>
-      </div> : null}
-      {account.restrictions.withdrawal_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Los retiros están bloqueados para esta cuenta.</p>
-        : open || account.base ? null : withdrawable > 0 ? <WithdrawalRequest action={submitWithdrawal} available={chips.format(withdrawable / 100)} /> : <p className="text-sm leading-6 text-slate-300">Todavía no hay premios para retirar. Cuando ganes, el pedido se hace desde acá.</p>}
-      <h2 className="font-semibold">Mis retiros</h2>
-      {requests.length ? <ul className="divide-y divide-white/10 rounded-[6px] border border-white/10 bg-black px-4">
-        {requests.map((row) => <li key={row.id} className="py-3 text-sm">
-          <strong>{chips.format(row.requested_cents / 100)} fichas</strong> · {withdrawalStatusLabels[row.status]}
-          <div className="text-xs text-slate-400">{payoutLines(row).map((line) => <p key={line}>{line}</p>)}</div>
-          {row.reason ? <p className="text-slate-300">{row.reason}</p> : null}
-        </li>)}
-      </ul> : <p className="text-sm text-slate-300">Todavía no pediste retiros.</p>}
+    return <section className={themeCard ? "mx-auto flex h-[calc(100dvh-10.5rem)] max-w-lg flex-col gap-2 overflow-hidden px-3 pt-1 text-white" : "mx-auto max-w-lg space-y-4 p-4 text-white"}>
+      <h1 className={themeCard ? "shrink-0 text-lg font-semibold" : "text-xl font-semibold"}>Retiros</h1>
+      {themeCard ? <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e6bb66]/55 bg-[#070414] shadow-[0_0_28px_#961aff66]">
+        <img src="/images/deposits/kairo-amount.webp" alt="" className="pointer-events-none absolute inset-x-0 top-0 h-24 w-full object-cover object-top" />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="pointer-events-none absolute inset-x-0 top-8 h-6 bg-linear-to-b from-transparent to-[#070414]" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 top-12 bg-[#070414]" />
+          <div className="relative flex h-full min-h-0 flex-col gap-1 overflow-hidden px-3 pt-12 pb-2 text-center">{balance}{openRequest}{ask}</div>
+        </div>
+      </div> : <>{balance}{openRequest}{ask}</>}
+      {themeCard ? null : <>
+        <h2 className="font-semibold">Mis retiros</h2>
+        {requests.length ? <ul className="divide-y divide-white/10 rounded-[6px] border border-white/10 bg-black px-4">
+          {requests.map((row) => <li key={row.id} className="py-3 text-sm">
+            <strong>{chips.format(row.requested_cents / 100)} fichas</strong> · {withdrawalStatusLabels[row.status]}
+            <div className="text-xs text-slate-400">{payoutLines(row).map((line) => <p key={line}>{line}</p>)}</div>
+            {row.reason ? <p className="text-slate-300">{row.reason}</p> : null}
+          </li>)}
+        </ul> : <p className="text-sm text-slate-300">Todavía no pediste retiros.</p>}
+      </>}
     </section>;
   }}</HouseGate>;
 }

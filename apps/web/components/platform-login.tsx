@@ -57,7 +57,7 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
     {register && <label className="grid gap-1.5">Nombre<input name="name" autoComplete="name" required minLength={2} maxLength={80} className={field} /></label>}
     {player
       ? <label className="grid gap-1.5">Número de CI<input name="ci" type="text" inputMode="numeric" autoComplete="username" pattern="[0-9]{5,15}" minLength={5} maxLength={15} title="Ingresá solo números, sin puntos ni guiones" placeholder="Sin puntos ni guiones" required className={field} /></label>
-      : <label className="grid gap-1.5">Correo electrónico<input name="email" type="email" autoComplete="username" required className={field} /></label>}
+      : <label className="grid gap-1.5">Correo de acceso<input name="email" type="email" autoComplete="username" required className={field} /></label>}
     <label className="grid gap-1.5">Contraseña<input key={String(register)} name="password" type="password" required minLength={8} maxLength={72} autoComplete={register ? "new-password" : "current-password"} className={field} /></label>
     {register && <label className="grid gap-1.5">Confirmar contraseña<input name="confirmation" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} /></label>}
     <button disabled={pending} className={`min-h-11 w-full rounded-xl px-4 py-2.5 font-bold disabled:opacity-50 ${submitClass}`}>

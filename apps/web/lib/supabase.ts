@@ -14,6 +14,7 @@ export async function supabaseRequest<T>(
   access: Access = "public",
   body?: object | Blob,
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  extra?: HeadersInit,
 ) {
   const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = access === "service"
@@ -24,6 +25,7 @@ export async function supabaseRequest<T>(
   if (typeof access === "object") headers.set("Authorization", `Bearer ${access.token}`);
   if (access === "service" && key.startsWith("eyJ")) headers.set("Authorization", `Bearer ${key}`);
   if (body !== undefined) headers.set("Content-Type", body instanceof Blob ? body.type : "application/json");
+  if (extra) new Headers(extra).forEach((value, key) => headers.set(key, value));
   const response = await fetch(new URL(path, projectUrl), {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers,

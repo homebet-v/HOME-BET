@@ -3,10 +3,12 @@ import { SlotStudio } from "@/components/slot-studio";
 import { RouletteStudio } from "@/components/roulette-studio";
 import { EngineStudio } from "@/components/engine-studio";
 import { HomeHeading } from "@/components/home-heading";
+import { listGameSounds } from "@/lib/game-sound-store";
 
 export const metadata = { title: "Taller · Homebet" };
 
-export default function WorkshopPage() {
+export default async function WorkshopPage() {
+  const sounds = await listGameSounds();
   return (
     <div className="flex flex-col gap-12" data-screen="home-juegos">
       <HomeHeading
@@ -16,7 +18,7 @@ export default function WorkshopPage() {
       />
       <EngineStudio />
       <RouletteStudio />
-      <SlotStudio />
+      <SlotStudio sounds={sounds} />
       <p className="max-w-xl text-sm leading-6 text-zinc-400">
         Publicar saca el juego del taller y lo deja en el catálogo. Desde ahí cada casino decide si lo activa.
       </p>

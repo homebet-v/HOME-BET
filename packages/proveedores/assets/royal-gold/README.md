@@ -4,9 +4,9 @@ Una sola temática y una sola variante: ruleta europea de un cero. Motor y jugad
 
 Dirección visual: oro pulido, madera oscura, terciopelo y paño burdeos. La pantalla reúne saldo demo, último premio, rueda, resultados recientes, tablero, fichas y giro. El tablero compacto propone una vista ampliada para colocar apuestas en móvil.
 
-La rueda se dibuja con SVG: orden europeo, colores y 37 bolsillos. El motor elige un resultado uniforme con Web Crypto y descarte de la cola de uint32; la animación termina con ese número alineado con la bola. La imagen de la maqueta anterior queda solo como referencia; su numeración no interviene en el juego.
+La rueda se dibuja con SVG: orden europeo, colores y 37 bolsillos. El motor elige un resultado uniforme con Web Crypto y descarte de la cola de uint32; la animación termina con ese número alineado con la bola.
 
-Fondo generado con **image_gen integrada**, guardado en `apps/web/public/images/roulette/royal-gold/scene.webp`; prompt exacto y procedencia en `scene-prompt.json`. La rueda, tablero, fichas y botones son elementos de código. Maqueta original: `royal-gold-mobile-v1.webp`.
+Fondo generado con **image_gen integrada**, guardado en `apps/web/public/images/roulette/royal-gold/scene.webp`; prompt exacto y procedencia en `scene-prompt.json`. La rueda, tablero, fichas y botones son elementos de código.
 
 ## Apuestas y liquidación
 

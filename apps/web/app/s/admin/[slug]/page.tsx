@@ -2,7 +2,7 @@ import Link from "next/link";
 import { HouseGate } from "@/components/house-gate";
 import { NavIcon } from "@/components/nav-icon";
 import { formatChips } from "@/lib/house-chips";
-import { adminSession, houseChipBalance, publicHouseCatalog } from "@/lib/platform";
+import { houseChipBalance, operationsSession, publicHouseCatalog } from "@/lib/platform";
 import { supabaseRequest } from "@/lib/supabase";
 import { surfaceOrigin } from "@/lib/tenant";
 
@@ -12,9 +12,35 @@ const quantity = new Intl.NumberFormat("es-PY");
 const playerChips = new Intl.NumberFormat("es-PY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 async function Overview({ slug }: { slug: string }) {
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (!account) return null;
   const { casino: house, session } = account;
+  if (account.cashier) {
+    const [available, used] = await Promise.all([
+      houseChipBalance(slug),
+      supabaseRequest<number | null>("/rest/v1/rpc/cashier_credits_today", session.auth, { target_casino: house.id }),
+    ]);
+    const metrics = [
+      { label: "Disponible en la casa", cents: available },
+      { label: "Acreditado hoy", cents: used },
+    ];
+    return <section className="space-y-4">
+      <header>
+        <p className="text-sm text-slate-300">Cajero de la casa · {house.name}</p>
+        <h1 className="text-2xl font-bold sm:text-3xl">Caja de {account.cashier.name}</h1>
+      </header>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {metrics.map(({ label, cents }) => <div key={label} className={`${card} p-3 sm:p-4`}>
+          <dt className="text-xs text-slate-300">{label}</dt>
+          <dd className="mt-1 font-bold wrap-break-word tabular-nums">{cents === null ? "Saldo no disponible" : formatChips(cents) + " fichas"}</dd>
+        </div>)}
+      </dl>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/cargas" className={`rounded-lg bg-sky-400 px-4 py-2.5 text-sm font-bold text-slate-950 ${focus}`}>Ir a Cargas</Link>
+        <Link href="/retiros" className={`${card} px-4 py-2.5 text-sm font-semibold ${focus}`}>Ir a Retiros</Link>
+      </div>
+    </section>;
+  }
   const [games, [totals], available] = await Promise.all([
     publicHouseCatalog(slug),
     supabaseRequest<{ players: number; balance_cents: number }[]>(
