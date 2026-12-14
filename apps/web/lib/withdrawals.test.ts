@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { withdrawalAlias, withdrawalBankAccount, withdrawalDestination, withdrawalPayout, withdrawalRequestCents } from "./withdrawals.ts";
+import { withdrawalAlias, withdrawalBankAccount, withdrawalDestination, withdrawalPayout, withdrawalPayoutFields, withdrawalRequestCents } from "./withdrawals.ts";
 
 test("acepta un retiro dentro del saldo de premios", () => {
   assert.equal(withdrawalRequestCents(150000, 200000, 0), 150000);
@@ -26,4 +26,16 @@ test("arma el pago por alias o por cuenta bancaria", () => {
   });
   assert.throws(() => withdrawalPayout({ method: "alias", alias: "abc", holder: "", bank: "", account: "", identity: "" }), /CI, RUC/);
   assert.throws(() => withdrawalBankAccount({ holder: "Ana", bank: "Ueno", account: "12", identity: "7124754" }), /cuenta/);
+});
+
+test("conserva los datos copiables de cuentas nuevas y solicitudes antiguas", () => {
+  const bank = { payout_method: "bank", holder_name: "Ana Gómez", bank_name: "Ueno", account_number: "001234",
+    payout_identity: "7124754", destination: "Ana Gómez · Ueno · 001234 · CI 7124754" } as const;
+  assert.deepEqual(withdrawalPayoutFields(bank), [
+    ["Titular", "Ana Gómez"], ["Entidad bancaria", "Ueno"], ["Número de cuenta", "001234"], ["CI del titular", "7124754"],
+  ]);
+  assert.deepEqual(withdrawalPayoutFields({ ...bank, payout_method: "alias", payout_identity: "", destination: "Alias 0981-123-456" }),
+    [["Alias", "0981-123-456"]]);
+  assert.deepEqual(withdrawalPayoutFields({ ...bank, account_number: "" }).at(-1), ["Datos registrados", bank.destination]);
+  assert.deepEqual(withdrawalPayoutFields({ ...bank, payout_method: "manual" }), []);
 });

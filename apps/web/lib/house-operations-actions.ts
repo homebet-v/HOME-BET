@@ -6,7 +6,9 @@ import { revalidatePath } from "next/cache";
 import { depositAccountFields } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
 import { parseHouseChipAssignment } from "./house-chips";
-import { withdrawalPayout, withdrawalRequestCents } from "./withdrawals";
+import {
+  withdrawalPayout, withdrawalRequestCents, type WithdrawalPayoutData, type WithdrawalQueueFilter, type WithdrawalQueueItem,
+} from "./withdrawals";
 import {
   playerIdentitySession, type PlayerMovement, type PlayerMovementCursor, type PlayerRequestFilter, type PlayerRequestHistoryRow, type PlayerRequestKind,
 } from "./house-operations";
@@ -410,27 +412,70 @@ export async function submitWithdrawal(form: FormData) {
   }
 }
 
-export async function reviewWithdrawal(id: string, decision: "pending" | "reviewing" | "accepted" | "rejected") {
+export async function loadHouseWithdrawalQueue(filter: WithdrawalQueueFilter, query: string, page: number) {
+  const pageSize = 20;
+  if (!["unpaid", "accepted", "rejected", "all"].includes(filter) || typeof query !== "string" ||
+    !Number.isSafeInteger(page) || page < 0 || page * pageSize > 2147483647) return null;
   const account = await operationsAccount();
-  if (!account || account.casino.status !== "active" || !uuid.test(id)) return { ok: false, message: "No se pudo actualizar el retiro." };
+  if (!account) return null;
+  const rows = await supabaseRequest<WithdrawalQueueItem[]>("/rest/v1/rpc/list_house_withdrawals", account.session.auth, {
+    target_casino: account.casino.id, state_filter: filter, search_term: query.trim().slice(0, 100), row_offset: page * pageSize,
+  });
+  return { rows: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
+}
+
+export async function loadHouseWithdrawalDetail(id: string) {
+  const account = await operationsAccount();
+  if (!account || typeof id !== "string" || !uuid.test(id)) return null;
+  type Row = Omit<WithdrawalQueueItem, "player_name" | "player_ci"> & WithdrawalPayoutData & {
+    player_id: string; reviewed_at: string | null; reason: string;
+  };
+  const fields = "id,player_id,status,requested_cents,created_at,payout_method,destination,holder_name,bank_name,account_number,payout_identity,reviewed_at,reason";
+  const filters = `casino_id=eq.${account.casino.id}&id=eq.${id}&limit=1`;
+  const [row] = await supabaseRequest<Row[]>(
+    `/rest/v1/withdrawal_requests?select=${fields},request_number&${filters}`, account.session.auth,
+  ).catch((error: unknown) => {
+    if (!(error instanceof Error) || error.message !== "Supabase HTTP 400") throw error;
+    return supabaseRequest<Row[]>(`/rest/v1/withdrawal_requests?select=${fields}&${filters}`, account.session.auth);
+  });
+  if (!row) return null;
+  const [player] = await supabaseRequest<{ display_name: string | null; identity_number: string | null }[]>(
+    `/rest/v1/profiles?select=display_name,identity_number&casino_id=eq.${account.casino.id}&id=eq.${row.player_id}&role=eq.player&limit=1`,
+    account.session.auth,
+  );
+  return {
+    ...row, player_name: player?.display_name ?? null, player_ci: player?.identity_number ?? null,
+    canReview: account.casino.status === "active",
+  };
+}
+
+export async function reviewWithdrawal(id: string, decision: "accepted" | "rejected", explanation = "") {
+  if (typeof id !== "string" || !uuid.test(id) || (decision !== "accepted" && decision !== "rejected")) {
+    return { ok: false, message: "No se pudo actualizar el retiro." };
+  }
+  const reason = typeof explanation === "string" ? explanation.trim() : "";
+  if (decision === "rejected" && (reason.length < 1 || reason.length > 1000)) {
+    return { ok: false, message: "Ingresá un motivo de rechazo de hasta 1.000 caracteres." };
+  }
+  const account = await operationsAccount();
+  if (account?.casino.status !== "active") return { ok: false, message: "No se pudo actualizar el retiro." };
   try {
-    await supabaseRequest("/rest/v1/rpc/review_player_withdrawal", "service", {
-      target_casino: account.casino.id, target_id: id, actor_id: account.session.profile.id, decision,
-    });
+    const target = { target_casino: account.casino.id, target_id: id, actor_id: account.session.profile.id };
+    if (decision === "accepted") {
+      await supabaseRequest("/rest/v1/rpc/review_player_withdrawal", "service", { ...target, decision });
+    } else {
+      await supabaseRequest("/rest/v1/rpc/reject_player_withdrawal", "service", { ...target, explanation: reason });
+    }
     revalidatePath(`/s/admin/${account.casino.slug}/retiros`);
     revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
     const message = decision === "accepted"
       ? "Pago confirmado."
-      : decision === "rejected"
-        ? "Retiro rechazado. Las fichas volvieron al jugador."
-        : "Estado actualizado.";
+      : "Retiro rechazado. Las fichas reservadas se devolvieron al saldo.";
     return { ok: true, message };
   } catch {
     const message = decision === "accepted"
       ? "No se pudo confirmar el pago."
-      : decision === "rejected"
-        ? "No se pudo rechazar el retiro."
-        : "No se pudo actualizar el retiro.";
+      : "No se pudo rechazar el retiro.";
     return { ok: false, message };
   }
 }

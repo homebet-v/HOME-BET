@@ -7,14 +7,13 @@ import { submitWithdrawal } from "@/lib/house-operations-actions";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { portalPath } from "@/lib/support-path";
 import { supabaseRequest } from "@/lib/supabase";
-import { withdrawalStatusLabels, type RecordedWithdrawalMethod, type WithdrawalStatus } from "@/lib/withdrawals";
+import { withdrawalPayoutFields, withdrawalStatusLabels, type WithdrawalPayoutData, type WithdrawalStatus } from "@/lib/withdrawals";
 
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
-function payoutLines(row: { payout_method: RecordedWithdrawalMethod; holder_name: string; bank_name: string; account_number: string; payout_identity: string; destination: string }) {
+function payoutLines(row: WithdrawalPayoutData) {
   if (row.payout_method === "manual") return ["Retiro manual"];
-  if (row.payout_method === "bank") return [`Titular: ${row.holder_name}`, `Banco: ${row.bank_name}`, `Cuenta: ${row.account_number}`, `CI: ${row.payout_identity}`];
-  return [`Alias: ${row.payout_identity || row.destination}`];
+  return withdrawalPayoutFields(row).filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
 }
 
 export default function WithdrawalsPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -28,7 +27,7 @@ export default function WithdrawalsPage({ params }: { params: Promise<{ slug: st
       <Link href={portalPath("/verificacion", player.base)} className="block rounded-[6px] border border-white/10 bg-black px-4 py-3 text-sm font-semibold">{player.base ? "Ver verificación" : "Completar verificación"}</Link>
     </section>;
 
-    const requests = await supabaseRequest<{ id: string; status: WithdrawalStatus; requested_cents: number; destination: string; reason: string; payout_method: RecordedWithdrawalMethod; holder_name: string; bank_name: string; account_number: string; payout_identity: string }[]>(
+    const requests = await supabaseRequest<(WithdrawalPayoutData & { id: string; status: WithdrawalStatus; requested_cents: number; reason: string })[]>(
       `/rest/v1/withdrawal_requests?select=id,status,requested_cents,destination,reason,payout_method,holder_name,bank_name,account_number,payout_identity&player_id=eq.${account.session.profile.id}&casino_id=eq.${account.casino.id}&order=created_at.desc&limit=20`,
       account.session.auth,
     );
@@ -47,26 +46,26 @@ export default function WithdrawalsPage({ params }: { params: Promise<{ slug: st
     const ask = account.restrictions.withdrawal_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Los retiros están bloqueados para esta cuenta.</p>
       : open || account.base ? null : withdrawable > 0 ? <WithdrawalRequest action={submitWithdrawal} available={chips.format(withdrawable / 100)} themeCard={themeCard} /> : <p className={themeCard ? "text-sm leading-6 text-slate-200" : "text-sm leading-6 text-slate-300"}>Todavía no hay premios para retirar. Cuando ganes, el pedido se hace desde acá.</p>;
 
-    return <section className={themeCard ? "mx-auto flex h-[calc(100dvh-10.5rem)] max-w-lg flex-col gap-2 overflow-hidden px-3 pt-1 text-white" : "mx-auto max-w-lg space-y-4 p-4 text-white"}>
-      <h1 className={themeCard ? "shrink-0 text-lg font-semibold" : "text-xl font-semibold"}>Retiros</h1>
-      {themeCard ? <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e6bb66]/55 bg-[#070414] shadow-[0_0_28px_#961aff66]">
-        <img src="/images/deposits/kairo-amount.webp" alt="" className="pointer-events-none absolute inset-x-0 top-0 h-24 w-full object-cover object-top" />
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="pointer-events-none absolute inset-x-0 top-8 h-6 bg-linear-to-b from-transparent to-[#070414]" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 top-12 bg-[#070414]" />
-          <div className="relative flex h-full min-h-0 flex-col gap-1 overflow-hidden px-3 pt-12 pb-2 text-center">{balance}{openRequest}{ask}</div>
-        </div>
-      </div> : <>{balance}{openRequest}{ask}</>}
-      {themeCard ? null : <>
-        <h2 className="font-semibold">Mis retiros</h2>
-        {requests.length ? <ul className="divide-y divide-white/10 rounded-[6px] border border-white/10 bg-black px-4">
-          {requests.map((row) => <li key={row.id} className="py-3 text-sm">
-            <strong>{chips.format(row.requested_cents / 100)} fichas</strong> · {withdrawalStatusLabels[row.status]}
-            <div className="text-xs text-slate-400">{payoutLines(row).map((line) => <p key={line}>{line}</p>)}</div>
-            {row.reason ? <p className="text-slate-300">{row.reason}</p> : null}
-          </li>)}
-        </ul> : <p className="text-sm text-slate-300">Todavía no pediste retiros.</p>}
-      </>}
+    return <section className={themeCard ? "mx-auto max-w-lg space-y-4 px-3 pt-1 text-white" : "mx-auto max-w-lg space-y-4 p-4 text-white"}>
+      <div className={themeCard ? "flex h-[calc(100dvh-10.5rem)] flex-col gap-2 overflow-hidden" : "space-y-4"}>
+        <h1 className={themeCard ? "shrink-0 text-lg font-semibold" : "text-xl font-semibold"}>Retiros</h1>
+        {themeCard ? <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e6bb66]/55 bg-[#070414] shadow-[0_0_28px_#961aff66]">
+          <img src="/images/deposits/kairo-amount.webp" alt="" className="pointer-events-none absolute inset-x-0 top-0 h-24 w-full object-cover object-top" />
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div className="pointer-events-none absolute inset-x-0 top-8 h-6 bg-linear-to-b from-transparent to-[#070414]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 top-12 bg-[#070414]" />
+            <div className="relative flex h-full min-h-0 flex-col gap-1 overflow-hidden px-3 pt-12 pb-2 text-center">{balance}{openRequest}{ask}</div>
+          </div>
+        </div> : <>{balance}{openRequest}{ask}</>}
+      </div>
+      <h2 className="font-semibold">Mis retiros</h2>
+      {requests.length ? <ul className="divide-y divide-white/10 rounded-[6px] border border-white/10 bg-black px-4">
+        {requests.map((row) => <li key={row.id} className="space-y-1 py-3 text-sm">
+          <p><strong>{chips.format(row.requested_cents / 100)} fichas</strong> · {withdrawalStatusLabels[row.status]}</p>
+          <div className="text-xs wrap-anywhere text-slate-400">{payoutLines(row).map((line) => <p key={line}>{line}</p>)}</div>
+          {row.status === "rejected" && row.reason && <p className="whitespace-pre-wrap wrap-anywhere text-rose-200"><strong>Motivo del rechazo</strong> · {row.reason}</p>}
+        </li>)}
+      </ul> : <p className="text-sm text-slate-300">Todavía no pediste retiros.</p>}
     </section>;
   }}</HouseGate>;
 }

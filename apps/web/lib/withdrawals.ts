@@ -6,7 +6,44 @@ export const withdrawalStatusLabels = {
 } as const;
 
 export type WithdrawalStatus = keyof typeof withdrawalStatusLabels;
+export const withdrawalReviewStatusLabels: Record<WithdrawalStatus, string> = {
+  pending: "No pagado", reviewing: "No pagado", accepted: "Pagado", rejected: "Rechazado",
+};
 export type RecordedWithdrawalMethod = "alias" | "bank" | "manual";
+export type WithdrawalQueueFilter = "unpaid" | "accepted" | "rejected" | "all";
+export type WithdrawalQueueItem = {
+  id: string;
+  request_number?: number;
+  player_name: string | null;
+  player_ci: string | null;
+  status: WithdrawalStatus;
+  requested_cents: number;
+  created_at: string;
+  payout_method: RecordedWithdrawalMethod;
+};
+export type WithdrawalPayoutData = {
+  payout_method: RecordedWithdrawalMethod;
+  holder_name: string;
+  bank_name: string;
+  account_number: string;
+  payout_identity: string;
+  destination: string;
+};
+
+export function withdrawalPayoutFields(data: WithdrawalPayoutData): [label: string, value: string][] {
+  if (data.payout_method === "manual") return [];
+  if (data.payout_method === "alias") return [["Alias", data.payout_identity || data.destination.replace(/^Alias\s+/i, "")]];
+
+  const fields: [string, string][] = [
+    ["Titular", data.holder_name],
+    ["Entidad bancaria", data.bank_name],
+    ["Número de cuenta", data.account_number],
+    ["CI del titular", data.payout_identity],
+  ];
+  return fields.some(([, value]) => !value) && data.destination
+    ? [...fields, ["Datos registrados", data.destination]]
+    : fields;
+}
 
 export function withdrawalDestination(value: string) {
   const text = value.trim().replace(/\s+/g, " ");
