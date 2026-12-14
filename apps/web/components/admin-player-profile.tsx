@@ -3,8 +3,12 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { HousePasswordReset } from "@/components/house-password-reset";
+import { ManualPlayerOperations } from "@/components/manual-player-operations";
+import { PlayerCashbackHistory } from "@/components/player-cashback-history";
 import { PlayerMovementHistory } from "@/components/player-movement-history";
+import { PlayerRequestHistory } from "@/components/player-request-history";
 import { PlayerRestrictionControls } from "@/components/player-restriction-controls";
+import { PlayerStatisticsCard } from "@/components/player-statistics-card";
 import { WalletBreakdown } from "@/components/wallet-breakdown";
 import { SkeletonLines } from "@/components/data-skeleton";
 import { NavIcon } from "@/components/nav-icon";
@@ -18,8 +22,9 @@ const dates = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeStyle: 
 const date = (value?: string | null) => value ? dates.format(new Date(value)) : "Sin datos";
 const field = "w-full min-w-0 rounded-md border border-white/10 bg-[#17223a] px-3 py-2 text-sm text-white focus:border-sky-400";
 const button = "rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/10 disabled:opacity-50";
-const actionButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed";
+const actionButton = "inline-flex items-center justify-center font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed";
 const blueAction = "bg-indigo-700 text-white enabled:hover:bg-indigo-800";
+const accountAction = `${actionButton} ${blueAction} min-h-11 gap-1.5 rounded-[5px] px-1.5 py-2 text-center text-[11px]`;
 const verificationDecisions = [
   { value: "verified", label: "Aprobar", color: "bg-emerald-700 text-white enabled:hover:bg-emerald-800" },
   { value: "denied", label: "Denegar", color: "bg-amber-400 text-slate-950 enabled:hover:bg-amber-300" },
@@ -46,14 +51,15 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
   const [message, setMessage] = useState("");
   const [noteMessage, setNoteMessage] = useState("");
   const [pending, setPending] = useState(false);
+  const [activityVersion, setActivityVersion] = useState(0);
 
   useEffect(() => {
     let active = true;
     void loadAdminPlayer(player.id).then((data) => { if (active) setActivity(data); }, () => {
-      if (active) setMessage("No se pudieron cargar los documentos y los movimientos.");
+      if (active) setMessage("No se pudieron cargar los datos adicionales del jugador.");
     });
     return () => { active = false; };
-  }, [player.id, player.submittedAt]);
+  }, [player.id, player.submittedAt, activityVersion]);
 
   async function perform(task: () => Promise<string>, report = setMessage) {
     setPending(true);
@@ -86,7 +92,7 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
             void perform(() => saveAdminPlayer(data));
           }}>
             <input type="hidden" name="playerId" value={player.id} />
-            <p className="break-all text-xs text-slate-400">ID de usuario {player.id}</p>
+            <p className="text-xs text-slate-400">ID de usuario {activity ? (activity.playerNumber ?? "Sin asignar") : "…"}</p>
             <p className="text-xs text-slate-300">Casa {houseName} · Rol Jugador</p>
             {fields.map(([key, label, type]) => <label key={key} className="grid items-center gap-1 text-xs text-slate-300 sm:grid-cols-[110px_1fr]">
               {label}<input name={key} type={type} defaultValue={player.details[key]} required maxLength={254} className={field} />
@@ -96,6 +102,11 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
         <section className={card}>
           <Heading icon="/fichas">Saldo y fichas</Heading>
           <WalletBreakdown totalCents={player.balanceCents} withdrawableCents={player.withdrawableCents} />
+          <ManualPlayerOperations playerId={player.id} playerName={name} withdrawableCents={player.withdrawableCents}
+            actionClassName={accountAction} onSaved={() => {
+              setActivityVersion((version) => version + 1);
+              router.refresh();
+            }} />
           {activity?.restrictions ? <PlayerRestrictionControls key={player.id} playerId={player.id} initial={activity.restrictions} />
             : activity ? <p role="status" className="text-xs text-slate-400">No se pudieron cargar los bloqueos.</p> : <SkeletonLines label="Cargando bloqueos" lines={2} />}
         </section>
@@ -108,37 +119,40 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
                 <dd className="tabular-nums">{value ? <time dateTime={value}>{date(value)}</time> : "Sin datos"}</dd>
               </div>)}
           </dl>
-          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3 [&>button]:min-h-[2.475rem] [&>button]:w-[154px] [&>button]:max-w-full [&>form>button]:min-h-[2.475rem]">
             <button type="submit" form={`profile-${player.id}`} disabled={pending}
-              className={`${actionButton} ${blueAction} disabled:opacity-60`}>Guardar datos</button>
+              className={`${accountAction} disabled:opacity-60`}>Guardar datos</button>
             {!cashier && <><button type="button" aria-haspopup="dialog" onClick={() => passwordDialog.current?.showModal()}
-              className={`${actionButton} ${blueAction}`}>
+              className={accountAction}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0">
                 <rect x="5" y="10" width="14" height="11" rx="2" />
                 <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" />
               </svg>
               Cambiar contraseña
             </button>
-            <form action="/jugadores/soporte" method="post" target="_blank" rel="noopener">
+            <form action="/jugadores/soporte" method="post" target="_blank" rel="noopener" className="w-[154px] max-w-full">
               <input type="hidden" name="playerId" value={player.id} />
-              <button type="submit" className={`${actionButton} ${blueAction}`}>
+              <button type="submit" className={`${accountAction} w-full`}>
                 <NavIcon href="/perfil" className="size-4" />Ingresar como usuario
               </button>
             </form></>}
+            <PlayerRequestHistory playerId={player.id} playerName={name} kind="deposit" triggerClassName={accountAction} />
+            <PlayerRequestHistory playerId={player.id} playerName={name} kind="withdrawal" triggerClassName={accountAction} />
+            <PlayerCashbackHistory playerId={player.id} playerName={name} triggerClassName={accountAction} />
           </div>
         </section>
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 space-y-3">
         <section className={card}>
           <header className="flex flex-wrap items-center justify-between gap-3">
             <Heading icon="/registros" inline>Documento y verificación</Heading>
-            <div className="flex flex-wrap gap-2 [&>button]:min-h-[2.2275rem]" role="group" aria-label="Decisión de verificación">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Decisión de verificación">
               {verificationDecisions.map(({ value, label, color }) => {
                 const selected = player.status === value;
                 return <button key={value} type="submit" form={verificationForm} value={value}
                   aria-pressed={selected}
                   disabled={pending || (value === "verified" && !canApprove)}
-                  className={`${actionButton} ${selected ? color : blueAction}`}>{label}</button>;
+                  className={`${actionButton} min-h-[1.893375rem] gap-2 rounded-[4px] px-3 py-1.5 text-xs ${selected ? color : blueAction}`}>{label}</button>;
               })}
             </div>
           </header>
@@ -191,12 +205,12 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
             </div>
           </form> : activity ? <p role="status" className="text-xs text-slate-400">No se pudo cargar la nota administrativa.</p> : <SkeletonLines label="Cargando nota administrativa" lines={2} />}
         </section>
+        <PlayerStatisticsCard key={`${player.id}/${activityVersion}`} playerId={player.id} balanceCents={player.balanceCents} />
       </div>
     </div>
     <div className="space-y-3 border-t border-white/10 p-4">
       {message && <p role="status" className="text-xs text-sky-200">{message}</p>}
-      {activity?.movements ? <PlayerMovementHistory movements={activity.movements} />
-        : activity ? <p role="status" className="text-sm text-slate-300">No se pudieron cargar los movimientos.</p> : <SkeletonLines label="Cargando movimientos" lines={4} />}
+      <PlayerMovementHistory key={`${player.id}/${activityVersion}`} playerId={player.id} />
     </div>
     <dialog ref={passwordDialog} aria-labelledby={`password-title-${player.id}`} onClose={() => setPasswordFormVersion((version) => version + 1)}
       className="fixed inset-0 m-auto max-h-[calc(100dvh_-_1.5rem)] w-[calc(100%_-_1.5rem)] max-w-md overflow-y-auto rounded-2xl border border-white/15 bg-[#101c35] p-5 text-white backdrop:bg-black/75">

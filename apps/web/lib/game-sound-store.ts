@@ -1,6 +1,6 @@
 import "server-only";
 
-import { slotGameBySlug } from "@homebet/proveedores/catalog";
+import { slotDemoGames } from "./slot-editions";
 import {
   emptyGameSounds,
   gameSoundPath,
@@ -43,7 +43,7 @@ function toSet(row: SoundRow): GameSoundSet {
 }
 
 function knownSlot(slug: string) {
-  return Boolean(slotGameBySlug(slug));
+  return slotDemoGames.some((game) => game.slug === slug);
 }
 
 export async function listGameSounds() {

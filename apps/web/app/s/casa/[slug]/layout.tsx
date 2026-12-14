@@ -4,7 +4,9 @@ import { headers } from "next/headers";
 import { GameAssetCache } from "@/components/game-asset-cache";
 import { HouseFrame, HouseFrameFromHost } from "@/components/house-frame";
 import { PlayerChatBubble } from "@/components/player-chat-bubble";
+import { PlayerCashbackCards } from "@/components/player-cashback-cards";
 import { PlayerDepositNotices } from "@/components/player-deposit-notices";
+import { PlayerPresence } from "@/components/player-presence";
 import { PlayerSessionProvider } from "@/components/player-session";
 import { PlayerSupportExpiry } from "@/components/player-support-expiry";
 import { casinoBySlug } from "@/lib/platform";
@@ -39,6 +41,7 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
     <PlayerSessionProvider key={support || slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
       {!support && <GameAssetCache />}
       {player && !support && <PlayerDepositNotices key={player.session.profile.id} />}
+      {player && !support && <PlayerPresence key={player.session.profile.id} />}
       <HouseFrame appearance={appearance}>
         {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">
           <PlayerSupportExpiry expiresAt={player.expiresAt} />
@@ -47,7 +50,10 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
             <button type="submit" className="rounded-lg bg-amber-950 px-3 py-2 text-xs font-semibold text-white">Salir de la vista</button>
           </form>
         </aside>}
-        <main className="min-w-0 pb-24">{children}</main>
+        <main className="min-w-0 pb-24">
+          {account && !support && <PlayerCashbackCards key={account.session.profile.id} />}
+          {children}
+        </main>
         {!support && <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={slug} />}
       </HouseFrame>
     </PlayerSessionProvider>

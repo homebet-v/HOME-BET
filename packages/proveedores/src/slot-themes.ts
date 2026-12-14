@@ -14,6 +14,7 @@ export type SlotTheme = {
 
 // Presentation only: these profiles never influence the engine or its payouts.
 export const slotThemes: Readonly<Record<string, SlotTheme>> = {
+  "bufon-de-onix": { motif: "brass", secondary: "#5de4a1", surface: "#1c111b", emblem: "✧", notes: [330, 494, 659], voice: "triangle", bonus: { item: "abanico", title: "El secreto del teatro", symbol: 4 } },
   "jardin-de-luces": { motif: "botanical", secondary: "#d9f99d", surface: "#071d18", emblem: "❧", notes: [523, 659, 784], voice: "sine", bonus: { item: "flor", title: "El jardín secreto", symbol: 4 } },
   "puerto-ambar": { motif: "brass", secondary: "#fde68a", surface: "#211509", emblem: "✥", notes: [220, 330, 440], voice: "triangle", bonus: { item: "cofre", title: "El tesoro del puerto", symbol: 4 } },
   "taller-de-cometas": { motif: "celestial", secondary: "#f0cd94", surface: "#130f20", emblem: "✦", notes: [440, 659, 880], voice: "triangle", bonus: { item: "cometa", title: "Una estrella por descubrir", symbol: 3 } },

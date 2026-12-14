@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 const icons: Record<string, ReactNode> = {
+  "/cashback": <><circle cx="12" cy="12" r="8" /><path d="M15 9h-4.5a1.5 1.5 0 1 0 0 3h3a1.5 1.5 0 1 1 0 3H9m3-8v10" /></>,
   "/category/slots": <><rect x="3" y="5" width="16" height="15" rx="2" /><path d="M6 9h10v7H6zM9 9v7m4-7v7m6-6h2V5m-14 15v1m8-1v1" /><circle cx="21" cy="3" r="1" /></>,
   "/category/roulette": <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 3v5m0 8v5M3 12h5m8 0h5M5.6 5.6l3.6 3.6m5.6 5.6 3.6 3.6m0-12.8-3.6 3.6m-5.6 5.6-3.6 3.6" /></>,
   "/category/cards": <><path d="m7 5-3 1a2 2 0 0 0-1.3 2.5L6 19a2 2 0 0 0 2.5 1.3l3-1" /><rect x="9" y="3" width="12" height="17" rx="2" /><path d="m15 8-3 4 3 4 3-4-3-4Z" /></>,

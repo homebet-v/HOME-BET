@@ -9,6 +9,14 @@ import type { DirectoryPlayer } from "@/lib/house-operations";
 import { verificationLabels, type VerificationStatus } from "@/lib/verification";
 import styles from "./registration-review.module.css";
 
+const verificationColors: Record<VerificationStatus, string> = {
+  verified: "bg-emerald-700 text-white",
+  denied: "bg-amber-400 text-slate-950",
+  rejected: "bg-red-700 text-white",
+  pending: "bg-sky-700 text-white",
+  unverified: "bg-slate-600 text-white",
+};
+
 export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false, cashier = false }: {
   cashier?: boolean; players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean;
 }) {
@@ -41,7 +49,16 @@ export function RegistrationReview({ players, houseName, mode = "registrations",
     };
   }, [mode, router, selectedProfileOpen]);
   const control = "rounded-md border border-white/10 bg-[#293654] px-2 py-1.5 text-[11px] text-white outline-none focus:border-sky-400";
-  if (selected) return <div className="space-y-4" data-screen={mode === "players" ? "admin-jugador" : "admin-registro"}><div className="flex flex-wrap items-center gap-4"><button type="button" onClick={() => setSelectedId(null)} className="flex items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs text-sky-300 hover:bg-white/5">← Volver a {mode === "players" ? "jugadores" : "registros"}</button><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Perfil del usuario</h1></div><AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} cashier={cashier} /></div>;
+  if (selected) return <div className="space-y-4" data-screen={mode === "players" ? "admin-jugador" : "admin-registro"}>
+    <div className="flex flex-wrap items-center gap-4">
+      <button type="button" onClick={() => setSelectedId(null)}
+        className="flex items-center gap-2 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
+        ← Volver a {mode === "players" ? "jugadores" : "registros"}
+      </button>
+      <h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Perfil del usuario</h1>
+    </div>
+    <AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} cashier={cashier} />
+  </div>;
   return <div className={`space-y-2 ${kairo ? "kairo-player-list-bold" : ""}`} data-screen={mode === "players" ? "admin-jugadores" : "admin-registros"}>
     <header className="flex flex-wrap items-center justify-between gap-2"><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">{mode === "players" ? "Jugadores" : "Registros"}</h1><p role="status" className="text-[10px] text-slate-400"><strong className="text-slate-200">{filtered.length}</strong> / {rows.length} usuarios</p>{mode === "registrations" && <p className="mt-2 text-sm text-slate-400">Solicitudes pendientes de verificar de esta casa.</p>}</header>
     <div className={`house-admin-card player-list min-w-0 overflow-hidden rounded-lg border border-white/10 bg-[#171f31] ${styles.list}`}>
@@ -55,7 +72,6 @@ export function RegistrationReview({ players, houseName, mode = "registrations",
       </div>
       <ul aria-label="Usuarios de esta casa" className="overflow-hidden divide-y divide-white/5">{pageRows.map((row) => {
         const name = `${row.details.firstName} ${row.details.lastName}`.trim() || (row.ci ? `CI ${row.ci}` : "Jugador");
-        const stateColor = row.status === "verified" ? "text-emerald-300" : row.status === "rejected" ? "text-red-300" : "text-amber-200";
         const verificationLabel = row.status === "denied" ? "Denegado" : verificationLabels[row.status];
         return <li key={row.id} className="house-admin-list-row odd:bg-[#26324b] even:bg-[#1d273b]"><button type="button" aria-label={`Ver perfil de ${name}, CI ${row.ci}, ${verificationLabels[row.status]}`} onClick={() => setSelectedId(row.id)} className={`min-h-11 w-full px-2 py-1.5 text-left transition hover:bg-sky-400/[0.06] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-300 ${styles.row}`}>
           <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full border border-sky-300/15 bg-sky-400/10 text-sky-200 ${styles.avatar}`}><NavIcon href="/perfil" className="!size-3.5" /></span>
@@ -64,7 +80,7 @@ export function RegistrationReview({ players, houseName, mode = "registrations",
             <span className="block truncate text-[10px] leading-3.5 text-slate-400">CI {row.ci || "sin registrar"}</span>
           </span>
           <span className="min-w-0 text-center">
-            <span className={`block rounded-full border border-current/20 bg-white/[0.04] px-1 py-1 text-[9px] leading-none ${stateColor}`}>{verificationLabel}</span>
+            <span className={`block rounded-full px-1 py-[5px] text-[9px] leading-none ${verificationColors[row.status]}`}>{verificationLabel}</span>
             {row.status === "pending" && <span className="mt-0.5 block text-[8px] leading-tight text-slate-400">{row.submittedAt ? "Documentos recibidos" : "Faltan documentos"}</span>}
           </span>
           <span className="min-w-0 text-right tabular-nums">

@@ -7,11 +7,12 @@ import { submitWithdrawal } from "@/lib/house-operations-actions";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { portalPath } from "@/lib/support-path";
 import { supabaseRequest } from "@/lib/supabase";
-import { withdrawalStatusLabels, type WithdrawalStatus } from "@/lib/withdrawals";
+import { withdrawalStatusLabels, type RecordedWithdrawalMethod, type WithdrawalStatus } from "@/lib/withdrawals";
 
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
-function payoutLines(row: { payout_method: "alias" | "bank"; holder_name: string; bank_name: string; account_number: string; payout_identity: string; destination: string }) {
+function payoutLines(row: { payout_method: RecordedWithdrawalMethod; holder_name: string; bank_name: string; account_number: string; payout_identity: string; destination: string }) {
+  if (row.payout_method === "manual") return ["Retiro manual"];
   if (row.payout_method === "bank") return [`Titular: ${row.holder_name}`, `Banco: ${row.bank_name}`, `Cuenta: ${row.account_number}`, `CI: ${row.payout_identity}`];
   return [`Alias: ${row.payout_identity || row.destination}`];
 }
@@ -27,7 +28,7 @@ export default function WithdrawalsPage({ params }: { params: Promise<{ slug: st
       <Link href={portalPath("/verificacion", player.base)} className="block rounded-[6px] border border-white/10 bg-black px-4 py-3 text-sm font-semibold">{player.base ? "Ver verificación" : "Completar verificación"}</Link>
     </section>;
 
-    const requests = await supabaseRequest<{ id: string; status: WithdrawalStatus; requested_cents: number; destination: string; reason: string; payout_method: "alias" | "bank"; holder_name: string; bank_name: string; account_number: string; payout_identity: string }[]>(
+    const requests = await supabaseRequest<{ id: string; status: WithdrawalStatus; requested_cents: number; destination: string; reason: string; payout_method: RecordedWithdrawalMethod; holder_name: string; bank_name: string; account_number: string; payout_identity: string }[]>(
       `/rest/v1/withdrawal_requests?select=id,status,requested_cents,destination,reason,payout_method,holder_name,bank_name,account_number,payout_identity&player_id=eq.${account.session.profile.id}&casino_id=eq.${account.casino.id}&order=created_at.desc&limit=20`,
       account.session.auth,
     );

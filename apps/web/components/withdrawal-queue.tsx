@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { reviewWithdrawal } from "@/lib/house-operations-actions";
-import { withdrawalStatusLabels, type WithdrawalStatus } from "@/lib/withdrawals";
+import { withdrawalStatusLabels, type RecordedWithdrawalMethod, type WithdrawalStatus } from "@/lib/withdrawals";
 
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 const when = new Intl.DateTimeFormat("es-PY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Asuncion" });
@@ -19,7 +19,7 @@ export type WithdrawalQueueItem = {
   status: WithdrawalStatus;
   requestedCents: number;
   createdAt: string;
-  method: "alias" | "bank" | "";
+  method: RecordedWithdrawalMethod | "";
   holderName: string;
   bankName: string;
   accountNumber: string;
@@ -52,7 +52,7 @@ export function WithdrawalQueue({ requests }: { requests: readonly WithdrawalQue
           </div>
           <p className="mt-1 text-xs text-slate-400">{withdrawalStatusLabels[request.status]} · {when.format(new Date(request.createdAt))}</p>
           <dl className="mt-3 space-y-1 text-slate-200">
-            {request.method === "bank" ? <>
+            {request.method === "manual" ? <div>Retiro manual</div> : request.method === "bank" ? <>
               <div>Titular: {request.holderName}</div>
               <div>Banco: {request.bankName}</div>
               <div>Cuenta: {request.accountNumber}</div>

@@ -27,7 +27,18 @@ export type PlayerMovement = {
   net_cents: string | null;
   balance_after_cents: string | null;
 };
+export type PlayerMovementCursor = { createdAt: string; position: string; id: string };
 export type DepositRow = DepositRequest & { receiptAvailable: boolean };
+export type PlayerRequestKind = "deposit" | "withdrawal";
+export type PlayerRequestFilter = "all" | "accepted" | "rejected";
+export type PlayerRequestHistoryRow = {
+  id: string;
+  requested_cents: number;
+  created_at: string;
+  reviewed_at: string | null;
+  status: DepositRequest["status"];
+  reason: string;
+};
 
 export async function housePlayerDirectory(slug: string) {
   const account = await operationsSession(slug);

@@ -6,6 +6,7 @@ export const withdrawalStatusLabels = {
 } as const;
 
 export type WithdrawalStatus = keyof typeof withdrawalStatusLabels;
+export type RecordedWithdrawalMethod = "alias" | "bank" | "manual";
 
 export function withdrawalDestination(value: string) {
   const text = value.trim().replace(/\s+/g, " ");

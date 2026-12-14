@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_RTP, effectiveRtp, validateRtp, type ProviderRtp } from "@homebet/proveedores/engine";
-import { slotPlayableGames as slotGames } from "@homebet/proveedores/catalog";
+import { slotDemoGames } from "./slot-editions";
 
 let settings: ProviderRtp = DEFAULT_RTP;
 const listeners = new Set<() => void>();
@@ -14,7 +14,7 @@ export function setProviderRtp(providerBps: number) {
   listeners.forEach((listener) => listener());
 }
 export function setGameRtp(slug: string, value: number | null) {
-  if (!slotGames.some((game) => game.slug === slug)) throw new Error("Juego no encontrado.");
+  if (!slotDemoGames.some((game) => game.slug === slug)) throw new Error("Juego no encontrado.");
   if (value !== null) validateRtp(value);
   const gameOverrides = { ...settings.gameOverrides };
   if (value === null) delete gameOverrides[slug];

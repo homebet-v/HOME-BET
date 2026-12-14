@@ -5,9 +5,13 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { depositAccountFields } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
+import { parseHouseChipAssignment } from "./house-chips";
 import { withdrawalPayout, withdrawalRequestCents } from "./withdrawals";
-import { playerIdentitySession, type PlayerMovement } from "./house-operations";
+import {
+  playerIdentitySession, type PlayerMovement, type PlayerMovementCursor, type PlayerRequestFilter, type PlayerRequestHistoryRow, type PlayerRequestKind,
+} from "./house-operations";
 import { adminSession, operationsSession, playerAccount } from "./platform";
+import type { PlayerStatistics } from "./player-statistics";
 import type { HousePlayerRestrictions, Restriction } from "./player-restrictions";
 import { signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
 import { emptyDetails, validateDetails, type IdentityDetails, type IdentityPhotos } from "./verification";
@@ -46,12 +50,14 @@ export async function loadAdminPlayer(playerId: string) {
   const account = await operationsAccount();
   if (!account || !uuid.test(playerId)) return null;
   const { casino, session } = account;
-  const [rows, movements, notes, restrictions] = await Promise.all([
-    supabaseRequest<{ identity_files: Partial<IdentityPhotos> }[]>(
-      `/rest/v1/profiles?select=identity_files&id=eq.${playerId}&role=eq.player&casino_id=eq.${casino.id}`, session.auth),
-    supabaseRequest<PlayerMovement[]>(
-      "/rest/v1/rpc/house_player_movements", session.auth, { target_casino: casino.id, target_player: playerId },
-    ).catch(() => null),
+  type ProfileRow = { identity_files: Partial<IdentityPhotos>; player_number?: number };
+  const profileQuery = `&id=eq.${playerId}&role=eq.player&casino_id=eq.${casino.id}`;
+  const [rows, notes, restrictions] = await Promise.all([
+    supabaseRequest<ProfileRow[]>(`/rest/v1/profiles?select=identity_files,player_number${profileQuery}`, session.auth)
+      .catch((error: unknown) => {
+        if (!(error instanceof Error) || error.message !== "Supabase HTTP 400") throw error;
+        return supabaseRequest<ProfileRow[]>(`/rest/v1/profiles?select=identity_files${profileQuery}`, session.auth);
+      }),
     supabaseRequest<{ note: string }[]>(
       `/rest/v1/player_admin_notes?select=note&casino_id=eq.${casino.id}&player_id=eq.${playerId}`, session.auth,
     ).catch(() => null),
@@ -68,9 +74,126 @@ export async function loadAdminPlayer(playerId: string) {
     return [key, path ? await signedHouseDocument(path).catch(() => null) : null] as const;
   }));
   return {
-    movements, available, adminNote: notes ? notes[0]?.note ?? "" : null, restrictions: restrictions?.[0] ?? null,
+    playerNumber: rows[0].player_number ?? null,
+    available, adminNote: notes ? notes[0]?.note ?? "" : null, restrictions: restrictions?.[0] ?? null,
     previews: Object.fromEntries(previews) as Partial<Record<keyof IdentityPhotos, string | null>>,
   };
+}
+
+export async function loadAdminPlayerMovements(playerId: string, before: PlayerMovementCursor | null) {
+  if (typeof playerId !== "string" || !uuid.test(playerId)) return null;
+  if (before !== null && (
+    !before || typeof before.createdAt !== "string" || !Number.isFinite(Date.parse(before.createdAt)) ||
+    typeof before.id !== "string" || !uuid.test(before.id) ||
+    typeof before.position !== "string" || !/^\d{1,19}$/.test(before.position) ||
+    BigInt(before.position) > BigInt("9223372036854775807")
+  )) return null;
+
+  const account = await operationsAccount();
+  if (!account) return null;
+  const rows = await supabaseRequest<(PlayerMovement & { sort_position: string; has_more: boolean })[]>(
+    "/rest/v1/rpc/house_player_movements_page", account.session.auth, {
+      target_casino: account.casino.id,
+      target_player: playerId,
+      before_date: before?.createdAt ?? null,
+      before_position: before?.position ?? null,
+      before_id: before?.id ?? null,
+    },
+  );
+  const last = rows.at(-1);
+  const nextCursor: PlayerMovementCursor | null = last?.has_more
+    ? { createdAt: last.created_at, position: last.sort_position, id: last.id }
+    : null;
+  return { movements: rows, nextCursor };
+}
+
+export async function loadAdminPlayerStatistics(playerId: string) {
+  if (typeof playerId !== "string" || !uuid.test(playerId)) return null;
+  const account = await operationsAccount();
+  if (!account) return null;
+  return supabaseRequest<PlayerStatistics | null>("/rest/v1/rpc/house_player_statistics", account.session.auth, {
+    target_casino: account.casino.id, target_player: playerId,
+  });
+}
+
+export async function loadAdminPlayerRequestHistory(
+  playerId: string,
+  kind: PlayerRequestKind,
+  status: PlayerRequestFilter,
+  page: number,
+) {
+  const pageSize = 20;
+  const offset = page * pageSize;
+  if (typeof playerId !== "string" || !uuid.test(playerId) ||
+      (kind !== "deposit" && kind !== "withdrawal") ||
+      (status !== "all" && status !== "accepted" && status !== "rejected") ||
+      !Number.isSafeInteger(page) || page < 0 || !Number.isSafeInteger(offset)) return null;
+
+  const account = await operationsAccount();
+  if (!account) return null;
+  const table = kind === "deposit" ? "deposit_requests" : "withdrawal_requests";
+  const query = new URLSearchParams({
+    select: "id,requested_cents,created_at,reviewed_at,status,reason",
+    casino_id: `eq.${account.casino.id}`,
+    player_id: `eq.${playerId}`,
+    order: "created_at.desc,id.desc",
+    offset: String(offset),
+    limit: String(pageSize + 1),
+  });
+  if (status !== "all") query.set("status", `eq.${status}`);
+  const rows = await supabaseRequest<PlayerRequestHistoryRow[]>(`/rest/v1/${table}?${query}`, account.session.auth);
+  return { rows: rows.slice(0, pageSize), hasMore: rows.length > pageSize };
+}
+
+export async function recordManualPlayerOperation(form: FormData) {
+  const playerId = String(form.get("playerId") ?? "");
+  const reference = String(form.get("reference") ?? "");
+  const operation = form.get("operation");
+  if (!uuid.test(playerId) || !uuid.test(reference) ||
+      (operation !== "deposit" && operation !== "withdrawal")) {
+    return { ok: false, message: "La operación no es válida." };
+  }
+  const account = await operationsAccount();
+  if (account?.casino.status !== "active") return { ok: false, message: "No tenés acceso a esta operación." };
+
+  let cents: number;
+  try {
+    cents = parseHouseChipAssignment(String(form.get("amount") ?? ""));
+  } catch {
+    return { ok: false, message: "Ingresá un monto válido en fichas." };
+  }
+  if (cents > 100000000) return { ok: false, message: "El máximo por operación es de 1.000.000 fichas." };
+
+  const deposit = operation === "deposit";
+  try {
+    const result = await supabaseRequest<"saved" | "denied" | "unverified" | "conflict" | "open">(
+      "/rest/v1/rpc/record_manual_player_operation", "service", {
+        target_casino: account.casino.id, target_player: playerId, actor_id: account.session.profile.id,
+        request_ref: reference, operation, cents,
+      },
+    );
+    if (result !== "saved") {
+      const messages = {
+        denied: "No tenés acceso a esta operación.",
+        unverified: "La cuenta debe estar verificada para registrar un retiro.",
+        conflict: "La referencia ya está vinculada a otra operación.",
+        open: "El jugador tiene un retiro pendiente. Resolvelo desde Retiros.",
+      };
+      return { ok: false, message: messages[result] };
+    }
+    refreshPlayers(account.casino.slug);
+    revalidatePath(`/s/admin/${account.casino.slug}`);
+    revalidatePath(`/s/admin/${account.casino.slug}/${deposit ? "cargas" : "retiros"}`);
+    revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
+    return { ok: true, message: deposit ? "Carga manual acreditada." : "Retiro manual registrado." };
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "Supabase HTTP 409" && !deposit) return { ok: false, message: "El monto supera el saldo retirable del jugador." };
+    if (code === "Supabase HTTP 422" && deposit) return { ok: false, message: "La tesorería de la casa no tiene fichas suficientes." };
+    if (code === "Supabase HTTP 423") return { ok: false, message: "La cuenta tiene bloqueada esta operación." };
+    if (code === "Supabase HTTP 404") return { ok: false, message: "Las operaciones manuales todavía no están habilitadas en la base de datos." };
+    return { ok: false, message: "No se pudo confirmar la operación. Reintentá con el mismo monto." };
+  }
 }
 
 export async function updateAdminPlayerRestriction(playerId: string, restriction: Restriction, enabled: boolean) {

@@ -32,6 +32,7 @@ export const operationNav = [
 ] as const;
 export const managementNav = [
   { href: "/bonos", label: "Bonos" },
+  { href: "/cashback", label: "Cashback" },
   { href: "/admin", label: "Vista general" },
   { href: "/apariencia", label: "Apariencia" },
   { href: "/juegos", label: "Juegos" },

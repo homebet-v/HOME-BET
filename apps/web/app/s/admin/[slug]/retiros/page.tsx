@@ -2,7 +2,7 @@ import { HouseGate } from "@/components/house-gate";
 import { WithdrawalQueue, type WithdrawalQueueItem } from "@/components/withdrawal-queue";
 import { operationsSession } from "@/lib/platform";
 import { supabaseRequest } from "@/lib/supabase";
-import type { WithdrawalStatus } from "@/lib/withdrawals";
+import type { RecordedWithdrawalMethod, WithdrawalStatus } from "@/lib/withdrawals";
 
 type Row = {
   id: string;
@@ -11,7 +11,7 @@ type Row = {
   requested_cents: number;
   created_at: string;
   destination: string;
-  payout_method: "alias" | "bank";
+  payout_method: RecordedWithdrawalMethod;
   holder_name: string;
   bank_name: string;
   account_number: string;

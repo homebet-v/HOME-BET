@@ -500,6 +500,24 @@ export const slotEditionIIGames: readonly SlotGame[] = slotGames.map(createSlotE
 export const slotEditionIIIGames: readonly SlotGame[] = slotGames.map(createSlotEditionIII);
 export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames];
 
+export const slotDemoOnlyGames: readonly SlotGame[] = [{
+  slug: "bufon-de-onix",
+  name: "El Bufón de Ónix",
+  tagline: "Un bufón enmascarado guarda las joyas de un teatro de medianoche.",
+  accent: "#e5bc6b",
+  artStyle: "jewel",
+  engine: "5x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0-demo",
+  banner: "/images/slots/bufon-de-onix/identity-v3/cover.webp",
+  cover: "/images/slots/bufon-de-onix/identity-v3/cover.webp",
+  loading: "/images/slots/bufon-de-onix/identity-v3/cover.webp",
+  sprite: "/images/slots/bufon-de-onix/symbols-transparent.webp",
+  icon: "/images/slots/bufon-de-onix/icon.webp",
+  symbols: ["Rubí gota", "Esmeralda", "Amatista", "Campana de oro", "Abanico de marfil", "Bufón de Ónix", "Estrella de Ónix · WILD", "Anillo del teatro · Giros gratis"],
+}];
+
 export function slotGameBySlug(slug: string) { return slotPlayableGames.find((game) => game.slug === slug); }
 
 export { slotThemes, defaultSlotTheme, type SlotTheme } from "./slot-themes";

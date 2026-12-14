@@ -41,7 +41,7 @@ export function PlayerRestrictionControls({ playerId, initial }: { playerId: str
           title={active ? `Levantar ${label.toLowerCase()}` : undefined}
           aria-describedby={missingIp ? `restriction-ip-${playerId}` : undefined}
           onClick={() => void toggle(key, !active)}
-          className={`min-h-10 rounded-lg px-3 py-2 text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-55 ${active ? "bg-red-700 enabled:hover:bg-red-800" : "bg-indigo-700 enabled:hover:bg-indigo-800"}`}>
+          className={`min-h-9 w-[154px] max-w-full rounded-[5px] px-2 py-2 text-[11px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-55 ${active ? "bg-red-700 enabled:hover:bg-red-800" : "bg-indigo-700 enabled:hover:bg-indigo-800"}`}>
           {label}{active ? " · Activo" : ""}
         </button>;
       })}
