@@ -1,4 +1,4 @@
-import { adminSession } from "@/lib/platform";
+import { operationsSession } from "@/lib/platform";
 import { hashSupportToken, newSupportToken, postedFromHost } from "@/lib/player-support";
 import { supabaseRequest } from "@/lib/supabase";
 import { supportIdPattern } from "@/lib/support-path";
@@ -7,7 +7,7 @@ import { surfaceOrigin } from "@/lib/tenant";
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   if (!postedFromHost(request)) return new Response("Acceso denegado.", { status: 403 });
   const { slug } = await params;
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (account?.casino.status !== "active") return new Response("Acceso denegado.", { status: 403 });
   const playerId = String((await request.formData()).get("playerId") ?? "");
   if (!supportIdPattern.test(playerId)) return new Response("Jugador no disponible.", { status: 404 });

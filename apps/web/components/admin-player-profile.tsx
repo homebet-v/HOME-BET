@@ -41,7 +41,7 @@ function Heading({ icon, children, inline = false }: { icon: string; children: R
   return <h3 className={`flex items-center gap-2 text-sm font-semibold ${inline ? "" : "mb-3"}`}><NavIcon href={icon} />{children}</h3>;
 }
 
-export function AdminPlayerProfile({ player, houseName, cashier = false }: { player: DirectoryPlayer; houseName: string; cashier?: boolean }) {
+export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPlayer; houseName: string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const passwordDialog = useRef<HTMLDialogElement>(null);
@@ -122,7 +122,7 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
           <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3 sm:flex sm:flex-wrap [&>button]:min-h-[2.475rem] [&>button]:min-w-0 [&>button]:max-w-full [&>form>button]:min-h-[2.475rem] sm:[&>button]:w-[154px]">
             <button type="submit" form={`profile-${player.id}`} disabled={pending}
               className={`${accountAction} disabled:opacity-60`}>Guardar datos</button>
-            {!cashier && <><button type="button" aria-haspopup="dialog" onClick={() => passwordDialog.current?.showModal()}
+            <button type="button" aria-haspopup="dialog" onClick={() => passwordDialog.current?.showModal()}
               className={accountAction}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0">
                 <rect x="5" y="10" width="14" height="11" rx="2" />
@@ -135,7 +135,7 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
               <button type="submit" className={`${accountAction} w-full`}>
                 <NavIcon href="/perfil" className="size-4" />Ingresar como usuario
               </button>
-            </form></>}
+            </form>
             <PlayerRequestHistory playerId={player.id} playerName={name} kind="deposit" triggerClassName={accountAction} />
             <PlayerRequestHistory playerId={player.id} playerName={name} kind="withdrawal" triggerClassName={accountAction} />
             <PlayerCashbackHistory playerId={player.id} playerName={name} triggerClassName={accountAction} />

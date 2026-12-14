@@ -8,7 +8,7 @@ import { cashierAuthEmail, readCashierAccess } from "./cashier-auth";
 import { isSlug, resolveHost } from "./tenant";
 import { housePasswordUserPath, passwordAccountName, passwordChangeError } from "./house-passwords";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
-import { adminSession, casinoBySlug, homeSession, housePlayers, type Casino } from "./platform";
+import { adminSession, casinoBySlug, homeSession, housePlayers, operationsSession, type Casino } from "./platform";
 import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, type Session } from "./supabase";
 
 type ActionResult = { message: string; ok: boolean; next?: string };
@@ -237,23 +237,24 @@ export async function resetHouseUserPassword(form: FormData): Promise<ActionResu
   const request = await headers();
   const slug = request.get("x-homebet-slug") ?? "";
   if (request.get("x-homebet-surface") !== "admin" || !slug) return { ok: false, message: "Acceso denegado." };
-  const account = await adminSession(slug);
+  const account = await operationsSession(slug);
   if (!account) return { ok: false, message: "Acceso denegado." };
 
   const userId = String(form.get("userId") ?? "");
   const password = String(form.get("password") ?? "");
   const confirmation = String(form.get("confirmation") ?? "");
   const problem = passwordChangeError(password, confirmation);
-  const profilePath = housePasswordUserPath(account.casino.id, userId);
+  const playerOnly = Boolean(account.cashier);
+  const profilePath = housePasswordUserPath(account.casino.id, userId, playerOnly);
   if (!profilePath) return { ok: false, message: "Elegí un usuario de esta casa." };
   if (problem) return { ok: false, message: problem };
 
   try {
-    // The admin token selects the profile. The service role only writes the password after that check.
+    // Read the target with the operator's house-scoped session before changing Auth credentials.
     const [profile] = await supabaseRequest<{ id: string; role: "player" | "casino_admin"; display_name: string | null }[]>(
       profilePath, account.session.auth,
     );
-    if (!profile || (profile.role !== "player" && profile.role !== "casino_admin"))
+    if (!profile || (profile.role !== "player" && (playerOnly || profile.role !== "casino_admin")))
       return { ok: false, message: "Ese usuario no pertenece a esta casa." };
 
     await supabaseRequest(`/auth/v1/admin/users/${profile.id}`, "service", { password }, "PUT");

@@ -17,8 +17,8 @@ const verificationColors: Record<VerificationStatus, string> = {
   unverified: "bg-slate-600 text-white",
 };
 
-export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false, cashier = false }: {
-  cashier?: boolean; players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean;
+export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false }: {
+  players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean;
 }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
@@ -57,7 +57,7 @@ export function RegistrationReview({ players, houseName, mode = "registrations",
       </button>
       <h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Perfil del usuario</h1>
     </div>
-    <AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} cashier={cashier} />
+    <AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} />
   </div>;
   return <div className={`space-y-2 ${kairo ? "kairo-player-list-bold" : ""}`} data-screen={mode === "players" ? "admin-jugadores" : "admin-registros"}>
     <header className="flex flex-wrap items-center justify-between gap-2"><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">{mode === "players" ? "Jugadores" : "Registros"}</h1><p role="status" className="text-[10px] text-slate-400"><strong className="text-slate-200">{filtered.length}</strong> / {rows.length} usuarios</p>{mode === "registrations" && <p className="mt-2 text-sm text-slate-400">Solicitudes pendientes de verificar de esta casa.</p>}</header>

@@ -37,6 +37,13 @@ test("la contraseña pide longitud y la misma confirmación", () => {
   assert.equal(passwordChangeError("correcta1", "correcta1"), null);
 });
 
+test("el cajero solo puede buscar el jugador indicado en su casa", () => {
+  const playerId = "22222222-2222-4222-8222-222222222222";
+  assert.equal(housePasswordUserPath(casinoId, playerId, true),
+    `/rest/v1/profiles?select=id,role,display_name&id=eq.${playerId}&casino_id=eq.${casinoId}&role=eq.player&limit=1`);
+  assert.equal(housePasswordUserPath(casinoId, "no-es-uuid", true), null);
+});
+
 test("el listado muestra el CI del jugador y oculta el correo interno", () => {
   assert.equal(passwordAccountName({ role: "player", display_name: "  Ana  " }), "Ana");
   assert.equal(passwordAccountName({ role: "casino_admin", display_name: null }), "Administrador");
