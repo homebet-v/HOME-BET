@@ -18,7 +18,7 @@ type Query = { filter: WithdrawalQueueFilter; search: string; page: number };
 type Page = Awaited<ReturnType<typeof loadHouseWithdrawalQueue>>;
 
 export function WithdrawalQueue() {
-  const [query, setQuery] = useState<Query>({ filter: "unpaid", search: "", page: 0 });
+  const [query, setQuery] = useState<Query>({ filter: "all", search: "", page: 0 });
   const [search, setSearch] = useState("");
   const [result, setResult] = useState<Page | undefined>();
   const [selected, setSelected] = useState<string | null>(null);
