@@ -111,9 +111,12 @@ export async function loadAdminPlayerStatistics(playerId: string) {
   if (typeof playerId !== "string" || !uuid.test(playerId)) return null;
   const account = await operationsAccount();
   if (!account) return null;
-  return supabaseRequest<PlayerStatistics | null>("/rest/v1/rpc/house_player_statistics", account.session.auth, {
-    target_casino: account.casino.id, target_player: playerId,
-  });
+  const target = { target_casino: account.casino.id, target_player: playerId };
+  const [stats, houseGameNetCents] = await Promise.all([
+    supabaseRequest<PlayerStatistics | null>("/rest/v1/rpc/house_player_statistics", account.session.auth, target),
+    supabaseRequest<string | null>("/rest/v1/rpc/house_player_game_result", account.session.auth, target).catch(() => null),
+  ]);
+  return stats ? { ...stats, houseGameNetCents } : null;
 }
 
 export async function loadAdminPlayerRequestHistory(

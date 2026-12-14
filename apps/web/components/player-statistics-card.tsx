@@ -5,7 +5,7 @@ import { SkeletonLines } from "@/components/data-skeleton";
 import { NavIcon } from "@/components/nav-icon";
 import { formatChips } from "@/lib/house-chips";
 import { loadAdminPlayerStatistics } from "@/lib/house-operations-actions";
-import type { PlayerPlayHour, PlayerStatistics } from "@/lib/player-statistics";
+import type { PlayerPlayHour } from "@/lib/player-statistics";
 
 const shortDay = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeZone: "UTC" });
 const number = new Intl.NumberFormat("es-PY");
@@ -76,7 +76,7 @@ function PlayHours({ hours }: { hours: PlayerPlayHour[] }) {
 
 export function PlayerStatisticsCard({ playerId, balanceCents }: { playerId: string; balanceCents: number }) {
   const title = useId();
-  const [stats, setStats] = useState<PlayerStatistics | null>();
+  const [stats, setStats] = useState<Awaited<ReturnType<typeof loadAdminPlayerStatistics>>>();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -91,6 +91,7 @@ export function PlayerStatisticsCard({ playerId, balanceCents }: { playerId: str
   const deposited = BigInt(stats?.depositedCents ?? 0);
   const withdrawn = BigInt(stats?.withdrawnCents ?? 0);
   const net = withdrawn - deposited;
+  const houseNet = stats?.houseGameNetCents == null ? null : BigInt(stats.houseGameNetCents);
   const amounts = [
     { label: "Saldo total", cents: BigInt(balanceCents) },
     { label: "Cargas acreditadas", cents: deposited },
@@ -114,6 +115,15 @@ export function PlayerStatisticsCard({ playerId, balanceCents }: { playerId: str
             {signed && cents > 0 ? "+" : ""}{formatChips(cents)} <span className="text-xs font-normal text-slate-300">fichas</span>
           </dd>
         </div>)}
+        <div className="col-span-2 min-w-0 rounded-lg border border-white/10 bg-[#17223a] p-2.5">
+          <dt className="text-xs text-slate-300">Resultado de juego para la casa</dt>
+          <dd className={`mt-1 text-sm font-semibold wrap-anywhere tabular-nums ${houseNet === null || houseNet === BigInt(0) ? "" : houseNet > 0 ? "text-[#22d66a]" : "text-[#ff555f]"}`}>
+            {houseNet === null ? "Sin datos" : <>
+              {houseNet > 0 ? "+" : ""}{formatChips(houseNet)} <span className="text-xs font-normal text-slate-300">fichas</span>
+            </>}
+          </dd>
+          <dd className="mt-1 text-xs text-slate-400">Apuestas menos premios de las partidas liquidadas.</dd>
+        </div>
       </dl>
       <div className="space-y-2 border-t border-white/10 pt-3">
         <h4 className="text-sm font-semibold">Rachas de actividad</h4>

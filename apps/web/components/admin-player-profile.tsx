@@ -119,7 +119,7 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
                 <dd className="tabular-nums">{value ? <time dateTime={value}>{date(value)}</time> : "Sin datos"}</dd>
               </div>)}
           </dl>
-          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3 [&>button]:min-h-[2.475rem] [&>button]:w-[154px] [&>button]:max-w-full [&>form>button]:min-h-[2.475rem]">
+          <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-3 sm:flex sm:flex-wrap [&>button]:min-h-[2.475rem] [&>button]:min-w-0 [&>button]:max-w-full [&>form>button]:min-h-[2.475rem] sm:[&>button]:w-[154px]">
             <button type="submit" form={`profile-${player.id}`} disabled={pending}
               className={`${accountAction} disabled:opacity-60`}>Guardar datos</button>
             {!cashier && <><button type="button" aria-haspopup="dialog" onClick={() => passwordDialog.current?.showModal()}
@@ -130,7 +130,7 @@ export function AdminPlayerProfile({ player, houseName, cashier = false }: { pla
               </svg>
               Cambiar contraseña
             </button>
-            <form action="/jugadores/soporte" method="post" target="_blank" rel="noopener" className="w-[154px] max-w-full">
+            <form action="/jugadores/soporte" method="post" target="_blank" rel="noopener" className="min-w-0 max-w-full sm:w-[154px]">
               <input type="hidden" name="playerId" value={player.id} />
               <button type="submit" className={`${accountAction} w-full`}>
                 <NavIcon href="/perfil" className="size-4" />Ingresar como usuario

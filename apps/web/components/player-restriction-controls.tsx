@@ -33,7 +33,7 @@ export function PlayerRestrictionControls({ playerId, initial }: { playerId: str
 
   return <div className="space-y-2 border-t border-white/10 pt-3">
     <h4 id={`restriction-title-${playerId}`} className="text-sm font-semibold">Bloqueos de la cuenta</h4>
-    <div className="flex flex-wrap gap-2" role="group" aria-labelledby={`restriction-title-${playerId}`}>
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-labelledby={`restriction-title-${playerId}`}>
       {options.map(({ key, label, field }) => {
         const active = settings[field];
         const missingIp = key === "ip" && !settings.has_ip && !active;
@@ -41,7 +41,7 @@ export function PlayerRestrictionControls({ playerId, initial }: { playerId: str
           title={active ? `Levantar ${label.toLowerCase()}` : undefined}
           aria-describedby={missingIp ? `restriction-ip-${playerId}` : undefined}
           onClick={() => void toggle(key, !active)}
-          className={`min-h-9 w-[154px] max-w-full rounded-[5px] px-2 py-2 text-[11px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-55 ${active ? "bg-red-700 enabled:hover:bg-red-800" : "bg-indigo-700 enabled:hover:bg-indigo-800"}`}>
+          className={`min-h-9 min-w-0 max-w-full rounded-[5px] px-2 py-2 text-[11px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:cursor-not-allowed disabled:opacity-55 sm:w-[154px] ${active ? "bg-red-700 enabled:hover:bg-red-800" : "bg-indigo-700 enabled:hover:bg-indigo-800"}`}>
           {label}{active ? " · Activo" : ""}
         </button>;
       })}

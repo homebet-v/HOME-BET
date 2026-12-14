@@ -72,7 +72,7 @@ export function ManualPlayerOperations({ playerId, playerName, withdrawableCents
   }
 
   return <>
-    <div className="flex flex-wrap gap-2 [&>button]:min-h-[2.475rem] [&>button]:w-[154px] [&>button]:max-w-full">
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>button]:min-h-[2.475rem] [&>button]:min-w-0 [&>button]:max-w-full sm:[&>button]:w-[154px]">
       <button type="button" aria-haspopup="dialog" className={actionClassName} onClick={() => open("deposit")}>
         <NavIcon href={actions.deposit.icon} className="size-4" />{actions.deposit.title}
       </button>
