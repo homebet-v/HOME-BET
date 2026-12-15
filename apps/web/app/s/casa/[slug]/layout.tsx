@@ -9,6 +9,8 @@ import { PlayerDepositNotices } from "@/components/player-deposit-notices";
 import { PlayerPresence } from "@/components/player-presence";
 import { PlayerSessionProvider } from "@/components/player-session";
 import { PlayerSupportExpiry } from "@/components/player-support-expiry";
+import { WelcomePopupDialog } from "@/components/welcome-popup";
+import { nextWelcomePopup } from "@/lib/house-welcome-popups";
 import { casinoBySlug } from "@/lib/platform";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { supportHeader } from "@/lib/support-path";
@@ -23,6 +25,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: { absolute: name },
     description: `${name}. La casa de juegos.`,
   };
+}
+
+async function PlayerWelcomePopup({ casinoId, auth }: { casinoId: string; auth: { token: string } }) {
+  const popup = await nextWelcomePopup(casinoId, auth).catch(() => null);
+  return popup && <WelcomePopupDialog key={popup.version} imageUrl={popup.imageUrl} alt={popup.alt} popup={popup} />;
 }
 
 async function CasaFrame({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
@@ -41,6 +48,9 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
     <PlayerSessionProvider key={support || slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
       {!support && <GameAssetCache />}
       {player && !support && <PlayerDepositNotices key={player.session.profile.id} />}
+      {player && !support && player.session.auth !== "service" && <Suspense fallback={null}>
+        <PlayerWelcomePopup casinoId={house.id} auth={player.session.auth} />
+      </Suspense>}
       {player && !support && <PlayerPresence key={player.session.profile.id} />}
       <HouseFrame appearance={appearance}>
         {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">

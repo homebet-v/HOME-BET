@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { depositAccountFields } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
 import { parseHouseChipAssignment } from "./house-chips";
+import { recordHousePanelAccess } from "./house-panel-activity";
 import {
   withdrawalPayout, withdrawalRequestCents, type WithdrawalPayoutData, type WithdrawalQueueFilter, type WithdrawalQueueItem,
 } from "./withdrawals";
@@ -237,7 +238,10 @@ export async function openPlayerDocument(playerId: string, key: keyof IdentityPh
   const [profile] = await supabaseRequest<{ identity_files: Partial<IdentityPhotos> }[]>(
     `/rest/v1/profiles?select=identity_files&id=eq.${playerId}&role=eq.player&casino_id=eq.${casino.id}`, session.auth);
   const path = profile?.identity_files[key];
-  return path?.startsWith(`${casino.id}/${playerId}/identity/`) ? signedHouseDocument(path) : null;
+  if (!path?.startsWith(`${casino.id}/${playerId}/identity/`)) return null;
+  const url = await signedHouseDocument(path);
+  await recordHousePanelAccess(casino.id, session.profile.id, "identity_opened", playerId);
+  return url;
 }
 
 export async function saveAdminPlayer(form: FormData) {
@@ -453,6 +457,7 @@ export async function loadHouseWithdrawalDetail(id: string) {
     `/rest/v1/profiles?select=display_name,identity_number&casino_id=eq.${account.casino.id}&id=eq.${row.player_id}&role=eq.player&limit=1`,
     account.session.auth,
   );
+  await recordHousePanelAccess(account.casino.id, account.session.profile.id, "withdrawal_opened", row.player_id);
   return {
     ...row, player_name: player?.display_name ?? null, player_ci: player?.identity_number ?? null,
     canReview: account.casino.status === "active",
@@ -496,7 +501,10 @@ export async function openDepositReceipt(id: string) {
   const [row] = await supabaseRequest<{ receipt_path: string; player_id: string }[]>(
     `/rest/v1/deposit_requests?select=receipt_path,player_id&id=eq.${id}&casino_id=eq.${account.casino.id}`, account.session.auth,
   );
-  return row?.receipt_path.startsWith(`${account.casino.id}/${row.player_id}/deposits/`) ? signedHouseDocument(row.receipt_path) : null;
+  if (!row?.receipt_path.startsWith(`${account.casino.id}/${row.player_id}/deposits/`)) return null;
+  const url = await signedHouseDocument(row.receipt_path);
+  await recordHousePanelAccess(account.casino.id, account.session.profile.id, "receipt_opened", row.player_id);
+  return url;
 }
 
 export async function resolveDeposit(id: string, decision: "reviewing" | "accepted" | "rejected", reason = "") {

@@ -29,6 +29,7 @@ const icons: Record<string, ReactNode> = {
   "/juegos": <><rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(-8 12 12)" /><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="2.8" /></>,
   "/dominio": <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18M5 7h14M5 17h14" /></>,
   "/bonos": <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12" /><path d="M12 8H8a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h4a2.5 2.5 0 1 0-2.5-2.5L12 8Z" /></>,
+  "/anuncios": <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 8h18m-14 8 3-3 2 2 3-4 3 5" /></>,
   "/admin/cajeros": <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M6 16a3 3 0 0 1 6 0m3-7h3m-3 4h3M8 4V2m8 2V2" /></>,
   "/admin/contrasenas": <><circle cx="8" cy="15" r="4.5" /><path d="m11.2 12.2 9-9M16.2 3.2h4v4M15 7.2l2.2 2.2" /></>,
 };

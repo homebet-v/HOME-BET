@@ -158,15 +158,6 @@ export async function publishedGames(access: { token: string }) {
   );
 }
 
-export async function houseLedger(slug: string) {
-  const account = await operationsSession(slug);
-  if (!account) return null;
-  return supabaseRequest<(Entry & { player_id: string; adjustment_actor: string | null })[]>(
-    `/rest/v1/ledger_entries?select=id,amount_cents,kind,created_at,player_id,adjustment_actor&casino_id=eq.${account.casino.id}&order=created_at.desc&limit=100`,
-    account.session.auth,
-  );
-}
-
 export type HomeChipAccount = {
   casino_id: string;
   casino_name: string;

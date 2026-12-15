@@ -7,8 +7,9 @@ import { catalog } from "./game-library";
 import { cashierAuthEmail, readCashierAccess } from "./cashier-auth";
 import { isSlug, resolveHost } from "./tenant";
 import { housePasswordUserPath, passwordAccountName, passwordChangeError } from "./house-passwords";
+import { recordHousePanelAccess } from "./house-panel-activity";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
-import { adminSession, casinoBySlug, homeSession, housePlayers, operationsSession, type Casino } from "./platform";
+import { adminSession, cashierSession, casinoBySlug, homeSession, housePlayers, operationsSession, type Casino } from "./platform";
 import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, type Session } from "./supabase";
 
 type ActionResult = { message: string; ok: boolean; next?: string };
@@ -43,6 +44,7 @@ async function authenticateHousePanel(casino: Casino, email: string, password: s
     );
     if (profile?.role === "superadmin" || (profile?.role === "casino_admin" && profile.casino_id === casino.id)) {
       await storeSession(session, host);
+      await recordHousePanelAccess(casino.id, session.user.id, "signed_in");
       return { ok: true, message: "", next: "/" };
     }
     await supabaseRequest("/auth/v1/logout?scope=local", auth, {}).catch(() => {});
@@ -56,6 +58,7 @@ async function authenticateHousePanel(casino: Casino, email: string, password: s
     return { ok: false, message: "La cuenta no tiene acceso activo a esta casa." };
   }
   await storeSession(cashier, host);
+  await recordHousePanelAccess(casino.id, cashier.user.id, "signed_in");
   return { ok: true, message: "", next: "/" };
 }
 
@@ -158,7 +161,15 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(sessionCookie.access)?.value;
-  if (token) await supabaseRequest("/auth/v1/logout?scope=local", { token }, {}).catch(() => {});
+  if (token) {
+    const request = await headers();
+    const slug = request.get("x-homebet-slug");
+    const account = slug && request.get("x-homebet-surface") === "admin"
+      ? await adminSession(slug).catch(() => null) ?? await cashierSession(slug).catch(() => null)
+      : null;
+    await supabaseRequest("/auth/v1/logout?scope=local", { token }, {}).catch(() => {});
+    if (account) await recordHousePanelAccess(account.casino.id, account.session.profile.id, "signed_out");
+  }
   for (const key of Object.values(sessionCookie)) jar.delete(key);
 }
 
@@ -258,6 +269,7 @@ export async function resetHouseUserPassword(form: FormData): Promise<ActionResu
       return { ok: false, message: "Ese usuario no pertenece a esta casa." };
 
     await supabaseRequest(`/auth/v1/admin/users/${profile.id}`, "service", { password }, "PUT");
+    await recordHousePanelAccess(account.casino.id, account.session.profile.id, "password_changed", profile.id);
     await supabaseRequest(`/auth/v1/admin/users/${profile.id}/logout`, "service", { scope: "global" }).catch(() => {});
     const name = passwordAccountName(profile);
     if (profile.id === account.session.profile.id)

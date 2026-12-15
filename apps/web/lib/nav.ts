@@ -28,10 +28,11 @@ export const operationNav = [
   { href: "/registros", label: "Registros" },
   { href: "/jugadores", label: "Jugadores" },
   { href: "/mensajes", label: "Mensajes" },
-  { href: "/historial", label: "Historial" },
+  { href: "/historial", label: "Logs" },
 ] as const;
 export const managementNav = [
   { href: "/bonos", label: "Bonos" },
+  { href: "/anuncios", label: "Anuncios de bienvenida" },
   { href: "/cashback", label: "Cashback" },
   { href: "/admin", label: "Vista general" },
   { href: "/apariencia", label: "Apariencia" },
