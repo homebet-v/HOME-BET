@@ -1,9 +1,9 @@
 import "server-only";
 
-import { defaultAppearance, type Banner } from "./appearance";
+import { defaultAppearance, maxBannerLift, type Banner } from "./appearance";
 import { supabaseRequest } from "./supabase";
 
-export type LobbyBannerEntry = { id: string; alt: string; path?: string };
+export type LobbyBannerEntry = { id: string; alt: string; path?: string; liftPx?: number };
 type BannerSettings = { version: string; banners: LobbyBannerEntry[] };
 
 export const lobbyBannerSizeLimit = 3 * 1024 * 1024;
@@ -15,6 +15,10 @@ export function validLobbyBannerPath(casinoId: string, path: string) {
   return path.startsWith(`${casinoId}/`) && bannerFile.test(path.slice(casinoId.length + 1));
 }
 
+export function validBannerLift(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= maxBannerLift;
+}
+
 export async function houseLobbyBanners(casinoId: string, houseName: string, auth: { token: string } | "service") {
   const [settings] = await supabaseRequest<BannerSettings[]>(
     `/rest/v1/house_lobby_banner_settings?select=version,banners&casino_id=eq.${casinoId}&limit=1`, auth,
@@ -23,12 +27,13 @@ export async function houseLobbyBanners(casinoId: string, houseName: string, aut
   if (!settings) return { version: null, banners: defaults };
   const defaultsById = new Map(defaults.map((banner) => [banner.id, banner]));
   const banners = settings.banners.flatMap((entry): Banner[] => {
+    const liftPx = validBannerLift(entry.liftPx) ? entry.liftPx : 0;
     if (entry.path && validLobbyBannerPath(casinoId, entry.path)) {
       const image = new URL(`/storage/v1/object/public/house-banners/${entry.path}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href;
-      return [{ id: entry.id, alt: entry.alt, image, path: entry.path }];
+      return [{ id: entry.id, alt: entry.alt, image, path: entry.path, liftPx }];
     }
     const original = defaultsById.get(entry.id);
-    return original ? [{ ...original, alt: entry.alt }] : [];
+    return original ? [{ ...original, alt: entry.alt, liftPx }] : [];
   });
   return { version: settings.version, banners };
 }

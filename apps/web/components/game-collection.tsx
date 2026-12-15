@@ -52,7 +52,15 @@ export function GameCollection({ games, accent, rounded, showProviders, highligh
     </article>;
   }
   return <div className="house-game-collection space-y-7 p-4 sm:p-5">
-    <section><div className="mb-3 flex items-center gap-2"><h3 className="text-sm font-semibold" style={headingStyle}>Tus favoritos</h3><span className="text-[10px] text-[color:var(--lobby-muted)]">{favoriteGames.length}</span></div>{favoriteGames.length ? <div className="kairo-home-game-grid grid grid-cols-2 gap-3">{favoriteGames.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "favorites")}</div>)}</div> : <p className="house-favorites-empty py-2 text-center text-xs text-[color:var(--lobby-muted)]" style={borderStyle}>Todavía no tenés juegos favoritos</p>}</section>
+    {favoriteGames.length > 0 && <section>
+      <div className="mb-3 flex items-center gap-2">
+        <h3 className="text-sm font-semibold" style={headingStyle}>Tus favoritos</h3>
+        <span className="text-[10px] text-[color:var(--lobby-muted)]">{favoriteGames.length}</span>
+      </div>
+      <div className="kairo-home-game-grid grid grid-cols-2 gap-3">
+        {favoriteGames.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "favorites")}</div>)}
+      </div>
+    </section>}
     {featured.length > 0 && <section><h3 className="mb-3 text-sm font-semibold" style={headingStyle}>Destacados de la casa</h3><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{featured.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "featured")}</div>)}</div></section>}
     <section><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold" style={headingStyle}>Explorá los juegos</h3><span className="text-[10px] text-[color:var(--lobby-muted)]">{filtered.length} disponibles</span></div><div className="house-category-strip mb-4 flex flex-wrap gap-2" aria-label="Categorías">{categories.filter((item) => item.id === "all" || games.some((game) => game.category === item.id)).map((item) => <button type="button" key={item.id} aria-pressed={category === item.id} onClick={() => setCategory(item.id)} className="rounded-lg border px-3 py-2 text-[11px] transition" style={{ ...(borderStyle ?? { borderColor: category === item.id ? accent : "#ffffff20" }), background: "var(--house-filter-bg, #000000)", color: category === item.id ? accent : "var(--lobby-muted)" }}>{item.label}</button>)}</div><div className="space-y-6">{categories.filter((item) => item.id !== "all" && (category === "all" || category === item.id)).map((item) => {
       const matchingGames = filtered.filter((game) => game.category === item.id);

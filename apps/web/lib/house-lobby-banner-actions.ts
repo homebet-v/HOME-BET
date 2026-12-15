@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { defaultAppearance } from "./appearance";
-import { lobbyBannerId, lobbyBannerImageTypes, lobbyBannerSizeLimit, validLobbyBannerPath, type LobbyBannerEntry } from "./house-lobby-banners";
+import { lobbyBannerId, lobbyBannerImageTypes, lobbyBannerSizeLimit, validBannerLift, validLobbyBannerPath, type LobbyBannerEntry } from "./house-lobby-banners";
 import { adminSession } from "./platform";
 import { supabaseRequest, uploadHouseBanner } from "./supabase";
 
@@ -44,6 +44,7 @@ export async function publishLobbyBanners(slides: LobbyBannerEntry[], version: s
   for (const slide of slides) {
     if (!slide || typeof slide.id !== "string" || !lobbyBannerId.test(slide.id) || ids.has(slide.id) ||
         typeof slide.alt !== "string" || slide.alt.length > 100 ||
+        (slide.liftPx !== undefined && !validBannerLift(slide.liftPx)) ||
         (slide.path === undefined ? !builtIn.has(slide.id) : typeof slide.path !== "string" || !validLobbyBannerPath(casino.id, slide.path))) {
       return { ok: false as const, message: "Uno de los banners no es válido." };
     }
@@ -51,7 +52,8 @@ export async function publishLobbyBanners(slides: LobbyBannerEntry[], version: s
   }
   try {
     const saved = await supabaseRequest<string | null>("/rest/v1/rpc/publish_house_lobby_banners", session.auth, {
-      target_casino: casino.id, expected_version: version, slides: slides.map(({ id, alt, path }) => ({ id, alt, path })),
+      target_casino: casino.id, expected_version: version,
+      slides: slides.map(({ id, alt, path, liftPx }) => ({ id, alt, path, liftPx })),
     });
     if (!saved) return { ok: false as const, message: "Los banners cambiaron en otra sesión. Recargá el panel y revisá los cambios." };
     revalidatePath(`/s/admin/${casino.slug}/apariencia`);

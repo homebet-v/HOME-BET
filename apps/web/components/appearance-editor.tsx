@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CasinoLobby } from "@/components/casino-lobby";
-import { defaultAppearance, palettes, type Appearance, type Banner } from "@/lib/appearance";
+import { defaultAppearance, maxBannerLift, palettes, type Appearance, type Banner } from "@/lib/appearance";
 import type { CatalogGame } from "@/lib/game-library";
 import { publishLobbyBanners, uploadLobbyBanner } from "@/lib/house-lobby-banner-actions";
 import type { LobbyBannerEntry } from "@/lib/house-lobby-banners";
@@ -18,6 +18,7 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish }: {
   const [version, setVersion] = useState(bannerSettings?.version ?? null);
   const [appearance, setAppearance] = useState<Appearance>(() => ({ ...defaultAppearance(name), banners: publishedBanners }));
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [previewBannerId, setPreviewBannerId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [uploading, setUploading] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -79,7 +80,7 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish }: {
           if (!result.ok) { setBannerNote(result.message); return; }
           pending.path = result.path;
         }
-        slides.push({ id: banner.id, alt: banner.alt, path: pending?.path ?? banner.path });
+        slides.push({ id: banner.id, alt: banner.alt, path: pending?.path ?? banner.path, liftPx: banner.liftPx });
       }
       const result = await publishLobbyBanners(slides, version);
       if (!result.ok) { setBannerNote(result.message); return; }
@@ -104,6 +105,7 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish }: {
   function update<K extends keyof Appearance>(key: K, value: Appearance[K]) { setAppearance((current) => ({ ...current, [key]: value })); setNote(""); }
   const bannersBusy = uploading || publishing;
   const bannersChanged = appearance.banners !== publishedBanners;
+  const previewBanner = appearance.banners.find((banner) => banner.id === previewBannerId);
   return <div className="flex flex-col gap-5">
     <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[10px] tracking-widest text-sky-300 uppercase">Identidad de tu casa</p><h1 className="mt-1 text-2xl font-semibold">Apariencia</h1><p className="mt-2 text-sm text-slate-400">Unas pocas decisiones para hacerla tuya.</p></div><span className="rounded-full bg-amber-300/10 px-3 py-1.5 text-xs text-amber-200">Vista previa</span></header>
     <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -135,6 +137,17 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish }: {
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="w-full text-xs"
                   onChange={(event) => { void editBannerImages(Array.from(event.target.files ?? []), banner); event.target.value = ""; }} />
               </label>
+              <label className="grid gap-1 text-xs text-slate-300">
+                <span className="flex justify-between gap-2"><span>Elevar imagen</span><span className="tabular-nums">{banner.liftPx ?? 0} px</span></span>
+                <input type="range" min={0} max={maxBannerLift} step={1} value={banner.liftPx ?? 0}
+                  aria-label={`Elevar banner ${index + 1}`} className="w-full accent-indigo-500"
+                  onFocus={() => setPreviewBannerId(banner.id)}
+                  onChange={(event) => {
+                    const liftPx = event.currentTarget.valueAsNumber;
+                    setPreviewBannerId(banner.id);
+                    update("banners", appearance.banners.map((item) => item.id === banner.id ? { ...item, liftPx } : item));
+                  }} />
+              </label>
               <div className="flex gap-3 text-xs">
                 <button type="button" disabled={index === 0} className="disabled:opacity-30" onClick={() => moveBanner(index, -1)}>Subir ↑</button>
                 <button type="button" disabled={index === appearance.banners.length - 1} className="disabled:opacity-30" onClick={() => moveBanner(index, 1)}>Bajar ↓</button>
@@ -154,9 +167,9 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish }: {
         </section>
         <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={appearance.showWelcome} onChange={(event) => update("showWelcome", event.target.checked)} />Mostrar también la portada de bienvenida en la vista previa</label>
         <p role="status" className="text-xs text-amber-200">{uploading ? "Preparando imágenes…" : note}</p>
-        <button disabled={bannersBusy} onClick={() => { bannerFiles.current.clear(); setAppearance({ ...defaultAppearance(name), banners: publishedBanners }); setBannerNote(""); setNote("Se restableció la vista previa de esta casa."); }} className="self-start text-xs text-slate-400 underline underline-offset-4">Restablecer vista previa</button>
+        <button disabled={bannersBusy} onClick={() => { bannerFiles.current.clear(); setPreviewBannerId(null); setAppearance({ ...defaultAppearance(name), banners: publishedBanners }); setBannerNote(""); setNote("Se restableció la vista previa de esta casa."); }} className="self-start text-xs text-slate-400 underline underline-offset-4">Restablecer vista previa</button>
       </div>
-      <section className="min-w-0 rounded-2xl border border-white/10 bg-[#0c121e] p-3 sm:p-4 lg:sticky lg:top-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xs font-semibold text-slate-300">Vista previa en vivo</h2><div className="flex rounded-lg bg-white/5 p-1">{(["desktop", "mobile"] as const).map((value) => <button key={value} aria-pressed={device === value} onClick={() => setDevice(value)} className={`rounded-md px-3 py-1.5 text-[10px] ${device === value ? "bg-slate-700 text-white" : "text-slate-400"}`}>{value === "desktop" ? "Escritorio" : "Celular"}</button>)}</div></div><div className={`mx-auto transition-[max-width] ${device === "mobile" ? "max-w-[360px]" : "max-w-full"}`}><CasinoLobby appearance={appearance} games={games} preview /></div><div className="mt-4 border-t border-white/10 pt-4"><p className="text-xs leading-5 text-slate-400">Usá «Publicar banners» para aplicar las imágenes al inicio. Los ajustes de identidad, estilo y contenido se muestran en esta vista previa.</p></div></section>
+      <section className="min-w-0 rounded-2xl border border-white/10 bg-[#0c121e] p-3 sm:p-4 lg:sticky lg:top-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xs font-semibold text-slate-300">Vista previa en vivo</h2><div className="flex rounded-lg bg-white/5 p-1">{(["desktop", "mobile"] as const).map((value) => <button key={value} aria-pressed={device === value} onClick={() => setDevice(value)} className={`rounded-md px-3 py-1.5 text-[10px] ${device === value ? "bg-slate-700 text-white" : "text-slate-400"}`}>{value === "desktop" ? "Escritorio" : "Celular"}</button>)}</div></div><div className={`mx-auto transition-[max-width] ${device === "mobile" ? "max-w-[360px]" : "max-w-full"}`}><CasinoLobby key={previewBanner?.id ?? "all"} appearance={previewBanner ? { ...appearance, banners: [previewBanner] } : appearance} games={games} preview /></div><div className="mt-4 space-y-2 border-t border-white/10 pt-4">{previewBanner && <button type="button" className="text-xs text-sky-300 underline" onClick={() => setPreviewBannerId(null)}>Ver carrusel completo</button>}<p className="text-xs leading-5 text-slate-400">Usá «Publicar banners» para aplicar las imágenes al inicio. Los ajustes de identidad, estilo y contenido se muestran en esta vista previa.</p></div></section>
     </div>
   </div>;
 }

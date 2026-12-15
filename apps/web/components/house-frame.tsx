@@ -97,7 +97,7 @@ export function HouseFrame({ appearance, preview = false, children }: { appearan
   const emblem = { diamond: "◈", star: "✦", circle: "◎" }[appearance.emblem];
 
   return <div className={`casino-scenery min-h-dvh ${kairoViolet && !preview ? "overflow-clip" : "overflow-hidden"} ${preview ? `border border-white/10 ${appearance.rounded ? "rounded-2xl" : ""}` : "casino-lobby-public"} text-[color:var(--lobby-text)]`} data-casino-palette={appearance.palette} style={{ backgroundColor: appearance.background, "--casino-surface": appearance.background, "--casino-art": appearance.backgroundImage ? `url("${appearance.backgroundImage}")` : undefined, "--casino-background": appearance.backgroundImage ? `linear-gradient(#06101a${Math.round((appearance.backgroundOverlay ?? 75) * 2.55).toString(16).padStart(2, "0")}, #06101a${Math.round((appearance.backgroundOverlay ?? 75) * 2.55).toString(16).padStart(2, "0")}), url("${appearance.backgroundImage}")` : "none", "--casino-accent": palette.accent, "--kairo-violet": kairoViolet, "--lobby-text": light ? "#111827" : "#f1f5f9", "--lobby-muted": light ? "#374151" : "#cbd5e1" } as CSSProperties}>
-    <div className={`house-topbar flex items-center justify-between ${kairoViolet
+    <div className={`house-topbar relative z-10 flex items-center justify-between ${kairoViolet
       ? `mx-auto mt-2 w-fit gap-1.5 py-0.5 pr-0.5 pl-2 ${account ? "max-w-[calc(100%-6.5rem)]" : "max-w-[calc(100%-1rem)]"}`
       : `gap-3 border-b border-white/10 py-1.5 ${account ? "pr-14 pl-4" : "px-4"}`}`} style={topbarStyle}>
       <div className="flex min-w-0 items-center gap-2">

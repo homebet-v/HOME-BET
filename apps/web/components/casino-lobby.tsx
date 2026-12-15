@@ -36,6 +36,8 @@ function HouseBanners({ banners, animate, preview, rounded }: { banners: Appeara
   const [index, setIndex] = useState(0);
   const [sliding, setSliding] = useState(true);
   const slides = slide ? [...banners, banners[0]] : banners;
+  const lift = (slides[index] ?? banners[0])?.liftPx ?? 0;
+  const placement = lift > 0 ? { marginTop: -lift } : undefined;
   useEffect(() => {
     if (!rotate) return;
     if (slide && index >= banners.length) {
@@ -59,14 +61,25 @@ function HouseBanners({ banners, animate, preview, rounded }: { banners: Appeara
   }, [rotate, slide, index, animate, banners]);
   if (slide) {
     const count = slides.length;
-    return <section aria-label="Banners de la casa" className={`overflow-hidden border-b border-white/10 ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}><div className={rounded ? "overflow-hidden rounded-xl" : "overflow-hidden"}><div className={`flex ${sliding ? "transition-transform duration-700 ease-in-out motion-reduce:transition-none" : ""}`} style={{ width: `${count * 100}%`, transform: `translateX(-${(index * 100) / count}%)` }}>{slides.map((banner, bannerIndex) => {
+    return <section aria-label="Banners de la casa" style={placement} className={`overflow-hidden border-b border-white/10 transition-[margin-top] duration-700 motion-reduce:transition-none ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}><div className={rounded ? "overflow-hidden rounded-xl" : "overflow-hidden"}><div className={`flex ${sliding ? "transition-transform duration-700 ease-in-out motion-reduce:transition-none" : ""}`} style={{ width: `${count * 100}%`, transform: `translateX(-${(index * 100) / count}%)` }}>{slides.map((banner, bannerIndex) => {
       const current = bannerIndex === index;
       const playVideo = current && bannerIndex < banners.length && Boolean(banner.video);
       return <div key={`${banner.id}-${bannerIndex}`} className="shrink-0" style={{ width: `${100 / count}%` }} aria-hidden={!current}><div className="relative w-full"><img src={banner.image} alt={current ? banner.alt || "Banner de la casa" : ""} className="aspect-[3/1] w-full object-cover" />{playVideo && banner.video && <video poster={banner.image} autoPlay muted loop={false} playsInline preload="metadata" aria-hidden="true" onEnded={() => { setSliding(true); setIndex((currentIndex) => currentIndex + 1); }} onError={(event) => { event.currentTarget.remove(); }} className="pointer-events-none absolute inset-0 h-full w-full object-cover"><source src={banner.video.replace(/\.mp4$/, ".webm")} type="video/webm" /><source src={banner.video} type="video/mp4" /></video>}</div></div>;
     })}</div></div></section>;
   }
   const shown = rotate ? [banners[index] ?? banners[0]] : banners;
-  return <section aria-label="Banners de la casa" className={`casino-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto border-b border-white/10 ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}>{shown.map((banner) => <div key={banner.id} className="w-full min-w-full shrink-0 snap-center"><BannerFrame banner={banner} rounded={rounded} video={Boolean(banner.video && animate)} loop={!rotate} /></div>)}</section>;
+  return <section aria-label="Banners de la casa" style={placement}
+    onScroll={preview && shown.length > 1 ? (event) => {
+      const track = event.currentTarget;
+      const first = track.firstElementChild;
+      const second = first?.nextElementSibling;
+      if (!(first instanceof HTMLElement) || !(second instanceof HTMLElement)) return;
+      const distance = second.offsetLeft - first.offsetLeft;
+      if (distance > 0) setIndex(Math.min(shown.length - 1, Math.max(0, Math.round(track.scrollLeft / distance))));
+    } : undefined}
+    className={`casino-scroll flex snap-x snap-mandatory gap-3 overflow-x-auto border-b border-white/10 ${preview ? "p-3" : "px-2 py-3 sm:px-3"}`}>
+    {shown.map((banner) => <div key={banner.id} className="w-full min-w-full shrink-0 snap-center"><BannerFrame banner={banner} rounded={rounded} video={Boolean(banner.video && animate)} loop={!rotate} /></div>)}
+  </section>;
 }
 
 export function CasinoLobby({ appearance, games, preview = false, framed = true }: { appearance: Appearance; games: readonly CatalogGame[]; preview?: boolean; framed?: boolean }) {

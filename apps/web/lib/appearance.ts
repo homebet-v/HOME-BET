@@ -19,7 +19,8 @@ export const palettes = {
   violet: { label: "Violeta", accent: "#c4b5fd", ink: "#191329" },
   gold: { label: "Dorado", accent: "#fbbf24", ink: "#201b0c" },
 } as const;
-export type Banner = { id: string; image: string; alt: string; video?: string; path?: string };
+export const maxBannerLift = 36;
+export type Banner = { id: string; image: string; alt: string; video?: string; path?: string; liftPx?: number };
 export type Appearance = {
   backgroundImage?: string;
   backgroundOverlay?: number;
