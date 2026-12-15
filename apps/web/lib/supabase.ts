@@ -57,7 +57,7 @@ export function sessionCookieOptions(host: string) {
 
 const documentBucket = "house-documents";
 
-export async function uploadHouseDocument(prefix: string, image: File, limit: number) {
+async function uploadHouseImage(bucket: string, prefix: string, image: File, limit: number) {
   const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
   const extension = extensions[image.type];
   if (!extension || image.size === 0 || image.size > limit) throw new Error("Formato o tamaño de imagen inválido.");
@@ -67,8 +67,16 @@ export async function uploadHouseDocument(prefix: string, image: File, limit: nu
     : String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
   if (!valid) throw new Error("La imagen no coincide con el formato declarado.");
   const path = `${prefix}.${extension}`;
-  await supabaseRequest(`/storage/v1/object/${documentBucket}/${path}`, "service", image);
+  await supabaseRequest(`/storage/v1/object/${bucket}/${path}`, "service", image);
   return path;
+}
+
+export function uploadHouseDocument(prefix: string, image: File, limit: number) {
+  return uploadHouseImage(documentBucket, prefix, image, limit);
+}
+
+export function uploadHouseBanner(prefix: string, image: File, limit: number) {
+  return uploadHouseImage("house-banners", prefix, image, limit);
 }
 
 export async function deleteHouseDocument(path: string) {

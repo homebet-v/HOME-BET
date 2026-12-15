@@ -53,6 +53,7 @@ export const panelActivityLabels: Readonly<Record<string, string>> = {
   welcome_popup_enabled: "Anuncio de bienvenida habilitado",
   welcome_popup_disabled: "Anuncio de bienvenida desactivado",
   welcome_popup_updated: "Anuncio de bienvenida editado",
+  lobby_banners_published: "Banners del inicio publicados",
   signed_in: "Inicio de sesión en el panel",
   signed_out: "Cierre de sesión en el panel",
   password_changed: "Contraseña de usuario cambiada",
