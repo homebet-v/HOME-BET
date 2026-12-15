@@ -502,7 +502,7 @@ export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEdit
 
 export const slotDemoOnlyGames: readonly SlotGame[] = [{
   slug: "bufon-de-onix",
-  name: "El Bufón de Ónix",
+  name: "Jokers Jwells",
   tagline: "Un bufón enmascarado guarda las joyas de un teatro de medianoche.",
   accent: "#e5bc6b",
   artStyle: "jewel",
@@ -510,9 +510,9 @@ export const slotDemoOnlyGames: readonly SlotGame[] = [{
   providerSlug: "lumen",
   batch: 5,
   version: "1.0.0-demo",
-  banner: "/images/slots/bufon-de-onix/identity-v3/cover.webp",
-  cover: "/images/slots/bufon-de-onix/identity-v3/cover.webp",
-  loading: "/images/slots/bufon-de-onix/identity-v3/cover.webp",
+  banner: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
+  cover: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
+  loading: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
   sprite: "/images/slots/bufon-de-onix/symbols-transparent.webp",
   icon: "/images/slots/bufon-de-onix/icon.webp",
   symbols: ["Rubí gota", "Esmeralda", "Amatista", "Campana de oro", "Abanico de marfil", "Bufón de Ónix", "Estrella de Ónix · WILD", "Anillo del teatro · Giros gratis"],

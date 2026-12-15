@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
+import { slotDemoOnlyGames } from "@homebet/proveedores/catalog";
 import { GameCollection } from "@/components/game-collection";
 import { HouseFrame } from "@/components/house-frame";
 import { usePlayerSession } from "@/components/player-session";
@@ -25,6 +26,7 @@ function allowsAnimatedBanners() {
 const stillBannerMs = 8000;
 const videoBannerFallbackMs = 12000;
 const bannerSlideMs = 700;
+const jokersDemo = slotDemoOnlyGames.find((game) => game.slug === "bufon-de-onix");
 
 function BannerFrame({ banner, rounded, video, loop }: { banner: Appearance["banners"][number]; rounded: boolean; video: boolean; loop: boolean }) {
   return <div className={`relative w-full overflow-hidden ${rounded ? "rounded-xl" : ""}`}><img src={banner.image} alt={banner.alt || "Banner de la casa"} className="aspect-[3/1] w-full object-cover" />{video && banner.video && <video poster={banner.image} autoPlay muted loop={loop} playsInline preload="metadata" aria-hidden="true" onError={(event) => { event.currentTarget.remove(); }} className="pointer-events-none absolute inset-0 h-full w-full object-cover motion-reduce:hidden"><source src={banner.video.replace(/\.mp4$/, ".webm")} type="video/webm" /><source src={banner.video} type="video/mp4" /></video>}</div>;
@@ -88,7 +90,9 @@ export function CasinoLobby({ appearance, games, preview = false, framed = true 
   const providerStrip = useRef<HTMLDivElement>(null);
   const [providerFilter, setProviderFilter] = useState<string | null>(null);
   const visibleGames = games.filter((game) => !providerFilter || game.providerSlug === providerFilter);
-  const availableProviders = providers.filter((provider) => games.some((game) => game.providerSlug === provider.slug));
+  const featuredDemo = appearance.palette === "kairo" ? jokersDemo : undefined;
+  const availableProviders = providers.filter((provider) => provider.slug === featuredDemo?.providerSlug ||
+    games.some((game) => game.providerSlug === provider.slug));
   const palette = palettes[appearance.palette];
   const providerRadius = appearance.palette === "kairo" ? "rounded-[5px]" : "rounded-[12px]";
   function providerButtonStyle(active: boolean, all = false): CSSProperties {
@@ -120,7 +124,9 @@ export function CasinoLobby({ appearance, games, preview = false, framed = true 
       <div ref={providerStrip} className="house-provider-options flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><button aria-pressed={providerFilter === null} onClick={() => setProviderFilter(null)} className={`shrink-0 ${providerRadius} border bg-black px-4 py-2 text-[11px]`} style={providerButtonStyle(providerFilter === null, true)}>Todos los juegos</button>{availableProviders.map((provider) => <button key={provider.slug} aria-pressed={providerFilter === provider.slug} onClick={() => setProviderFilter(provider.slug)} className={`flex shrink-0 items-center gap-2 ${providerRadius} border bg-black px-3 py-2 text-[11px]`} style={providerButtonStyle(providerFilter === provider.slug)}><img src={provider.iconImage} alt="" className="size-7 shrink-0 object-contain" />{provider.name}</button>)}</div>
       <button type="button" aria-label="Ver más proveedores" onClick={() => providerStrip.current?.scrollBy({ left: 220, behavior: "smooth" })} className="absolute inset-y-0 right-0 z-10 flex w-5 items-center justify-center bg-transparent p-0 transition hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px]" style={{ color: "var(--lobby-muted)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9.5 6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
     </div>}
-    <div className="casino-catalog-scenery"><GameCollection games={visibleGames} accent={palette.accent} rounded={appearance.rounded} showProviders={appearance.showProviders} playOnCover={appearance.palette === "kairo"} highlightBorder={appearance.palette === "kairo" ? "#23457e" : undefined} /></div>
+    <div className="casino-catalog-scenery"><GameCollection games={visibleGames}
+      featuredDemo={!providerFilter || providerFilter === featuredDemo?.providerSlug ? featuredDemo : undefined}
+      accent={palette.accent} rounded={appearance.rounded} showProviders={appearance.showProviders} playOnCover={appearance.palette === "kairo"} highlightBorder={appearance.palette === "kairo" ? "#23457e" : undefined} /></div>
   </>;
   return framed ? <HouseFrame appearance={appearance} preview={preview}>{content}</HouseFrame> : content;
 }

@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePlayerSession } from "@/components/player-session";
-import { slotGameBySlug } from "@homebet/proveedores/catalog";
+import { slotGameBySlug, type SlotGame } from "@homebet/proveedores/catalog";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
 import { SlotDemoLauncher } from "@/components/slot-demo-launcher";
 import { RouletteDemoLauncher } from "@/components/roulette-demo-launcher";
 import type { CatalogGame } from "@/lib/game-library";
 
-export function GameEntry({ name, slug, runtime, duplicate = false, cover }: {
+export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover }: {
   name: string;
   slug?: string;
   runtime?: CatalogGame["runtime"];
+  demo?: SlotGame;
   duplicate?: boolean;
   cover?: { revealed: boolean; onToggle: () => void };
 }) {
@@ -26,9 +27,11 @@ export function GameEntry({ name, slug, runtime, duplicate = false, cover }: {
     if (revealed) actionContainer.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [revealed]);
   const actionClass = cover ? "house-cover-action min-w-[min(100%,6rem)] max-w-full rounded-lg border px-3 py-2 text-center text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" : undefined;
-  if (!roulette && !slot) return null;
+  if (!demo && !roulette && !slot) return null;
 
-  const action = player?.supportBase ? <span className={actionClass ?? "mt-3 block text-center text-xs font-semibold text-slate-200"}>Solo lectura</span> : !player?.verified ? <Link
+  const action = player?.supportBase ? <span className={actionClass ?? "mt-3 block text-center text-xs font-semibold text-slate-200"}>Solo lectura</span>
+    : demo ? <SlotDemoLauncher game={demo} duplicate={duplicate} label="Probar demo" className={actionClass} />
+    : !player?.verified ? <Link
     href={player ? "/verificacion" : "/cuenta"}
     tabIndex={duplicate ? -1 : undefined}
     className={actionClass ?? "mt-3 block rounded-lg border border-white/20 bg-black/40 px-2 py-2 text-center text-[11px] font-semibold text-[color:var(--casino-accent,#facc15)]"}
