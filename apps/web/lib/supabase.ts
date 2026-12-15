@@ -71,9 +71,13 @@ export async function uploadHouseDocument(prefix: string, image: File, limit: nu
   return path;
 }
 
-export async function signedHouseDocument(path: string) {
+export async function deleteHouseDocument(path: string) {
+  await supabaseRequest(`/storage/v1/object/${documentBucket}/${path}`, "service", undefined, "DELETE");
+}
+
+export async function signedHouseDocument(path: string, expiresIn = 120) {
   const { signedURL } = await supabaseRequest<{ signedURL: string }>(
-    `/storage/v1/object/sign/${documentBucket}/${path}`, "service", { expiresIn: 120 },
+    `/storage/v1/object/sign/${documentBucket}/${path}`, "service", { expiresIn },
   );
   const url = signedURL.startsWith("/storage/v1/") ? signedURL : `/storage/v1${signedURL}`;
   return new URL(url, process.env.NEXT_PUBLIC_SUPABASE_URL).href;

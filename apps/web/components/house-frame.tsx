@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavIcon } from "@/components/nav-icon";
@@ -16,16 +17,15 @@ const houseNav = [
   { href: "/juegos", label: "Juegos", icon: "/casino-juegos" },
   { href: "/cargar", label: "Cargar", icon: "/cargar" },
   { href: "/retiros", label: "Retiros", icon: "/casa-retiros" },
-  { href: "/cuenta", label: "Perfil", icon: "/perfil" },
+  { href: "/bonos", label: "Bonos", icon: "/bonos" },
 ] as const;
 
-function HouseNav({ appearance, preview, palette, account, pathname, onOpen }: {
+function HouseNav({ appearance, preview, palette, account, pathname }: {
   appearance: Appearance;
   preview: boolean;
   palette: { accent: string };
   account: ReturnType<typeof usePlayerSession>;
   pathname: string;
-  onOpen: () => void;
 }) {
   const kairo = appearance.palette === "kairo";
   const navStyle: CSSProperties = { background: appearance.background };
@@ -45,12 +45,28 @@ function HouseNav({ appearance, preview, palette, account, pathname, onOpen }: {
     const content = <><span className={`flex size-7 items-center justify-center rounded-xl ${active ? "bg-white/[0.06]" : ""}`} style={iconStyle}><NavIcon href={item.icon} className="!size-5 [stroke-width:1.5]" /></span><span className="max-w-full truncate">{item.label}</span></>;
     const style = { color: active ? (kairo ? "#e3bdff" : palette.accent) : "var(--lobby-muted)" };
     const itemClass = "flex min-h-11 min-w-0 flex-col items-center justify-center gap-px rounded-lg text-[10px] leading-3 font-medium";
-    return preview ? <span key={item.href} className={itemClass} style={style}>{content}</span> : item.href === "/cuenta" && !account ? <button type="button" key={item.href} onClick={onOpen} className={`${itemClass} hover:bg-white/5`} style={style}>{content}</button> : <Link key={item.href} href={href} prefetch={!account?.supportBase} aria-current={active ? "page" : undefined} className={`${itemClass} transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2`} style={style}>{content}</Link>;
+    return preview ? <span key={item.href} className={itemClass} style={style}>{content}</span> : <Link key={item.href} href={href} prefetch={!account?.supportBase} aria-current={active ? "page" : undefined} className={`${itemClass} transition hover:bg-white/5 focus-visible:outline focus-visible:outline-2`} style={style}>{content}</Link>;
   })}</nav>;
 }
 
 function HouseNavLive(props: Omit<Parameters<typeof HouseNav>[0], "pathname">) {
   return <HouseNav {...props} pathname={publicPath(usePathname() || "/")} />;
+}
+
+function ProfileCorner({ href, prefetch, preview, kairo }: {
+  href: string;
+  prefetch: boolean;
+  preview: boolean;
+  kairo: boolean;
+}) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const link = <Link href={href} prefetch={prefetch} aria-label="Perfil" title="Perfil"
+    className={`house-profile grid size-9 place-items-center rounded-full border bg-black/70 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 ${kairo ? "border-[#961aff] shadow-[0_0_12px_#961aff99]" : "border-white/30"} ${preview ? "absolute top-2 right-2 z-20" : "fixed top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-40"}`}>
+    <NavIcon href="/perfil" className="size-[18px]" />
+  </Link>;
+  if (preview) return link;
+  return mounted ? createPortal(link, document.body) : null;
 }
 
 export function HouseFrame({ appearance, preview = false, children }: { appearance: Appearance; preview?: boolean; children: ReactNode }) {
@@ -82,8 +98,8 @@ export function HouseFrame({ appearance, preview = false, children }: { appearan
 
   return <div className={`casino-scenery min-h-dvh ${kairoViolet && !preview ? "overflow-clip" : "overflow-hidden"} ${preview ? `border border-white/10 ${appearance.rounded ? "rounded-2xl" : ""}` : "casino-lobby-public"} text-[color:var(--lobby-text)]`} data-casino-palette={appearance.palette} style={{ backgroundColor: appearance.background, "--casino-surface": appearance.background, "--casino-art": appearance.backgroundImage ? `url("${appearance.backgroundImage}")` : undefined, "--casino-background": appearance.backgroundImage ? `linear-gradient(#06101a${Math.round((appearance.backgroundOverlay ?? 75) * 2.55).toString(16).padStart(2, "0")}, #06101a${Math.round((appearance.backgroundOverlay ?? 75) * 2.55).toString(16).padStart(2, "0")}), url("${appearance.backgroundImage}")` : "none", "--casino-accent": palette.accent, "--kairo-violet": kairoViolet, "--lobby-text": light ? "#111827" : "#f1f5f9", "--lobby-muted": light ? "#374151" : "#cbd5e1" } as CSSProperties}>
     <div className={`house-topbar flex items-center justify-between ${kairoViolet
-      ? "mx-auto mt-2 w-fit max-w-[calc(100%-1rem)] gap-1.5 py-0.5 pr-0.5 pl-2"
-      : "gap-3 border-b border-white/10 px-4 py-1.5"}`} style={topbarStyle}>
+      ? `mx-auto mt-2 w-fit gap-1.5 py-0.5 pr-0.5 pl-2 ${account ? "max-w-[calc(100%-6.5rem)]" : "max-w-[calc(100%-1rem)]"}`
+      : `gap-3 border-b border-white/10 py-1.5 ${account ? "pr-14 pl-4" : "px-4"}`}`} style={topbarStyle}>
       <div className="flex min-w-0 items-center gap-2">
         {appearance.logoImage
           ? <img src={appearance.logoImage} alt={appearance.brand || "Logo de la casa"} className={kairoViolet
@@ -94,7 +110,7 @@ export function HouseFrame({ appearance, preview = false, children }: { appearan
       {account?.verified && !preview ? <div className={`flex shrink-0 items-center ${kairoViolet
         ? "gap-1.5"
         : "gap-1.5 rounded-full border border-white/15 bg-black p-0.5 pl-2"}`}>
-        <Link href={profileHref} prefetch={!account.supportBase} aria-label="Ver mi perfil"
+        <Link href={profileHref} prefetch={!account.supportBase} aria-label="Ver saldo"
           className={`flex items-center font-semibold text-white tabular-nums ${kairoViolet
             ? "min-h-9 gap-1 text-sm"
             : "gap-1.5 px-1 py-1 text-sm"}`}>
@@ -111,12 +127,13 @@ export function HouseFrame({ appearance, preview = false, children }: { appearan
           <span className="load-chip-shine" aria-hidden="true" /><span className="relative z-10">Cargar</span>
         </Link>
       </div> : preview ? <span className="shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold" style={{ background: palette.accent, color: palette.ink }}>Ingresar</span>
-        : account ? <Link href={profileHref} prefetch={!account.supportBase} className="shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold" style={{ background: palette.accent, color: palette.ink }}>Mi cuenta</Link>
+        : account ? null
           : <button type="button" onClick={() => setAccessOpen(true)} className="shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold" style={{ background: palette.accent, color: palette.ink }}>Ingresar</button>}
     </div>
+    {account ? <ProfileCorner href={profileHref} prefetch={!account.supportBase} preview={preview} kairo={Boolean(kairoViolet)} /> : null}
     {children}
-    <Suspense fallback={<HouseNav appearance={appearance} preview={preview} palette={palette} account={account} pathname="" onOpen={() => setAccessOpen(true)} />}>
-      <HouseNavLive appearance={appearance} preview={preview} palette={palette} account={account} onOpen={() => setAccessOpen(true)} />
+    <Suspense fallback={<HouseNav appearance={appearance} preview={preview} palette={palette} account={account} pathname="" />}>
+      <HouseNavLive appearance={appearance} preview={preview} palette={palette} account={account} />
     </Suspense>
     {!preview && !account && <PlayerAccess appearance={appearance} open={accessOpen} onClose={() => setAccessOpen(false)} />}
   </div>;

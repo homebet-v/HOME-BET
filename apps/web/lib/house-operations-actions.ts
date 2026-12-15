@@ -10,7 +10,8 @@ import {
   withdrawalPayout, withdrawalRequestCents, type WithdrawalPayoutData, type WithdrawalQueueFilter, type WithdrawalQueueItem,
 } from "./withdrawals";
 import {
-  playerIdentitySession, type PlayerMovement, type PlayerMovementCursor, type PlayerRequestFilter, type PlayerRequestHistoryRow, type PlayerRequestKind,
+  playerIdentitySession, type PlayerMovement, type PlayerMovementCursor, type PlayerMovementDeposit,
+  type PlayerRequestFilter, type PlayerRequestHistoryRow, type PlayerRequestKind,
 } from "./house-operations";
 import { adminSession, operationsSession, playerAccount } from "./platform";
 import type { PlayerStatistics } from "./player-statistics";
@@ -106,7 +107,16 @@ export async function loadAdminPlayerMovements(playerId: string, before: PlayerM
   const nextCursor: PlayerMovementCursor | null = last?.has_more
     ? { createdAt: last.created_at, position: last.sort_position, id: last.id }
     : null;
-  return { movements: rows, nextCursor };
+  const depositIds = rows.filter((row) => row.kind === "deposit").map((row) => row.id);
+  if (!depositIds.length) return { movements: rows, nextCursor };
+
+  const deposits = await supabaseRequest<{ id: string; deposit_requests: PlayerMovementDeposit | null }[]>(
+    `/rest/v1/ledger_entries?select=id,deposit_requests(requested_cents,bonus_cents)&casino_id=eq.${account.casino.id}&player_id=eq.${playerId}&id=in.(${depositIds.join(",")})`,
+    account.session.auth,
+  ).catch(() => []);
+  const breakdown = new Map(deposits.map((row) => [row.id, row.deposit_requests]));
+  const movements = rows.map((row) => ({ ...row, deposit: breakdown.get(row.id) ?? null }));
+  return { movements, nextCursor };
 }
 
 export async function loadAdminPlayerStatistics(playerId: string) {

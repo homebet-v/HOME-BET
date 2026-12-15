@@ -1,10 +1,11 @@
 import "server-only";
 
 import { operationsSession, playerHouseSession } from "./platform";
-import { supabaseRequest } from "./supabase";
+import { signedHouseDocument, supabaseRequest } from "./supabase";
 import { emptyDetails, emptyPhotos, type IdentityDetails, type IdentityPhotos, type Registration } from "./verification";
 import type { LedgerKind } from "./wallet";
 import type { DepositBonus, DepositRequest } from "./deposits";
+import { bonusArtworkPath, normalizeBonusCard } from "./bonus-card";
 
 type DirectoryRow = {
   id: string; display_name: string | null; identity_number: string | null;
@@ -13,6 +14,7 @@ type DirectoryRow = {
   created_at: string; verified_at: string | null; last_sign_in_at: string | null; balance_cents: number; withdrawable_cents: number;
 };
 export type DirectoryPlayer = Registration & { balanceCents: number; withdrawableCents: number };
+export type PlayerMovementDeposit = { requested_cents: number; bonus_cents: number };
 export type PlayerMovement = {
   id: string;
   created_at: string;
@@ -26,6 +28,7 @@ export type PlayerMovement = {
   prize_cents: string | null;
   net_cents: string | null;
   balance_after_cents: string | null;
+  deposit?: PlayerMovementDeposit | null;
 };
 export type PlayerMovementCursor = { createdAt: string; position: string; id: string };
 export type DepositRow = DepositRequest & { receiptAvailable: boolean };
@@ -80,17 +83,29 @@ export async function houseDeposits(slug: string) {
 type DatabaseBonus = {
   id: string; casino_id: string; name: string; kind: DepositBonus["kind"]; amount: number;
   minimum_cents: number; maximum_cents: number | null; cap_cents: number; starts_at: string; ends_at: string;
+  card_design?: unknown; card_image_path?: string | null; card_version?: string | null; terms_text?: string;
 };
 
 export async function houseBonuses(casinoId: string, auth: { token: string }) {
   const rows = await supabaseRequest<DatabaseBonus[]>(
     `/rest/v1/deposit_bonuses?select=*&casino_id=eq.${casinoId}&order=starts_at.desc`, auth,
   );
-  return rows.map((row): DepositBonus => ({
+  return rows.map((row) => ({
     id: row.id, casinoId: row.casino_id, name: row.name, kind: row.kind, amount: row.amount,
     minimumCents: row.minimum_cents, maximumCents: row.maximum_cents, capCents: row.cap_cents,
     startsAt: row.starts_at, endsAt: row.ends_at,
+    card: normalizeBonusCard(row.card_design), cardVersion: row.card_version ?? null,
+    imagePath: bonusArtworkPath(casinoId, row.id, row.card_image_path ?? null),
+    terms: row.terms_text ?? "",
   }));
+}
+
+export async function houseBonusCards(casinoId: string, auth: { token: string }) {
+  const bonuses = await houseBonuses(casinoId, auth);
+  return Promise.all(bonuses.map(async ({ imagePath, ...bonus }) => ({
+    ...bonus,
+    imageUrl: imagePath ? await signedHouseDocument(imagePath, 3600).catch(() => null) : null,
+  })));
 }
 
 export async function playerIdentitySession(slug: string) {

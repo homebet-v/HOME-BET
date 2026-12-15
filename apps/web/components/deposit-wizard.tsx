@@ -15,16 +15,17 @@ const kairoViolet = { background: "linear-gradient(180deg, #961aff 0%, #7a12e0 4
 const ruby = { background: "linear-gradient(180deg, #f01838 0%, #c8102e 48%, #6e0818 100%)" };
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
-export function DepositWizard({ action, account, bonuses, themeCard = false }: {
+export function DepositWizard({ action, account, bonuses, initialBonus = "", themeCard = false }: {
   action: (data: FormData) => Promise<{ ok: boolean; message: string }>;
   account: HouseDepositAccount | null;
   bonuses: readonly { id: string; name: string }[];
+  initialBonus?: string;
   themeCard?: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [amount, setAmount] = useState("");
-  const [bonus, setBonus] = useState("");
+  const [bonus, setBonus] = useState(initialBonus);
   const [error, setError] = useState("");
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const previewRef = useRef<string | null>(null);

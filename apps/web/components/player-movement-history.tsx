@@ -38,7 +38,7 @@ function roundType(movement: PlayerMovement) {
 function resultLabel(movement: PlayerMovement, net: bigint | null) {
   if (net === null) return null;
   if (movement.kind === "round") return net > 0 ? "Ganancia neta" : net < 0 ? "Pérdida neta" : "Sin cambio";
-  if (movement.kind === "deposit") return "Ingreso por carga";
+  if (movement.kind === "deposit") return "Total acreditado";
   if (movement.kind === "adjustment") return net > 0 ? "Fichas acreditadas" : "Ajuste de saldo";
   if (movement.kind === "win") return "Premio acreditado";
   if (movement.kind === "stake") return "Fichas apostadas";
@@ -90,6 +90,10 @@ function MovementTable({ movements }: { movements: PlayerMovement[] }) {
               <th scope="row" className={`${cell} text-left font-semibold wrap-break-word`}>
                 {label}
                 {type && <span className={`${detail} font-medium`}>{type}</span>}
+                {movement.deposit && <span className={`${detail} font-normal tabular-nums`}>
+                  Carga <strong className="font-semibold text-slate-100">{formatChips(movement.deposit.requested_cents)}</strong>
+                  {" · "}Bono <strong className="font-semibold text-slate-100">{movement.deposit.bonus_cents > 0 ? "+" : ""}{formatChips(movement.deposit.bonus_cents)}</strong>
+                </span>}
                 <span className={`${detail} font-normal`} title={movement.id} aria-label={`ID ${movement.id}`}>ID {shortId}</span>
               </th>
               <td className={`${amountCell} wrap-anywhere`}><Amount cents={movement.balance_before_cents} /></td>
