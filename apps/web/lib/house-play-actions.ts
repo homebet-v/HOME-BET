@@ -107,7 +107,7 @@ async function publishedGame(house: string, slug: string, playerId?: string) {
     limit: "1",
   });
   if (playerId) {
-    query.set("select", `casino_id,casinos!inner(slug,profiles!inner(id)),games!inner(id,game_versions(id,published_at),player_slot_states(casino_id,${stateColumns}))`);
+    query.set("select", `casino_id,casinos!inner(slug,profiles!profiles_casino_id_fkey!inner(id)),games!inner(id,game_versions(id,published_at),player_slot_states(casino_id,${stateColumns}))`);
     query.set("casinos.status", "eq.active");
     query.set("casinos.profiles.id", `eq.${playerId}`);
     query.set("casinos.profiles.role", "eq.player");
