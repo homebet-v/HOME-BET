@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
-import { bonusButtonFontSize, type BonusCardDesign } from "@/lib/bonus-card";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from "react";
+import { bonusButtonFontSize, bonusInfoInset, type BonusCardDesign } from "@/lib/bonus-card";
 import styles from "./bonus-card-artwork.module.css";
 
 type ArtworkProps = { design: BonusCardDesign; imageUrl: string | null; bonusName: string } & (
@@ -17,9 +17,11 @@ type ArtworkProps = { design: BonusCardDesign; imageUrl: string | null; bonusNam
 
 export function BonusCardArtwork({ design, imageUrl, bonusName, href, info, canvasRef, dragProps, dragging }: ArtworkProps) {
   const animation = dragging || design.animation === "none" ? "" : styles[design.animation];
-  const buttonClass = `${styles.button} ${animation} relative flex size-full items-center justify-center rounded-lg px-1 text-center leading-tight font-black shadow-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white`;
-  const buttonStyle = { color: design.textColor, backgroundColor: design.buttonColor, fontSize: bonusButtonFontSize(design.fontSize) };
-  const label = <span className={design.goldText ? styles.goldText : undefined}>Adquirir bono</span>;
+  const buttonClass = `${styles.button} ${animation} ${design.goldButton ? styles.goldButton : ""} relative flex size-full items-center justify-center rounded-lg px-1 text-center leading-tight font-black shadow-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white`;
+  const buttonStyle = { color: design.goldButton ? design.goldInk : design.textColor,
+    backgroundColor: design.goldButton ? "#e9ae47" : design.buttonColor, fontSize: bonusButtonFontSize(design.fontSize) };
+  const offset = (position: number) =>
+    `calc(${bonusInfoInset}px + ${position}% - ${(design.infoSize + 2 * bonusInfoInset) * position / 100}px)`;
   return <div ref={canvasRef} className="relative aspect-[400/207] overflow-hidden"
     style={{ backgroundColor: design.cardColor }}>
     {imageUrl && <Image src={imageUrl} alt="" fill unoptimized className="pointer-events-none object-contain" draggable={false} referrerPolicy="no-referrer" />}
@@ -29,11 +31,13 @@ export function BonusCardArtwork({ design, imageUrl, bonusName, href, info, canv
       width: `${design.width}%`,
       height: design.height,
     }}>
-      {href ? <Link href={href} aria-label={`Adquirir bono ${bonusName}`} className={buttonClass} style={buttonStyle}>{label}</Link>
+      {href ? <Link href={href} aria-label={`Adquirir bono ${bonusName}`} className={buttonClass} style={buttonStyle}>Adquirir bono</Link>
         : <button type="button" {...dragProps} aria-label="Adquirir bono, arrastrar para ubicar" style={buttonStyle}
-          className={`${buttonClass} touch-none cursor-grab select-none active:cursor-grabbing`}>{label}</button>}
+          className={`${buttonClass} touch-none cursor-grab select-none active:cursor-grabbing`}>Adquirir bono</button>}
     </div>
-    <div className={`${styles.infoCorner} absolute top-2 right-2 z-10 grid size-9 place-items-center rounded-[15px] ${info ? "" : "pointer-events-none"}`}>
+    <div className={`${styles.infoCorner} absolute z-10 grid place-items-center rounded-[15px] ${info ? "" : "pointer-events-none"}`}
+      style={{ left: offset(design.infoX), top: offset(design.infoY), width: design.infoSize, height: design.infoSize,
+        "--info-font": `${Math.round(design.infoSize * 0.36)}px` } as CSSProperties}>
       <span aria-hidden="true" className={styles.infoGlyph}>i</span>
       {info}
     </div>

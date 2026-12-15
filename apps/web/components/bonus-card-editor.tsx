@@ -4,19 +4,25 @@ import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent }
 import { BonusCardArtwork } from "@/components/bonus-card-artwork";
 import { BonusCardInfo } from "@/components/bonus-card-info";
 import {
-  bonusAnimations, bonusButtonFontSize, bonusCardRanges, bonusImageTypes, maxBonusImageSize, maxBonusTermsLength, type BonusCardDesign, type BonusCardDetails,
+  bonusAnimations, bonusButtonFontSize, bonusCardRanges, bonusImageTypes, bonusInfoInset,
+  maxBonusImageSize, maxBonusTermsLength, type BonusCardDesign, type BonusCardDetails,
 } from "@/lib/bonus-card";
 import { saveDepositBonusCard } from "@/lib/bonus-card-actions";
 
 const control = "min-h-10 rounded-md border border-white/15 bg-slate-950 px-3 py-2 text-sm text-white";
 const button = "inline-flex min-h-10 items-center justify-center rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/10 disabled:opacity-55";
-const sliders = [
-  ["x", "Posición horizontal", "%"], ["y", "Posición vertical", "%"], ["width", "Ancho del botón", "%"],
-  ["height", "Alto del botón", " px"], ["fontSize", "Tamaño del texto", " px"],
+const sliderGroups = [
+  { label: "Posición y tamaño del botón", fields: [
+    ["x", "Posición horizontal", "%"], ["y", "Posición vertical", "%"], ["width", "Ancho del botón", "%"],
+    ["height", "Alto del botón", " px"], ["fontSize", "Tamaño del texto", " px"],
+  ] },
+  { label: "Ícono de información", fields: [
+    ["infoX", "Posición horizontal de la i", "%"], ["infoY", "Posición vertical de la i", "%"],
+    ["infoSize", "Tamaño de la i", " px"],
+  ] },
 ] as const;
-const colors = [
-  ["cardColor", "Fondo de la tarjeta"], ["buttonColor", "Fondo del botón"], ["textColor", "Texto del botón"],
-] as const;
+
+type DragTarget = "acquire" | "info";
 
 function position(value: number, space: number, current: number) {
   return space > 0 ? Math.round(Math.max(0, Math.min(100, value / space * 100))) : current;
@@ -29,7 +35,8 @@ export function BonusCardEditor({ bonus }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
-  const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
+  const drag = useRef<{ pointer: number; target: DragTarget; x: number; y: number; startX: number; startY: number } | null>(null);
+  const suppressInfoClick = useRef(false);
   const preview = useRef<string | null>(null);
   const [design, setDesign] = useState(bonus.card);
   const [version, setVersion] = useState(bonus.cardVersion);
@@ -59,17 +66,18 @@ export function BonusCardEditor({ bonus }: {
     if (!file && imageInput.current) imageInput.current.value = "";
   }
 
-  function beginDrag(event: PointerEvent<HTMLButtonElement>) {
+  function beginDrag(event: PointerEvent<HTMLButtonElement>, target: DragTarget) {
     const bounds = canvas.current?.getBoundingClientRect();
     if (!bounds || pending || !event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    const controlBounds = event.currentTarget.getBoundingClientRect();
     drag.current = {
-      pointer: event.pointerId,
-      x: event.clientX - bounds.left - bounds.width * (1 - design.width / 100) * design.x / 100,
-      y: event.clientY - bounds.top - (bounds.height - design.height) * design.y / 100,
+      pointer: event.pointerId, target,
+      x: event.clientX - controlBounds.left, y: event.clientY - controlBounds.top,
+      startX: event.clientX, startY: event.clientY,
     };
-    setResult(null);
-    setDragging(true);
+    if (target === "info") suppressInfoClick.current = false;
+    else setDragging(true);
   }
 
   function moveDrag(event: PointerEvent<HTMLButtonElement>) {
@@ -78,6 +86,18 @@ export function BonusCardEditor({ bonus }: {
     if (!anchor || anchor.pointer !== event.pointerId || !bounds) return;
     const x = event.clientX - bounds.left - anchor.x;
     const y = event.clientY - bounds.top - anchor.y;
+    if (anchor.target === "info") {
+      if (!suppressInfoClick.current && Math.hypot(event.clientX - anchor.startX, event.clientY - anchor.startY) < 4) return;
+      suppressInfoClick.current = true;
+      setResult(null);
+      setDesign((current) => ({
+        ...current,
+        infoX: position(x - bonusInfoInset, bounds.width - current.infoSize - 2 * bonusInfoInset, current.infoX),
+        infoY: position(y - bonusInfoInset, bounds.height - current.infoSize - 2 * bonusInfoInset, current.infoY),
+      }));
+      return;
+    }
+    setResult(null);
     setDesign((current) => ({
       ...current,
       x: position(x, bounds.width * (1 - current.width / 100), current.x),
@@ -90,6 +110,11 @@ export function BonusCardEditor({ bonus }: {
     drag.current = null;
     setDragging(false);
   }
+
+  const dragHandlers = { onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag, onLostPointerCapture: endDrag };
+  const colors = design.goldButton
+    ? [["cardColor", "Fondo de la tarjeta"], ["goldInk", "Letras sobre el oro"]] as const
+    : [["cardColor", "Fondo de la tarjeta"], ["buttonColor", "Fondo del botón"], ["textColor", "Texto del botón"]] as const;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,10 +165,19 @@ export function BonusCardEditor({ bonus }: {
           <h3 className="text-sm font-semibold">Vista previa</h3>
           <div className="overflow-hidden rounded-xl border border-white/15">
             <BonusCardArtwork design={design} imageUrl={imageUrl} bonusName={bonus.name} canvasRef={canvas} dragging={dragging}
-              info={<BonusCardInfo bonus={{ ...bonus, terms }} />}
-              dragProps={{ onPointerDown: beginDrag, onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag, onLostPointerCapture: endDrag }} />
+              info={<BonusCardInfo bonus={{ ...bonus, terms }} dragProps={{
+                ...dragHandlers,
+                onPointerDown: (event) => beginDrag(event, "info"),
+                onClickCapture: (event) => {
+                  if (!suppressInfoClick.current || event.detail === 0) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  suppressInfoClick.current = false;
+                },
+              }} />}
+              dragProps={{ ...dragHandlers, onPointerDown: (event) => beginDrag(event, "acquire") }} />
           </div>
-          <p className="text-xs text-slate-300">Arrastrá el botón en la tarjeta o ajustá su posición con los controles.</p>
+          <p className="text-xs text-slate-300">Arrastrá el botón o la «i» en la tarjeta, o ajustá su posición con los controles.</p>
         </section>
         <form className="min-w-0 space-y-4 lg:order-1" onSubmit={save}>
           <fieldset disabled={pending} className="space-y-4">
@@ -181,27 +215,27 @@ export function BonusCardEditor({ bonus }: {
                   onClick={() => { replaceImage(null, savedImage, false); setResult(null); }}>Restaurar imagen guardada</button>}
               </div>
             </div>
-            <fieldset className="grid gap-2 border-t border-white/10 pt-3">
-              <legend className="text-sm font-semibold">Posición y tamaño del botón</legend>
-              {sliders.map(([key, label, unit]) => <label key={key} className="grid gap-1 text-xs text-slate-200">
+            {sliderGroups.map((group) => <fieldset key={group.label} className="grid gap-2 border-t border-white/10 pt-3">
+              <legend className="text-sm font-semibold">{group.label}</legend>
+              {group.fields.map(([key, label, unit]) => <label key={key} className="grid gap-1 text-xs text-slate-200">
                 <span className="flex justify-between gap-2">{label}<span className="tabular-nums">
                   {key === "fontSize" ? bonusButtonFontSize(design.fontSize).toLocaleString("es-PY") : design[key]}{unit}
                 </span></span>
                 <input type="range" min={bonusCardRanges[key][0]} max={bonusCardRanges[key][1]} value={design[key]}
                   onChange={(event) => update(key, Number(event.currentTarget.value))} className="w-full accent-indigo-400" />
               </label>)}
-            </fieldset>
+            </fieldset>)}
             <fieldset className="grid grid-cols-1 gap-2 border-t border-white/10 pt-3 sm:grid-cols-3">
               <legend className="text-sm font-semibold">Colores</legend>
               {colors.map(([key, label]) => <label key={key} className="grid min-w-0 gap-1 text-xs text-slate-200">
-                {label}<input type="color" value={design[key]} disabled={key === "textColor" && design.goldText}
+                {label}<input type="color" value={design[key]}
                   onChange={(event) => update(key, event.currentTarget.value)}
                   className="h-9 w-full rounded-md border border-white/15 bg-slate-950 p-1 disabled:opacity-50" />
               </label>)}
               <label className="flex items-center gap-2 text-xs text-slate-200 sm:col-span-3">
-                <input type="checkbox" checked={design.goldText} onChange={(event) => update("goldText", event.currentTarget.checked)}
+                <input type="checkbox" checked={design.goldButton} onChange={(event) => update("goldButton", event.currentTarget.checked)}
                   className="size-4 accent-amber-400" />
-                Brillo dorado en el texto
+                Fondo dorado animado
               </label>
             </fieldset>
             <label className="grid gap-1 text-sm font-semibold">Animación del botón

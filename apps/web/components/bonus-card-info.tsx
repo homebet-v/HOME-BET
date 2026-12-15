@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useRef, type ButtonHTMLAttributes } from "react";
 import { NavIcon } from "@/components/nav-icon";
 import type { BonusCardDetails } from "@/lib/bonus-card";
 import { formatChips } from "@/lib/house-chips";
@@ -9,7 +9,11 @@ const percentage = new Intl.NumberFormat("es-PY", { style: "percent", maximumFra
 const date = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeStyle: "short", timeZone: "America/Asuncion" });
 const accent = "var(--casino-accent, #f2c66c)";
 
-export function BonusCardInfo({ bonus }: { bonus: BonusCardDetails }) {
+export function BonusCardInfo({ bonus, dragProps }: {
+  bonus: BonusCardDetails;
+  dragProps?: Pick<ButtonHTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp"
+    | "onPointerCancel" | "onLostPointerCapture" | "onClickCapture">;
+}) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const details = [
@@ -24,8 +28,9 @@ export function BonusCardInfo({ bonus }: { bonus: BonusCardDetails }) {
 
   return <>
     <button type="button" aria-label={`Información de ${bonus.name}`} aria-haspopup="dialog"
-      onClick={() => dialog.current?.showModal()}
-      className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" />
+      {...dragProps}
+      onClick={(event) => { if (!event.defaultPrevented) dialog.current?.showModal(); }}
+      className={`absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${dragProps ? "touch-none cursor-grab active:cursor-grabbing" : ""}`} />
     <dialog ref={dialog} aria-labelledby={title}
       className="fixed inset-0 m-auto max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-2xl border bg-[#10101c] p-0 text-white shadow-2xl backdrop:bg-black/75"
       style={{ borderColor: `color-mix(in srgb, ${accent} 42%, #21172e)` }}>
