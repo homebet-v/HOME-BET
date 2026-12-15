@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authenticate, endSession } from "@/lib/platform-actions";
 
-export function PlatformLogin({ player = false, onAuthenticated }: { player?: boolean; onAuthenticated?: () => void }) {
+export function PlatformLogin({ player = false }: { player?: boolean }) {
   const router = useRouter();
   const [register, setRegister] = useState(false);
   const [pending, setPending] = useState(false);
@@ -24,7 +24,6 @@ export function PlatformLogin({ player = false, onAuthenticated }: { player?: bo
         element.reset();
         setRegister(false);
       } else if (result.ok) {
-        onAuthenticated?.();
         router.replace(result.next ?? "/");
       }
     } catch {

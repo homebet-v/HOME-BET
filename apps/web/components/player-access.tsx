@@ -37,7 +37,7 @@ export function PlayerAccess({ appearance, open, onClose }: { appearance: Appear
       </div>
     </div>
     <div className="p-5 sm:p-6">
-      <PlatformLogin player onAuthenticated={onClose} />
+      <PlatformLogin player />
     </div>
   </dialog>;
 }

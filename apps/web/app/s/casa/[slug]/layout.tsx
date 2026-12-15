@@ -27,14 +27,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-async function PlayerWelcomePopup({ casinoId, auth }: { casinoId: string; auth: { token: string } }) {
-  const popup = await nextWelcomePopup(casinoId, auth).catch(() => null);
-  return popup && <WelcomePopupDialog key={popup.version} imageUrl={popup.imageUrl} alt={popup.alt} popup={popup} />;
-}
-
 async function CasaFrame({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
   const { slug } = await params;
-  const [house, account, player, request] = await Promise.all([casinoBySlug(slug), portalAccount(slug), portalPlayer(slug), headers()]);
+  const [house, player, request] = await Promise.all([casinoBySlug(slug), portalPlayer(slug), headers()]);
   if (!house) return <MissingHouse slug={slug} />;
   if (house.status !== "active") return <p className="p-6">Esta casa está suspendida.</p>;
   const adminUrl = `${surfaceOrigin("admin", slug, process.env.NEXT_PUBLIC_ROOT_DOMAIN)}/jugadores`;
@@ -42,15 +37,30 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
     <h1 className="text-xl font-semibold">Acceso de soporte vencido</h1>
     <a className="text-sky-300 underline" href={adminUrl}>Volver al panel</a>
   </section>;
+  const content = <Suspense fallback={<HouseFrameFromHost />}>
+    <CasaContent house={house} player={player} account={portalAccount(slug)}>{children}</CasaContent>
+  </Suspense>;
+  const popup = player && !player.base && player.session.auth !== "service"
+    ? await nextWelcomePopup(house.id, player.session.auth).catch(() => null)
+    : null;
+  return popup
+    ? <WelcomePopupDialog key={popup.version} imageUrl={popup.imageUrl} alt={popup.alt} popup={popup}>{content}</WelcomePopupDialog>
+    : content;
+}
+
+async function CasaContent({ house, player, account: accountPromise, children }: {
+  house: NonNullable<Awaited<ReturnType<typeof casinoBySlug>>>;
+  player: Awaited<ReturnType<typeof portalPlayer>>;
+  account: ReturnType<typeof portalAccount>;
+  children: ReactNode;
+}) {
+  const account = await accountPromise;
   const appearance = defaultAppearance(house.name);
   const support = player?.base;
   return (
-    <PlayerSessionProvider key={support || slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
+    <PlayerSessionProvider key={support || house.slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
       {!support && <GameAssetCache />}
       {player && !support && <PlayerDepositNotices key={player.session.profile.id} />}
-      {player && !support && player.session.auth !== "service" && <Suspense fallback={null}>
-        <PlayerWelcomePopup casinoId={house.id} auth={player.session.auth} />
-      </Suspense>}
       {player && !support && <PlayerPresence key={player.session.profile.id} />}
       <HouseFrame appearance={appearance}>
         {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">
@@ -64,11 +74,11 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
           {account && !support && <PlayerCashbackCards key={account.session.profile.id} />}
           {children}
         </main>
-        {!support && <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={slug} />}
+        {!support && <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={house.slug} />}
       </HouseFrame>
     </PlayerSessionProvider>
   );
 }
 export default function CasaLayout({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
-  return <Suspense fallback={<HouseFrameFromHost />}><CasaFrame params={params}>{children}</CasaFrame></Suspense>;
+  return <Suspense fallback={<div aria-busy="true" className="min-h-dvh bg-[#0b0d16]" />}><CasaFrame params={params}>{children}</CasaFrame></Suspense>;
 }

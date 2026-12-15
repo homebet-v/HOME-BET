@@ -2,10 +2,11 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { welcomePopupIdPattern, type WelcomePopup } from "./house-welcome-popups";
-import { adminSession, playerHouseSession } from "./platform";
-import { deleteHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
+import { adminSession, casinoBySlug } from "./platform";
+import { deleteHouseDocument, sessionCookie, supabaseRequest, uploadHouseDocument } from "./supabase";
+import { supportHeader } from "./support-path";
 
 const imageLimit = 3_000_000;
 const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -76,11 +77,14 @@ export async function saveWelcomePopup(form: FormData) {
 
 export async function claimWelcomePopup(id: string, version: string) {
   if (!welcomePopupIdPattern.test(id) || !welcomePopupIdPattern.test(version)) return false;
-  const request = await headers();
+  const [request, jar] = await Promise.all([headers(), cookies()]);
   const slug = request.get("x-homebet-slug");
-  const account = slug && request.get("x-homebet-surface") === "casa" ? await playerHouseSession(slug) : null;
-  if (!account) return false;
-  return supabaseRequest<boolean>("/rest/v1/rpc/claim_house_welcome_popup", account.session.auth, {
-    house: account.casino.id, popup: id, expected_version: version,
+  const token = jar.get(sessionCookie.access)?.value;
+  if (!slug || !token || request.has(supportHeader) || request.get("x-homebet-surface") !== "casa") return false;
+  const house = await casinoBySlug(slug);
+  if (house?.status !== "active") return false;
+  // The RPC checks the JWT, the player's house and whether this session can show the ad.
+  return supabaseRequest<boolean>("/rest/v1/rpc/claim_house_welcome_popup", { token }, {
+    house: house.id, popup: id, expected_version: version,
   });
 }
