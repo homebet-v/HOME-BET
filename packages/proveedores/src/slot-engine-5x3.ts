@@ -23,8 +23,9 @@ export const { ROWS, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEAT
 
 export const jokersEngine = createFiveReelEngine({
   rows: 3,
-  paylines: PAYLINES,
+  paylines: PAYLINES.slice(0, startingRows.length),
   specialSymbolsPay: true,
+  freeSpinsEnabled: false,
   paytable: [
     [1, 4, 8, 40],       // Gema azul
     [0, 4, 8, 40],       // Diamante celeste

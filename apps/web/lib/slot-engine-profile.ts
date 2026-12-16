@@ -22,11 +22,12 @@ const jokersBets = [500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 75_000, 10
 const jokersProfile = {
   ...editionIIProfile,
   bets: jokersBets,
+  paylines: editionII.jokersEngine.PAYLINES,
   paytable: editionII.jokersEngine.PAYTABLE, counts: [2, 3, 4, 5],
   initialGrid: [0, 1, 2, 3, 4, 5, 6, 0, 7, 2, 3, 4, 5, 1, 0],
   spin: (session: classic.SlotSession, bet: number, rtp: number) =>
     editionII.jokersEngine.spin(session, bet, rtp, wideRandomInt, jokersBets),
-  rules: "25 líneas fijas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La gema azul también paga con 2. Cada línea paga su mejor combinación una vez y los premios de distintas líneas se suman.",
+  rules: "Cinco líneas fijas: la del medio, la de arriba, la de abajo, la V y la V invertida. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La gema azul también paga con 2. Se paga la mejor combinación de cada línea y se suman las líneas ganadoras.",
 };
 const olympusBets = [500, 1000, 5000, 10_000, 25_000, 50_000, 100_000].map(chips => chips * 100);
 const olympusProfile = {

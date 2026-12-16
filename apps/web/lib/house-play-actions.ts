@@ -157,7 +157,7 @@ function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, ice
   const before = sessionForSpin(view);
   const engine = slotEngineProfile(catalogGame, iceChoice);
   const after = engine.spin(before, betCents, HOUSE_RTP_BPS);
-  return { before, charge: spinCharge(before, after, engine.bets) };
+  return { before, charge: spinCharge(before, after, engine.bets, gameSlug === "bufon-de-onix") };
 }
 
 export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlotView>> {

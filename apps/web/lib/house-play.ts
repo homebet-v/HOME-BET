@@ -37,7 +37,7 @@ export function viewToSession(view: HouseSlotView, roundId = view.lastRound?.id 
   return session;
 }
 
-export function spinCharge(before: SlotSession, after: SlotSession, allowedBets: readonly number[] = BETS) {
+export function spinCharge(before: SlotSession, after: SlotSession, allowedBets: readonly number[] = BETS, allowPaidBonus = false) {
   const round = after.lastRound;
   if (!round || before.pendingBonus) throw new Error("La ronda no tiene resultado.");
   const played = round.betCents;
@@ -47,7 +47,10 @@ export function spinCharge(before: SlotSession, after: SlotSession, allowedBets:
   if (after.freeSpins === FREE_SPINS_AWARD && before.freeSpins === 0 && after.featureBetCents !== stakeCents) throw new Error("La apuesta de los giros gratis no es válida.");
   if (before.freeSpins > 0 && after.freeSpins !== before.freeSpins - 1) throw new Error("Los giros gratis no cierran bien.");
   if (before.freeSpins === 0 && after.freeSpins !== 0 && after.freeSpins !== FREE_SPINS_AWARD) throw new Error("Los giros gratis no cierran bien.");
-  if (after.pendingBonus && (round.payoutCents !== 0 || after.freeSpins !== 0 || before.freeSpins > 0)) throw new Error("El bono no se puede guardar.");
+  if (after.pendingBonus) {
+    const paidBonus = allowPaidBonus && round.kind === "bonus";
+    if ((round.payoutCents !== 0 && !paidBonus) || after.freeSpins !== 0 || before.freeSpins > 0) throw new Error("El bono no se puede guardar.");
+  }
   if (after.pendingBonus && (after.pendingBonus.rewardCents < played || after.pendingBonus.rewardCents > played * BONUS_PAYOUT_CAP)) throw new Error("El bono supera el máximo.");
   if (round.payoutCents > played * SLOT_PAYOUT_CAP) throw new Error("El premio supera el máximo.");
   return {

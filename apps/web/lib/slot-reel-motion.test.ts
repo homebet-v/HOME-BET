@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { downwardBrakeCycles, downwardReelBrake, downwardReelBrakeLimitMs, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "./slot-reel-motion.ts";
+import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "./slot-reel-motion.ts";
 
 const rows = 3;
 const cycleRows = 8;
@@ -49,50 +49,35 @@ test("un resultado tardío en el móvil no aplasta el aterrizaje", () => {
   assert.ok(reelLandingMs(1, 0, 0, 5, true) < reelLandingMs(1, 0, 4, 5, true));
 });
 
-test("el giro hacia abajo conserva el orden de los símbolos al arrancar y frenar", () => {
+test("el giro hacia abajo muestra los símbolos finales al parar de golpe", () => {
   const from = [2, 5, 4], to = [7, 1, 6];
   const cycle = [...from, 0, 3, 1, 4, 2];
   for (const live of [false, true]) {
     for (const compact of [false, true]) {
-      const travel = reelTravel({ live, compact, rows, column: 4, cycleRows });
-      const strip = downwardReelStrip(rows, to, cycle, travel);
-      assert.equal(strip.length, travel + rows);
-      assert.deepEqual(strip.slice(travel), from);
-      assert.deepEqual(strip.slice(0, rows), to);
-      assert.ok(reelOffsetPercent(1, travel, strip.length, true) > reelOffsetPercent(0, travel, strip.length, true));
-      const waiting = downwardReelStrip(rows, null, cycle, travel);
-      assert.ok(travel - cycleRows >= rows, "el resultado queda fuera del recorrido continuo");
-      assert.deepEqual(strip.slice(travel - cycleRows, travel - cycleRows + rows), from);
-      assert.deepEqual(waiting.slice(rows), strip.slice(rows));
-      assert.equal(Math.abs(reelOffsetPercent(travel, travel, strip.length, true)), 0);
+      for (let column = 0; column < 5; column++) {
+        const travel = reelTravel({ live, compact, rows, column, cycleRows });
+        const strip = downwardReelStrip(rows, to, cycle, travel);
+        assert.equal(strip.length, travel + rows);
+        assert.deepEqual(strip.slice(travel), from);
+        assert.deepEqual(strip.slice(0, rows), to);
+        assert.ok(reelOffsetPercent(1, travel, strip.length, true) > reelOffsetPercent(0, travel, strip.length, true));
+        const waiting = downwardReelStrip(rows, null, cycle, travel);
+        assert.ok(travel - cycleRows >= rows, "el resultado queda fuera del recorrido continuo");
+        assert.deepEqual(strip.slice(travel - cycleRows, travel - cycleRows + rows), from);
+        assert.deepEqual(waiting.slice(rows), strip.slice(rows));
+        assert.equal(Math.abs(reelOffsetPercent(travel, travel, strip.length, true)), 0);
+      }
     }
   }
 });
 
-test("el frenado escalonado separa los cinco rodillos en todas las velocidades", () => {
+test("la parada escalonada conserva los intervalos de los cinco rodillos", () => {
+  const expectedIntervals = { 1: 260, 2: 215, 3: 180 };
   for (const speed of [1, 2, 3] as const) {
     const stops = Array.from({ length: 5 }, (_, column) => staggeredReelStopMs(speed, column));
     assert.ok(fastReelStepMs[speed] < mobileCruiseStepMs[speed]);
     assert.ok(stops[0] >= 200);
     const intervals = stops.slice(1).map((stop, index) => stop - stops[index]);
-    assert.ok(intervals.every(interval => interval === intervals[0] && interval >= 90));
-  }
-});
-
-test("el frenado hacia abajo conserva la fase y el orden de parada", () => {
-  for (const speed of [1, 2, 3] as const) {
-    const brakingTimes: number[] = [];
-    const extra = downwardBrakeCycles * cycleRows;
-    const travel = reelTravel({ live: false, compact: true, rows, column: 0, cycleRows }) + extra;
-    for (let step = 0; step < cycleRows * 4; step++) {
-      const phase = step / 4;
-      const { start, duration } = downwardReelBrake(speed, phase * fastReelStepMs[speed], travel, rows, cycleRows);
-      assert.ok(Math.abs((start - phase) % cycleRows) < 1e-9);
-      assert.ok(travel - start >= rows + extra && travel - start < rows + extra + cycleRows);
-      assert.ok(reelOffsetPercent(start, travel, travel + rows, true) < 0);
-      assert.ok(duration <= downwardReelBrakeLimitMs(speed, rows, cycleRows));
-      brakingTimes.push(duration);
-    }
-    assert.ok(Math.max(...brakingTimes) - Math.min(...brakingTimes) < staggeredReelStopMs(speed, 1) - staggeredReelStopMs(speed, 0));
+    assert.ok(intervals.every(interval => interval === expectedIntervals[speed]));
   }
 });

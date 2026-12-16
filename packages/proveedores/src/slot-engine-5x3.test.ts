@@ -75,6 +75,23 @@ test("los premios con líneas compartidas se cobran sumando cada línea una sola
   assert.fail("debe existir un tramo con varias líneas válidas");
 });
 
+test("Jokers paga únicamente las tres filas, la V y la V invertida", () => {
+  const lines = [[5, 6, 7, 8, 9], [0, 1, 2, 3, 4], [10, 11, 12, 13, 14], [0, 6, 12, 8, 4], [10, 6, 2, 8, 14]];
+  assert.deepEqual(jokersEngine.PAYLINES, lines);
+
+  const gridFor = (line: readonly number[]) => {
+    const grid = Array.from({ length: 15 }, (_, cell) => [1, 3, 4, 5, 0][cell % 5]);
+    line.forEach(cell => { grid[cell] = 2; });
+    return grid;
+  };
+  for (const [index, line] of lines.entries()) {
+    assert.deepEqual(jokersEngine.evaluateGrid(gridFor(line)), [{ line: index, symbol: 2, count: 5, multiplier: 40, cells: line }]);
+  }
+  const formerLine = gridFor([0, 1, 7, 3, 4]);
+  assert.deepEqual(jokersEngine.evaluateGrid(formerLine), []);
+  assert.ok(evaluateGrid(formerLine).length > 0);
+});
+
 test("Jokers aplica los ocho pagos y el Joker solo sustituye símbolos normales", () => {
   const centerWin = (symbols: number[]) => jokersEngine.evaluateGrid([
     5, 4, 3, 2, 1, ...symbols, 1, 2, 3, 4, 5,
@@ -127,9 +144,22 @@ test("Jokers liquida todos los tramos, incluidos los que pagan y activan una fun
     assert.equal(paidLine?.multiplier, engine.PAYTABLE[outcome.symbol][outcome.count - 2]);
     assert.equal(round.payoutCents, bet * outcome.multiplier);
     assert.equal(next.balanceCents, newSession().balanceCents - bet + round.payoutCents);
-    assert.equal(next.freeSpins, outcome.symbol === 7 ? FREE_SPINS_AWARD : 0);
+    assert.equal(next.freeSpins, 0);
     assert.equal(Boolean(next.pendingBonus), outcome.symbol === 6);
-    ticket += (rtp - 800) * outcome.weight;
+    assert.equal(round.kind, outcome.symbol === 6 ? "bonus" : "win");
+    ticket += (rtp - 300) * outcome.weight;
+  }
+  for (const [edge, kind] of [[ticket, "bonus"], [ticket + engine.FEATURE_TICKETS, "loss"]] as const) {
+    const random = seeded(edge);
+    let initial = true;
+    const next = engine.spin(newSession(), bet, rtp, (max) => {
+      if (!initial) return random(max);
+      initial = false;
+      return edge;
+    });
+    assert.equal(next.lastRound?.kind, kind);
+    assert.equal(next.freeSpins, 0);
+    assert.equal(next.lastRound?.payoutCents, 0);
   }
   let freeTicket = 0;
   for (const outcome of engine.OUTCOMES) {

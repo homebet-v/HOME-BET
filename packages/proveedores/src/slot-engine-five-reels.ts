@@ -19,9 +19,13 @@ export function createFiveReelEngine(config: {
   paylines: readonly (readonly number[])[];
   paytable: readonly (readonly number[])[];
   specialSymbolsPay?: boolean;
+  freeSpinsEnabled?: boolean;
 }) {
   const COLUMNS = 5, ROWS = config.rows, PAYLINES = config.paylines, PAYTABLE = config.paytable;
   const specialSymbolsPay = config.specialSymbolsPay === true;
+  const freeSpinsAward = config.freeSpinsEnabled === false ? 0 : FREE_SPINS_AWARD;
+  const averageBonusMultiplier = 3;
+  const randomFeatureRtpBps = (freeSpinsAward + averageBonusMultiplier) * 100;
   const minimumCount = specialSymbolsPay ? 2 : 3;
   if (ROWS !== 3 && ROWS !== 5) throw new Error("Cantidad de filas inválida.");
   if (!PAYLINES.length || new Set(PAYLINES.map(line => line.join(","))).size !== PAYLINES.length || PAYLINES.some(line => line.length !== 5 || line.some((cell, column) => !Number.isInteger(cell) || cell < 0 || cell >= COLUMNS * ROWS || cell % COLUMNS !== column || (column > 0 && Math.abs(Math.floor(cell / COLUMNS) - Math.floor(line[column - 1] / COLUMNS)) > 1)))) throw new Error("Líneas fijas inválidas.");
@@ -55,10 +59,11 @@ export function createFiveReelEngine(config: {
   // Paid Joker and Bonus lines can also award a feature. Free spins use a
   // separate pool because they pay their lines without retriggering features.
   const weightedFeaturePayout = specialSymbolsPay ? OUTCOMES.reduce((sum, { symbol, count, weight }) =>
-    sum + (count >= 3 ? weight * (symbol === 7 ? FREE_SPINS_AWARD : symbol === 6 ? 3 : 0) : 0), 0) : 0;
+    sum + (count >= 3 ? weight * (symbol === 7 ? freeSpinsAward : symbol === 6 ? averageBonusMultiplier : 0) : 0), 0) : 0;
   const TICKET_COUNT = (weightedPayout + weightedFeaturePayout) * 10000;
   const freeTicketCount = weightedPayout * 10000;
   const FEATURE_TICKETS = TICKET_COUNT / 100;
+  const freeSpinTickets = freeSpinsAward > 0 ? FEATURE_TICKETS : 0;
   const safe = (value: number) => Number.isSafeInteger(value) && value >= 0;
   function draw(rng: RandomInt, max: number) {
     const value = rng(max);
@@ -86,8 +91,8 @@ export function createFiveReelEngine(config: {
   }
   function expectedRtp(rtpBps: number) {
     validateRtp(rtpBps);
-    const normal = (rtpBps - 800) * (weightedPayout + weightedFeaturePayout) / TICKET_COUNT;
-    return normal + FEATURE_TICKETS / TICKET_COUNT * FREE_SPINS_AWARD + FEATURE_TICKETS / TICKET_COUNT * 3;
+    const normal = (rtpBps - randomFeatureRtpBps) * (weightedPayout + weightedFeaturePayout) / TICKET_COUNT;
+    return normal + randomFeatureRtpBps / 10000;
   }
   function makeGrid(rng: RandomInt, kind: SlotRound["kind"], outcome?: typeof OUTCOMES[number]) {
     if (outcome?.fixedGrid) return { grid: [...outcome.fixedGrid], wins: outcome.wins };
@@ -120,13 +125,16 @@ export function createFiveReelEngine(config: {
     const ticket = draw(rng, isFree ? freeTicketCount : TICKET_COUNT);
     let threshold = 0;
     let outcome: typeof OUTCOMES[number] | undefined;
-    for (const candidate of OUTCOMES) { threshold += (isFree ? 10000 : rtp - 800) * candidate.weight; if (ticket < threshold) { outcome = candidate; break; } }
+    for (const candidate of OUTCOMES) { threshold += (isFree ? 10000 : rtp - randomFeatureRtpBps) * candidate.weight; if (ticket < threshold) { outcome = candidate; break; } }
     let kind: SlotRound["kind"] = outcome ? "win" : "loss";
     if (specialSymbolsPay && !isFree && outcome && outcome.count >= 3) {
-      if (outcome.symbol === 7) kind = "free-spins";
+      if (outcome.symbol === 7 && freeSpinsAward > 0) kind = "free-spins";
       if (outcome.symbol === 6) kind = "bonus";
     }
-    if (!outcome && !isFree) { if (ticket < threshold + FEATURE_TICKETS) kind = "free-spins"; else if (ticket < threshold + 2 * FEATURE_TICKETS) kind = "bonus"; }
+    if (!outcome && !isFree) {
+      if (ticket < threshold + freeSpinTickets) kind = "free-spins";
+      else if (ticket < threshold + freeSpinTickets + FEATURE_TICKETS) kind = "bonus";
+    }
     const { grid, wins } = makeGrid(rng, kind, outcome);
     const payoutCents = wins.reduce((sum, win) => sum + bet * win.multiplier, 0);
     const bonusReward = kind === "bonus" ? bet * (draw(rng, 5) + 1) : 0;
@@ -135,11 +143,11 @@ export function createFiveReelEngine(config: {
     const totalPaidCents = session.totalPaidCents + payoutCents;
     if (![balanceCents, totalBetCents, totalPaidCents, bonusReward].every(safe)) throw new Error("El importe supera el rango permitido.");
     const round: SlotRound = { id: session.rounds + 1, kind, grid, betCents: bet, payoutCents, wins, isFree, rtpBps: rtp };
-    return { balanceCents, totalBetCents, totalPaidCents, lastRound: round, rounds: round.id, freeSpins: kind === "free-spins" ? FREE_SPINS_AWARD : Math.max(0, session.freeSpins - 1), featureBetCents: kind === "free-spins" ? bet : session.featureBetCents, featureRtpBps: kind === "free-spins" ? rtp : session.featureRtpBps, pendingBonus: kind === "bonus" ? { rewardCents: bonusReward, roundId: round.id } : null };
+    return { balanceCents, totalBetCents, totalPaidCents, lastRound: round, rounds: round.id, freeSpins: kind === "free-spins" ? freeSpinsAward : Math.max(0, session.freeSpins - 1), featureBetCents: kind === "free-spins" ? bet : session.featureBetCents, featureRtpBps: kind === "free-spins" ? rtp : session.featureRtpBps, pendingBonus: kind === "bonus" ? { rewardCents: bonusReward, roundId: round.id } : null };
   }
 
   if (!Number.isSafeInteger(TICKET_COUNT) || TICKET_COUNT <= 0 || !Number.isInteger(FEATURE_TICKETS)) throw new Error("Distribución de premios inválida.");
   const allWeights = OUTCOMES.reduce((sum, outcome) => sum + outcome.weight, 0);
-  if (10000 * allWeights > freeTicketCount || 9000 * allWeights + 2 * FEATURE_TICKETS > TICKET_COUNT) throw new Error("La distribución supera los tickets disponibles.");
+  if (10000 * allWeights > freeTicketCount || (9800 - randomFeatureRtpBps) * allWeights + freeSpinTickets + FEATURE_TICKETS > TICKET_COUNT) throw new Error("La distribución supera los tickets disponibles.");
   return { COLUMNS, ROWS, PAYLINES, PAYTABLE, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, spin };
 }

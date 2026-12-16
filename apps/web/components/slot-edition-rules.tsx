@@ -15,7 +15,7 @@ export function SlotEditionRules({ game, theme, bet, format }: { game: SlotGame;
   const pages = Math.ceil(PAYLINES.length / pageSize);
   const currentPage = Math.min(page, pages - 1);
   const firstLine = currentPage * pageSize;
-  const [tab, setTab] = useState<"pays" | "lines" | "features">("pays");
+  const [tab, setTab] = useState<"pays" | "lines" | "features">(jokers ? "lines" : "pays");
   return <>
     <h2 className="font-bold">Edición {engine.edition} · Reglas y pagos</h2>
     <p className="slot-rules-intro">{engine.rules}</p>
@@ -43,9 +43,10 @@ export function SlotEditionRules({ game, theme, bet, format }: { game: SlotGame;
       </svg></div>)}
     </div> : <div className="slot-edition-specials">
       <p><strong>{jokers ? "Joker (WILD)" : "WILD"}:</strong> sustituye símbolos normales y se toma el mayor pago de cada línea. Tres WILD activan «{theme.bonus.title}», con un premio de 1× a 5× fijado antes de elegir.{jokers && " También paga combinaciones de Joker según la tabla."}</p>
-      <p><strong>Giros gratis:</strong> {jokers ? "Tres símbolos Bonus" : "Tres sellos"} en cualquier posición dan {FREE_SPINS_AWARD} giros con la apuesta y RTP que los activaron. No se descuentan fichas ni se reactivan funciones durante esos giros.{jokers && " Bonus también paga combinaciones propias y el Joker no lo sustituye."}</p>
+      {jokers ? <p><strong>Símbolo Bonus:</strong> paga sus combinaciones de izquierda a derecha en las líneas activas. El Joker no lo sustituye.</p>
+        : <p><strong>Giros gratis:</strong> Tres sellos en cualquier posición dan {FREE_SPINS_AWARD} giros con la apuesta y RTP que los activaron. No se descuentan fichas ni se reactivan funciones durante esos giros.</p>}
     </div>}
     {tab === "lines" && pages > 1 && <div className="slot-edition-line-pages"><button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} aria-label="Ver líneas anteriores">Anterior</button><span aria-live="polite">{firstLine + 1}–{Math.min(firstLine + pageSize, PAYLINES.length)} de {PAYLINES.length}</span><button type="button" disabled={currentPage === pages - 1} onClick={() => setPage(currentPage + 1)} aria-label="Ver líneas siguientes">Siguiente</button></div>}
-    <p className="slot-pay-caption">{tab === "pays" ? "Cada fila indica cantidad · multiplicador y premio en fichas." : tab === "lines" ? `Las ${PAYLINES.length} líneas están incluidas en cada giro.` : "Durante los giros gratis no se vuelven a activar bonos ni giros gratis."}</p>
+    {!(jokers && tab === "features") && <p className="slot-pay-caption">{tab === "pays" ? "Cada fila indica cantidad · multiplicador y premio en fichas." : tab === "lines" ? `Las ${PAYLINES.length} líneas están incluidas en cada giro.` : "Durante los giros gratis no se vuelven a activar bonos ni giros gratis."}</p>}
   </>;
 }

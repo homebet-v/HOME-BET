@@ -518,7 +518,7 @@ export const slotDemoOnlyGames: readonly SlotGame[] = [{
   banner: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
   cover: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
   loading: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
-  scene: "/images/slots/bufon-de-onix/skin-v2/scene-jokers-swells.png",
+  scene: "/images/slots/bufon-de-onix/skin-v2/scene-jokers-blue.webp",
   sprite: "/images/slots/bufon-de-onix/jokers-symbols-styled-v3.webp",
   icon: "/images/slots/bufon-de-onix/icon.webp",
   symbolAtlas: { columns: 4, order: [7, 6, 5, 4, 3, 2, 1, 0] },

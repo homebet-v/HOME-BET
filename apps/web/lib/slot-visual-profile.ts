@@ -32,6 +32,7 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
     integratedTitle,
     button: `${directory}/button.webp`,
+    speedButton: game.slug === "bufon-de-onix" ? `${directory}/speed-button.webp` : undefined,
     spin: `${directory}/spin.webp`,
     chip: `${directory}/chip.webp`,
   };
@@ -40,7 +41,7 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
 export function slotStartupImages(game: SlotGame, visual: ReturnType<typeof slotVisualProfile>) {
   return [...new Set([
     visual.scene, game.sprite, game.banner, visual.button, visual.spin,
-    visual.chip, visual.title, ...visual.prizeBadges,
+    visual.chip, visual.title, ...visual.prizeBadges, ...(visual.speedButton ? [visual.speedButton] : []),
   ])];
 }
 

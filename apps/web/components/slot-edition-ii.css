@@ -41,9 +41,124 @@
 .slot-player[data-game="bufon-de-onix"] .slot-board-stage {
   margin-top: clamp(12px, calc(50dvh - min(30vw, 136px) - 86px), min(280px, max(24px, calc(100dvh - 500px))));
 }
-.slot-player[data-game="bufon-de-onix"] .slot-balance-strip.slot-stats-panel {
-  grid-template-columns: minmax(0, 13rem);
+.slot-player[data-game="bufon-de-onix"] .jokers-game-header {
+  position: sticky;
+  z-index: 25;
+  top: 0;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 10px;
+  padding: max(6px, env(safe-area-inset-top)) 8px 6px;
+  background: linear-gradient(180deg, #13091efa, #1e0c2fe8);
 }
+
+.jokers-game-island {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.3vw, 8px);
+  max-width: 100%;
+  padding: 3px 4px;
+  border: 1px solid #a52cff;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #381158, #1e0a33);
+  box-shadow: 0 0 12px #961aff66, 0 3px 8px #0009;
+}
+
+.jokers-game-brand {
+  width: clamp(64px, 17vw, 100px);
+  min-width: 0;
+  height: 28px;
+  object-fit: contain;
+}
+
+.jokers-game-balance {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff5ff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.jokers-game-balance svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #f7ca69;
+}
+
+.jokers-game-balance small {
+  display: block;
+  margin-bottom: 2px;
+  color: #e6b9fb;
+  font-size: 8px;
+  text-transform: uppercase;
+}
+
+.jokers-game-balance strong { font-size: clamp(13px, 3.1vw, 17px); }
+
+.jokers-game-island > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(32px, 9vw, 36px);
+  height: clamp(32px, 9vw, 36px);
+  border: 1px solid #b04bf0a6;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #781cbe, #430e76);
+  color: #fff5ff;
+}
+
+.jokers-game-island > button:hover { background: #8a28cc; }
+.jokers-game-island > button:focus-visible { outline: 2px solid #ffe197; outline-offset: 2px; }
+.jokers-game-island > button svg { width: 19px; height: 19px; }
+
+.jokers-game-island > .slot-lumen-header-button {
+  border-color: #dbaa54;
+  background: radial-gradient(ellipse at top, #9f307e, #4b145d 50%, #260b38);
+  color: #ffe197;
+  font-weight: 700;
+  box-shadow: inset 0 0 6px #f2bc634d;
+}
+
+.jokers-game-island > .slot-lumen-header-button:is(:hover, [aria-pressed="true"], [aria-expanded="true"]) {
+  border-color: #ffdd86;
+  box-shadow: inset 0 0 8px #ffd07e6b, 0 0 6px #fdb84b6b;
+}
+
+.jokers-game-notice {
+  flex-basis: 100%;
+  color: #ffd6e5;
+  font-size: 12px;
+  text-align: center;
+}
+
+.slot-player[data-game="bufon-de-onix"]:fullscreen {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 270px;
+}
+
+.slot-player[data-game="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-layout-grid > .jokers-spin-button {
+  display: block;
+  padding: 0;
+  border: 1px solid #8a58bd;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, #402061, #210c37 72%);
+  color: #fff9ff;
+  box-shadow: inset 0 0 13px #a55ce442, 0 3px 8px #150820b3;
+  filter: none;
+}
+
+.jokers-spin-button:focus-visible { outline: 2px solid #e7baff; outline-offset: 3px; }
+.jokers-spin-face { display: block; width: 100%; height: 100%; }
+.jokers-spin-caption { fill: currentColor; font-size: 12px; font-weight: 900; letter-spacing: .1em; }
+.jokers-spin-arrows { transform-box: view-box; transform-origin: center; }
 
 .jokers-paytable {
   --jokers-logo-border-gap: clamp(42px, 13%, 100px);
@@ -195,6 +310,12 @@
   white-space: nowrap;
 }
 
+.jokers-paytable-card dl > [data-paid] dd {
+  color: #fff4c8;
+  text-decoration: underline;
+  text-underline-offset: .12em;
+}
+
 .jokers-paytable-card dt {
   color: inherit;
   font-size: .8em;
@@ -222,6 +343,7 @@
   width: 100%;
   max-width: none;
   padding-inline: 0;
+  padding-block-start: clamp(18px, 4vw, 30px);
 }
 
 /* Published frame paints at 93% × scale 112% of the board. The outer 0.5% of the file is transparent, so the board is a little wider and the player clips that fringe. */
@@ -354,12 +476,6 @@
 .slot-player[data-game="bufon-de-onix"] .slot-reel-track[data-fast-spin="cruise"] .slot-symbol {
   filter: blur(5px);
   scale: 1 1.45;
-}
-
-.slot-player[data-game="bufon-de-onix"] .slot-reel-track[data-fast-spin="braking"] .slot-symbol {
-  filter: blur(0);
-  scale: 1;
-  transition: filter var(--reel-brake-duration) ease-out, scale var(--reel-brake-duration) ease-out;
 }
 
 .slot-player[data-game="bufon-de-onix"] .slot-paylines {
