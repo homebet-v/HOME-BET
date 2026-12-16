@@ -8,6 +8,39 @@
 .slot-player[data-engine="5x3"] .slot-prize-details p { font-size: 9px; }
 .slot-player[data-engine="5x3"] .slot-prize-details small { font-size: 8px; }
 .slot-player[data-engine="5x3"] .slot-bonus-layer > .slot-bonus { min-height: 260px; max-height: min(420px, 70dvh); }
+
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-layer > .slot-bonus {
+  border-color: #8ce8ff;
+  background:
+    linear-gradient(#07130b33, #07130b66),
+    #07130b url("/images/slots/bufon-de-onix/identity-v3/bonus-background.png") center / cover no-repeat;
+  box-shadow: 0 0 12px #59d7ff73, 0 20px 60px #0009;
+  font-weight: 700;
+  scrollbar-width: none;
+}
+
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-layer > .slot-bonus::-webkit-scrollbar {
+  display: none;
+}
+
+.slot-player[data-game="bufon-de-onix"] .slot-bonus .slot-bonus-option {
+  border-color: #ef4d64;
+  background: #39090d url("/images/slots/bufon-de-onix/identity-v3/bonus-option-background.png") center / cover no-repeat;
+  box-shadow: 0 0 7px #f12d463d;
+}
+
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-option:is(:hover:not(:disabled), :focus-visible, .is-chosen) {
+  border-color: #ff8392;
+  box-shadow: 0 0 10px #f12d4666;
+}
+
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > strong {
+  color: #ffd34d;
+  -webkit-text-stroke: 0.075em #000;
+  paint-order: stroke fill;
+  text-shadow: 0 0 8px #ffc73366, 0 2px 3px #0009;
+}
+
 .slot-edition-bet-note { color: #ffe4a4; font-size: 10px; line-height: 1.5; }
 .slot-edition-rule-tabs { display: flex; gap: 6px; }
 .slot-edition-rule-tabs button { flex: 1; min-height: 36px; padding: 5px; border: 1px solid #ffffff30; border-radius: 9px; background: #0005; color: #f2e5bd; font-size: 10px; }
@@ -146,6 +179,7 @@
 
 .jokers-game-island > button,
 .jokers-auto-counts label > span,
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > button,
 .slot-player[data-game="bufon-de-onix"] .slot-auto-start,
 .slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button {
   border: 1px solid #b04bf0a6;
@@ -162,6 +196,7 @@
 
 .jokers-game-island > button:hover,
 .jokers-auto-counts label:hover > span,
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > button:hover,
 .slot-player[data-game="bufon-de-onix"] .slot-auto-start:hover,
 .slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button:hover { background: #8a28cc; }
 
@@ -174,6 +209,7 @@
 
 .jokers-game-island > button:focus-visible,
 .jokers-auto-counts input:focus-visible + span,
+.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > button:focus-visible,
 .slot-player[data-game="bufon-de-onix"] .slot-auto-start:focus-visible,
 .slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button:focus-visible { outline: 2px solid #ffe197; outline-offset: 2px; }
 .jokers-game-island > button svg { width: 19px; height: 19px; }
@@ -218,6 +254,10 @@
 .slot-player[data-game="bufon-de-onix"] :is(.slot-chip-card, .slot-auto-panel) {
   border-color: #8ce8ff;
   box-shadow: 0 0 12px #59d7ff73, 0 16px 50px #000b, inset 0 0 8px #8ce8ff33;
+}
+
+.slot-player[data-game="bufon-de-onix"] .slot-chip-eyebrow {
+  display: none;
 }
 
 .slot-player[data-game="bufon-de-onix"] .slot-selected-chip-wrap {
@@ -321,19 +361,19 @@
   filter: drop-shadow(0 2px 3px #150820b3);
 }
 
-.slot-player[data-game="bufon-de-onix"] :is(.jokers-control-art, .slot-chip-confirm)::before,
-.slot-player[data-game="bufon-de-onix"] :is(.jokers-control-art, .slot-chip-confirm)::after {
+.slot-player[data-game="bufon-de-onix"] .jokers-control-art::before,
+.slot-player[data-game="bufon-de-onix"] .jokers-control-art::after {
   content: "";
   position: absolute;
-  mask: var(--jokers-control-mask) center / var(--jokers-control-mask-size, contain) no-repeat;
+  mask: var(--jokers-control-mask) center / contain no-repeat;
 }
 
-.slot-player[data-game="bufon-de-onix"] :is(.jokers-control-art, .slot-chip-confirm)::before {
+.slot-player[data-game="bufon-de-onix"] .jokers-control-art::before {
   inset: 0;
   background: var(--jokers-control-edge);
 }
 
-.slot-player[data-game="bufon-de-onix"] :is(.jokers-control-art, .slot-chip-confirm)::after {
+.slot-player[data-game="bufon-de-onix"] .jokers-control-art::after {
   inset: 1px;
   background: var(--jokers-control-face);
   box-shadow: var(--jokers-control-glow);
@@ -353,23 +393,14 @@
 }
 
 .slot-player[data-game="bufon-de-onix"] .slot-chip-confirm {
-  --jokers-control-mask: var(--slot-button-art);
-  --jokers-control-mask-size: 100% 100%;
-}
-
-.slot-player[data-game="bufon-de-onix"] .slot-chip-confirm {
-  position: relative;
-  isolation: isolate;
   display: block;
   width: min(72%, 230px);
   margin-inline: auto;
-  background: none;
+  border: 1px solid var(--jokers-control-edge);
+  border-radius: 35px;
+  background: var(--jokers-control-face);
   color: var(--jokers-control-ink);
-}
-
-.slot-player[data-game="bufon-de-onix"] .slot-chip-confirm::before,
-.slot-player[data-game="bufon-de-onix"] .slot-chip-confirm::after {
-  z-index: -1;
+  box-shadow: var(--jokers-control-glow);
 }
 
 .slot-player[data-game="bufon-de-onix"] .slot-auto-action::before {
@@ -806,7 +837,48 @@
 .slot-player[data-engine="5x3"] .slot-lumen-metrics { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-control-dock.slot-control-dock-theme { margin-inline: 8px; margin-top: clamp(0px, calc((100dvh - 560px) * 0.08), 20px); }
 .slot-player[data-game="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme {
-  padding-block-start: clamp(28.08px, 5.46dvh, 49.92px);
+  padding-block-start: 0;
+}
+
+.jokers-dock-feedback {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: clamp(28.08px, 5.46dvh, 49.92px);
+  padding-block: 3px;
+}
+
+.jokers-dock-feedback > .jokers-game-status {
+  justify-self: center;
+  width: 60%;
+  margin: 0;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #ff9b32;
+  color: #000;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.jokers-winning-combination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 1vw, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.jokers-winning-combination > li {
+  position: relative;
+  width: clamp(23px, 4.6dvh, 43px);
+  aspect-ratio: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) {
