@@ -28,6 +28,7 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     secondary: coral ? "#ffe4a4" : theme.secondary,
     surface: coral ? "#031b2b" : theme.surface,
     prizeBadges: badgesFor(sourceSlug),
+    prizeCard: game.slug === "bufon-de-onix" ? `${directory}/win-card.webp` : undefined,
     scene: game.scene ?? (remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`),
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
     integratedTitle,
@@ -39,9 +40,10 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
 }
 
 export function slotStartupImages(game: SlotGame, visual: ReturnType<typeof slotVisualProfile>) {
+  const prizeImages = visual.prizeCard ? [visual.prizeCard] : visual.prizeBadges;
   return [...new Set([
     visual.scene, game.sprite, game.banner, visual.button, visual.spin,
-    visual.chip, visual.title, ...visual.prizeBadges, ...(visual.speedButton ? [visual.speedButton] : []),
+    visual.chip, visual.title, ...prizeImages, ...(visual.speedButton ? [visual.speedButton] : []),
   ])];
 }
 

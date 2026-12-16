@@ -294,6 +294,13 @@
   text-shadow: 0 1px 1px #3913219e;
 }
 
+.slot-player[data-game="bufon-de-onix"] .slot-prize-total .slot-prize-number {
+  color: #fcf434;
+  -webkit-text-stroke: .075em #000;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px #0009;
+}
+
 .jokers-paytable-card[data-winning] dl {
   text-shadow: 0 1px 1px #3913219e, 0 0 4px #fff1a8;
 }

@@ -80,19 +80,22 @@ function AnimatedPrizeAmount({ amount, format, duration = 1400 }: { amount: numb
   return <><span ref={number} className="slot-prize-number" style={{ "--prize-characters": Math.max(5, format(amount).length) } as CSSProperties} aria-hidden="true">{format(0)}</span><span className="sr-only">{format(amount)}</span></>;
 }
 
-export function SlotPrizeCard({ game, theme, amount, format, duration, children, badge, onDismiss, unit = "fichas demo" }: {
-  game: SlotGame; theme: SlotTheme; amount: number; format: (amount: number) => string; duration: number; children: ReactNode; badge?: string; onDismiss?: () => void; unit?: string;
+export function SlotPrizeCard({ game, theme, amount, format, duration, children, art, badge, onDismiss, unit = "fichas demo" }: {
+  game: SlotGame; theme: SlotTheme; amount: number; format: (amount: number) => string; duration: number; children: ReactNode; art?: string; badge?: string; onDismiss?: () => void; unit?: string;
 }) {
   const badgeStyle = game.prizeSymbol === undefined
     ? badge ? { backgroundImage: `url("${badge}")` } : undefined
     : { ...slotSymbolStyle(game, game.prizeSymbol), width: "auto", aspectRatio: "1" };
-  return <section className={`slot-prize-card ${badgeStyle ? "has-prize-art" : ""}`} aria-label="Premio ganado">
-    {badgeStyle && <div className="slot-prize-badge" aria-hidden="true"><i /><span style={badgeStyle} /><i /></div>}
-    <div className="slot-prize-decoration" aria-hidden="true"><span>{theme.emblem}</span><span>{theme.emblem}</span></div>
-    <p className="slot-prize-game">{game.name}</p>
-    <h2 className="slot-prize-heading">¡Ganaste!</h2>
+  const cardClass = art ? "is-illustrated" : badgeStyle ? "has-prize-art" : "";
+  return <section className={`slot-prize-card ${cardClass}`} style={art ? { backgroundImage: `url("${art}")` } : undefined} aria-label="Premio ganado">
+    {!art && <>
+      {badgeStyle && <div className="slot-prize-badge" aria-hidden="true"><i /><span style={badgeStyle} /><i /></div>}
+      <div className="slot-prize-decoration" aria-hidden="true"><span>{theme.emblem}</span><span>{theme.emblem}</span></div>
+      <p className="slot-prize-game">{game.name}</p>
+      <h2 className="slot-prize-heading">¡Ganaste!</h2>
+    </>}
     <p className="slot-prize-total" role="status" aria-atomic="true"><span className="sr-only">Premio ganado: </span><AnimatedPrizeAmount amount={amount} format={format} duration={duration} /><span className="slot-prize-unit">{unit}</span></p>
-    <div className="slot-prize-details">{children}</div>
+    <div className={art ? "sr-only" : "slot-prize-details"}>{children}</div>
     {onDismiss && <button type="button" className="slot-prize-dismiss" aria-label="Cerrar premio y ver los rodillos" onClick={onDismiss}><span className="sr-only">Tocá para cerrar el premio</span></button>}
   </section>;
 }
