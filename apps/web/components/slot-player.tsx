@@ -34,6 +34,9 @@ import "./slot-pixel-skin.css";
 import "./slot-pop-skin.css";
 
 const chips = (cents: number) => new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(cents / 100);
+const autoSpinCounts = [10, 20, 50, 100] as const;
+const jokersAutoSpinCounts = [...autoSpinCounts, 250] as const;
+type AutoLimits = { start: number; loss: number; profit: number };
 const jokersFeatureSymbols: Partial<Record<SlotRound["kind"], number>> = { bonus: 6, "free-spins": 7 };
 function SymbolTile({ game, symbol, className = "" }: { game: SlotGame; symbol: number; className?: string }) {
   return <span role="img" aria-label={game.symbols[symbol]} className={`slot-symbol ${className}`} style={slotSymbolStyle(game, symbol)} />;
@@ -274,7 +277,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const [lossLimit, setLossLimit] = useState("2000");
   const [profitLimit, setProfitLimit] = useState("3000");
   const [autoRemaining, setAutoRemaining] = useState(0);
-  const auto = useRef({ remaining: 0, start: 0, loss: 0, profit: 0 });
+  const auto = useRef<{ remaining: number; limits: AutoLimits | null }>({ remaining: 0, limits: null });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishSpin = useRef<(() => void) | null>(null);
   const stoppedReels = useRef(new Set<number>());
@@ -361,7 +364,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
     return () => document.removeEventListener("visibilitychange", stop);
   }, [stopAuto]);
   useEffect(() => {
-    if (autoOpen && isPolished) autoForm.current?.querySelector("select")?.focus({ preventScroll: true });
+    if (autoOpen && isPolished) autoForm.current?.querySelector<HTMLElement>(".jokers-auto-counts input:checked, select")?.focus({ preventScroll: true });
     if (autoOpen && !isPolished) autoForm.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }, [autoOpen, isPolished]);
   useEffect(() => {
@@ -422,10 +425,11 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
           setMessage(round.kind === "free-spins" ? "¡Cinco giros gratis! Conservan la apuesta que los activó." : round.kind === "bonus" ? `¡${theme.bonus.title}! Elegí una opción para descubrir tu premio.` : round.payoutCents ? `¡Ganaste ${chips(round.payoutCents)} fichas!` : round.isFree ? `Giro gratis terminado. Quedan ${next.freeSpins}.` : "");
           if (auto.current.remaining > 0) {
             auto.current.remaining--;
-            const delta = next.balanceCents - auto.current.start;
+            const { limits } = auto.current;
+            const delta = limits ? next.balanceCents - limits.start : 0;
             if (round.kind === "bonus" || round.kind === "free-spins") stopAuto();
-            else if (delta <= -auto.current.loss) stopAuto("Autojuego detenido: alcanzaste el límite de pérdida.");
-            else if (delta >= auto.current.profit) stopAuto("Autojuego detenido: alcanzaste la meta de ganancia.");
+            else if (limits && delta <= -limits.loss) stopAuto("Autojuego detenido: alcanzaste el límite de pérdida.");
+            else if (limits && delta >= limits.profit) stopAuto("Autojuego detenido: alcanzaste la meta de ganancia.");
             else if (next.balanceCents < bet && !next.freeSpins) stopAuto("Autojuego detenido: fichas insuficientes.");
             else setAutoRemaining(auto.current.remaining);
           }
@@ -491,10 +495,11 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
         else setMessage(round.kind === "free-spins" ? "¡Cinco giros gratis! Conservan la apuesta que los activó." : round.kind === "bonus" ? `¡${theme.bonus.title}! Elegí una opción para descubrir tu premio.` : round.payoutCents ? `¡Ganaste ${chips(round.payoutCents)} fichas!` : round.isFree ? `Giro gratis terminado. Quedan ${next.freeSpins}.` : "");
         if (auto.current.remaining > 0) {
           auto.current.remaining--;
-          const delta = next.balanceCents - auto.current.start;
+          const { limits } = auto.current;
+          const delta = limits ? next.balanceCents - limits.start : 0;
           if (round.kind === "bonus" || round.kind === "free-spins") stopAuto();
-          else if (delta <= -auto.current.loss) stopAuto("Autojuego detenido: alcanzaste el límite de pérdida.");
-          else if (delta >= auto.current.profit) stopAuto("Autojuego detenido: alcanzaste la meta de ganancia.");
+          else if (limits && delta <= -limits.loss) stopAuto("Autojuego detenido: alcanzaste el límite de pérdida.");
+          else if (limits && delta >= limits.profit) stopAuto("Autojuego detenido: alcanzaste la meta de ganancia.");
           else if (next.balanceCents < bet && !next.freeSpins) stopAuto("Autojuego detenido: fichas insuficientes.");
           else setAutoRemaining(auto.current.remaining);
         }
@@ -531,10 +536,14 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
     return () => clearTimeout(task);
   }, [autoRemaining, spinning, ready, session.pendingBonus, session.lastRound, prizeReadyRound, performSpin, speed, quickAuto]);
   function startAuto() {
-    const loss = Number(lossLimit) * 100, profit = Number(profitLimit) * 100;
-    if (!Number.isSafeInteger(loss) || !Number.isSafeInteger(profit) || loss <= 0 || profit <= 0) { setMessage("Definí límites positivos de pérdida y ganancia."); return; }
+    let limits: AutoLimits | null = null;
+    if (!jokers) {
+      const loss = Number(lossLimit) * 100, profit = Number(profitLimit) * 100;
+      if (!Number.isSafeInteger(loss) || !Number.isSafeInteger(profit) || loss <= 0 || profit <= 0) { setMessage("Definí límites positivos de pérdida y ganancia."); return; }
+      limits = { start: sessionRef.current.balanceCents, loss, profit };
+    }
     if (spinLock.current || spinning || sessionRef.current.pendingBonus || bonusReveal || betOpen || sessionRef.current.freeSpins) return;
-    auto.current = { remaining: autoCount, start: sessionRef.current.balanceCents, loss, profit };
+    auto.current = { remaining: autoCount, limits };
     setAutoRemaining(autoCount); setAutoOpen(false); setMessage(`Autojuego: ${autoCount} giros como máximo.`);
   }
   function pickBonus(choice: number) {
@@ -797,7 +806,31 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
 
 
         {isPolished && !visual.integratedTitle && !jokers && <SkinRoundMetrics bet={activeBet} payout={session.lastRound?.payoutCents ?? 0} spinning={spinning} lines={centerOnly ? 1 : PAYLINES.length} cluster={clusters} format={chips} />}
-        {autoOpen && !autoRemaining && <form ref={autoForm} className="slot-settings-panel slot-auto-panel grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs" onSubmit={(event) => { event.preventDefault(); startAuto(); }}>{isPolished && <><button type="button" className="slot-settings-close" aria-label="Cerrar configuración de autojuego" onClick={() => setAutoOpen(false)}>×</button><h2 className="col-span-2 font-bold">Autojuego</h2></>}<label className="col-span-2 grid gap-1 text-slate-300">Máximo de giros<select value={autoCount} onChange={(event) => setAutoCount(Number(event.target.value))} className={buttonClass}>{[10, 20, 50, 100].map((count) => <option key={count} value={count}>{count} giros</option>)}</select></label><label className="grid gap-1 text-slate-300">Parar al perder<input required type="number" min="1" step="1" value={lossLimit} onChange={(event) => setLossLimit(event.target.value)} className="min-w-0 rounded-lg border border-white/15 bg-black/30 p-2" /></label><label className="grid gap-1 text-slate-300">Parar al ganar<input required type="number" min="1" step="1" value={profitLimit} onChange={(event) => setProfitLimit(event.target.value)} className="min-w-0 rounded-lg border border-white/15 bg-black/30 p-2" /></label><p className="col-span-2 text-[10px] leading-5 text-slate-400">Los límites se miden desde el saldo al iniciar. Se detiene en bonos, giros gratis, saldo insuficiente o al ocultar esta pestaña. Nunca hay autojuego infinito.</p><button className="col-span-2 rounded-xl py-2 font-bold text-black" style={{ background: game.accent }}>Iniciar autojuego</button></form>}
+        {autoOpen && !autoRemaining && <form ref={autoForm} className="slot-settings-panel slot-auto-panel grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs" onSubmit={(event) => { event.preventDefault(); startAuto(); }}>
+          {isPolished && <>
+            <button type="button" className="slot-settings-close" aria-label="Cerrar configuración de autojuego" onClick={() => setAutoOpen(false)}>×</button>
+            <h2 className="col-span-2 font-bold">Autojuego</h2>
+          </>}
+          {jokers ? <fieldset className="jokers-auto-counts col-span-2 min-w-0 text-slate-300">
+            <legend>Máximo de giros</legend>
+            <div>
+              {jokersAutoSpinCounts.map((count) => <label key={count}>
+                <input className="sr-only" type="radio" name="auto-spin-count" value={count} checked={autoCount === count} onChange={() => setAutoCount(count)} />
+                <span>{count}</span>
+              </label>)}
+            </div>
+          </fieldset> : <label className="col-span-2 grid gap-1 text-slate-300">Máximo de giros
+            <select value={autoCount} onChange={(event) => setAutoCount(Number(event.target.value))} className={buttonClass}>
+              {autoSpinCounts.map((count) => <option key={count} value={count}>{count} giros</option>)}
+            </select>
+          </label>}
+          {jokers ? <p className="col-span-2 text-center text-slate-300">Apuesta por giro <strong>{chips(activeBet)} fichas</strong></p> : <>
+            <label className="grid gap-1 text-slate-300">Parar al perder<input required type="number" min="1" step="1" value={lossLimit} onChange={(event) => setLossLimit(event.target.value)} className="min-w-0 rounded-lg border border-white/15 bg-black/30 p-2" /></label>
+            <label className="grid gap-1 text-slate-300">Parar al ganar<input required type="number" min="1" step="1" value={profitLimit} onChange={(event) => setProfitLimit(event.target.value)} className="min-w-0 rounded-lg border border-white/15 bg-black/30 p-2" /></label>
+            <p className="col-span-2 text-[10px] leading-5 text-slate-400">Los límites se miden desde el saldo al iniciar. Se detiene en bonos, giros gratis, saldo insuficiente o al ocultar esta pestaña. Nunca hay autojuego infinito.</p>
+          </>}
+          <button type="submit" className="slot-auto-start col-span-2 rounded-xl py-2 font-bold text-black" style={jokers ? undefined : { background: game.accent }}>Iniciar autojuego</button>
+        </form>}
         {rulesOpen && <section ref={rulesSection} tabIndex={-1} className="slot-settings-panel slot-rules-panel space-y-4 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs">
           {isPolished && <button type="button" className="slot-settings-close" aria-label="Cerrar tabla de pagos" onClick={() => setRulesOpen(false)}>×</button>}
           {olympusPreview && <p className="slot-edition-bet-note"><strong>Rueda del Olimpo.</strong> Cuatro o cinco liras activan la rueda. Aplica ×1, ×2, ×3 o ×5 al premio de la mejor línea de liras y reemplaza la caída.</p>}
@@ -854,7 +887,6 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
             </button>
           <div className="slot-secondary-controls">
             <button type="button" disabled={!autoRemaining && (spinning || !!session.pendingBonus || !!bonusReveal || session.freeSpins > 0)} aria-expanded={autoRemaining ? undefined : autoOpen} data-running={jokers && autoRemaining > 0 || undefined} onClick={() => autoRemaining ? stopAuto("Autojuego detenido. El giro en curso se completa.") : setAutoOpen(!autoOpen)} className={`${buttonClass} slot-auto-action`}>
-              {jokers && <span className="jokers-control-art" aria-hidden="true" />}
               {autoRemaining ? `Detener · ${autoRemaining}` : isPolished ? "Auto" : "Autojuego"}
             </button>
             <button type="button" aria-pressed={sound} onClick={() => { const next = !sound; armSound(next); setSound(next); }} className={`${buttonClass} slot-sound-action`}>Sonido {sound ? "sí" : "no"}</button>
