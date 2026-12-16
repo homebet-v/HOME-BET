@@ -17,6 +17,7 @@ import { emptyGameSounds, type GameSoundSet } from "@/lib/game-sound-files";
 import { useSlotAudio } from "@/lib/use-slot-audio";
 import { SlotBonus, SlotPrizeCard, WinningLines, lineNames, type BonusReveal } from "@/components/slot-feedback";
 import { useGameSlotLayout } from "@/lib/slot-layout-settings";
+import { JokersReelFrame } from "@/components/jokers-reel-frame";
 import { downwardBrakeCycles, downwardBrakeEasing, downwardReelBrake, downwardReelBrakeLimitMs, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
@@ -239,7 +240,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const [iceChoice, setIceChoice] = useState(0);
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
   const jokers = game.slug === "bufon-de-onix";
-  const reelStepHeight = jokers ? 0.765 : 1;
+  const reelStepHeight = jokers ? 0.666 : 1;
   const centerOnly = game.slug === "golden-sevens";
   const clusters = game.slug === "bosque-micelio";
   const ice = game.slug === "aurora-glacial";
@@ -739,6 +740,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
         </section>}
         </div>}
         <div className={visual.integratedTitle ? "slot-board slot-board-stage slot-board-lowered" : "slot-board slot-board-stage"} style={{ position: "relative", isolation: "isolate" }}>
+        {jokers ? <JokersReelFrame /> : null}
         <div className={`slot-themed-frame ${!spinning && (session.lastRound?.payoutCents ?? 0) > 0 ? "has-prize" : ""}`}>
           <div className="slot-frame-corners" aria-hidden="true">{[0, 1, 2, 3].map((corner) => <span key={corner}>{theme.emblem}</span>)}</div>
           <div className={`slot-reels rounded-[20px] border bg-[#070a13]/85 p-2.5 sm:p-4 ${spinning ? "is-spinning" : ""}`} aria-label={`Rodillos: ${engine.rows} filas y ${engine.columns} columnas`} aria-busy={spinning}>
@@ -812,7 +814,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
           {sound && <label className="slot-volume"><span>Volumen</span><input type="range" min="0" max="100" step="5" value={volume} onChange={(event) => { const next = Number(event.target.value); armSound(sound, next); setVolume(next); }} aria-label="Volumen del juego" aria-valuetext={`${volume}%`} /><output>{volume}%</output></label>}
         </div>
       </div>
-      <footer className="border-t border-white/10 px-4 py-3 text-center text-[9px] text-slate-500">{cash ? `Fichas de tu saldo · RTP ${(HOUSE_RTP_BPS / 100).toFixed(2)}%` : olympusPreview ? "Solo demostración · Ofrenda y Rueda del Olimpo en prueba" : `Solo demostración · Sin apuestas reales · RTP ${(rtp / 100).toFixed(2)}%`} · Motor {`${engine.edition} · ${engine.columns}×${engine.rows}`}</footer>
+      {!jokers && <footer className="border-t border-white/10 px-4 py-3 text-center text-[9px] text-slate-500">{cash ? `Fichas de tu saldo · RTP ${(HOUSE_RTP_BPS / 100).toFixed(2)}%` : olympusPreview ? "Solo demostración · Ofrenda y Rueda del Olimpo en prueba" : `Solo demostración · Sin apuestas reales · RTP ${(rtp / 100).toFixed(2)}%`} · Motor {`${engine.edition} · ${engine.columns}×${engine.rows}`}</footer>}
     </>}
   </div>;
 }
