@@ -9,6 +9,7 @@
   position: relative;
   height: 50px;
   background: none;
+  box-shadow: none;
   filter: none;
 }
 
@@ -17,13 +18,6 @@
 }
 
 .jokers-speed-button:focus-visible { outline: 2px solid #e6b0ff; outline-offset: 2px; }
-
-.jokers-speed-art {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-}
 
 .jokers-speed-arrows {
   position: absolute;
@@ -42,10 +36,10 @@
   display: block;
   height: 100%;
   clip-path: polygon(0 0, 47% 0, 100% 50%, 47% 100%, 0 100%, 53% 50%);
-  background: linear-gradient(180deg, #eee9f4, #9b91aa 49%, #c8bed5 51%, #716582);
+  background: #aa8bc2;
 }
 
-.jokers-speed-arrows > [data-lit] { filter: drop-shadow(0 0 4px #b130ff); }
+.jokers-speed-arrows > [data-lit] { filter: drop-shadow(0 0 3px #b96bff80); }
 .jokers-speed-arrows > [data-lit]::before {
-  background: linear-gradient(180deg, #efc6ff, #ca4cff 49%, #a91fff 51%, #7b15dd);
+  background: var(--jokers-control-ink);
 }

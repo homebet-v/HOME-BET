@@ -834,7 +834,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
                 aria-label={`Velocidad ×${speed}. Cambiar a ×${speed === 3 ? 1 : speed + 1}`}
                 onClick={() => { if (spinLock.current || sessionRef.current.pendingBonus) return; setSpeed((current) => current === 3 ? 1 : current === 1 ? 2 : 3); }}>
                 {visual.speedButton && <>
-                  <img className="jokers-speed-art" src={visual.speedButton} alt="" draggable={false} />
+                  <span className="jokers-control-art" style={{ "--jokers-control-mask": `url("${visual.speedButton}")` } as CSSProperties} aria-hidden="true" />
                   <span className="jokers-speed-arrows" aria-hidden="true">
                     {[1, 2, 3].map(level => <span key={level} data-lit={level <= speed || undefined} />)}
                   </span>
@@ -853,7 +853,10 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
               </>}
             </button>
           <div className="slot-secondary-controls">
-            <button type="button" disabled={!autoRemaining && (spinning || !!session.pendingBonus || !!bonusReveal || session.freeSpins > 0)} aria-expanded={autoRemaining ? undefined : autoOpen} onClick={() => autoRemaining ? stopAuto("Autojuego detenido. El giro en curso se completa.") : setAutoOpen(!autoOpen)} className={`${buttonClass} slot-auto-action`}>{autoRemaining ? `Detener · ${autoRemaining}` : isPolished ? "Auto" : "Autojuego"}</button>
+            <button type="button" disabled={!autoRemaining && (spinning || !!session.pendingBonus || !!bonusReveal || session.freeSpins > 0)} aria-expanded={autoRemaining ? undefined : autoOpen} data-running={jokers && autoRemaining > 0 || undefined} onClick={() => autoRemaining ? stopAuto("Autojuego detenido. El giro en curso se completa.") : setAutoOpen(!autoOpen)} className={`${buttonClass} slot-auto-action`}>
+              {jokers && <span className="jokers-control-art" aria-hidden="true" />}
+              {autoRemaining ? `Detener · ${autoRemaining}` : isPolished ? "Auto" : "Autojuego"}
+            </button>
             <button type="button" aria-pressed={sound} onClick={() => { const next = !sound; armSound(next); setSound(next); }} className={`${buttonClass} slot-sound-action`}>Sonido {sound ? "sí" : "no"}</button>
             {!isPolished && <button type="button" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)} className={`${buttonClass} slot-rules-action`} aria-label="Reglas y premios">Reglas</button>}
           </div>
