@@ -33,6 +33,7 @@ import "./slot-pixel-skin.css";
 import "./slot-pop-skin.css";
 
 const chips = (cents: number) => new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(cents / 100);
+const jokersFeatureSymbols: Partial<Record<SlotRound["kind"], number>> = { bonus: 6, "free-spins": 7 };
 function SymbolTile({ game, symbol, className = "" }: { game: SlotGame; symbol: number; className?: string }) {
   return <span role="img" aria-label={game.symbols[symbol]} className={`slot-symbol ${className}`} style={slotSymbolStyle(game, symbol)} />;
 }
@@ -620,6 +621,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const wheelWin = wheelRound?.wins.find(win => win.line === wheelRound.wheel?.line);
   const winningCells = new Set<number>(wheelWin?.cells ?? offering?.removedCells ?? (!spinning ? session.lastRound?.wins.flatMap((win) => [...(win.cells ?? PAYLINES[win.line])]) : []));
   const wins = !spinning ? session.lastRound?.wins ?? [] : [];
+  const jokersFeatureSymbol = jokers && !spinning && session.lastRound ? jokersFeatureSymbols[session.lastRound.kind] : undefined;
   const locked = spinning || !!autoRemaining || !!session.pendingBonus || !!bonusReveal || betOpen;
   const activeBet = session.freeSpins ? session.featureBetCents : bet;
   const buttonClass = "rounded-xl border border-white/15 bg-black/35 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-35";
@@ -739,6 +741,28 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
           </div>}
         </section>}
         </div>}
+        {jokers && <section className="jokers-paytable" aria-label="Tabla de premios">
+          <div className="jokers-paytable-grid">
+            <div className="jokers-paytable-logo">
+              <img src="/images/slots/bufon-de-onix/identity-v3/paytable-logo-transparent.webp"
+                width={640} height={445} alt="Joker’s Swells" />
+            </div>
+            {[6, 7, 5, 4, 3, 2, 1, 0].map(symbol => <div key={symbol} className="jokers-paytable-card" role="group" aria-label={game.symbols[symbol]}
+              data-winning={symbol === jokersFeatureSymbol || wins.some(win => win.symbol === symbol) ? "true" : undefined}>
+              <span className="jokers-paytable-symbol" data-compact={symbol === 0 || symbol === 1 || undefined} aria-hidden="true">
+                <SymbolTile game={game} symbol={symbol} />
+              </span>
+              <dl>
+                {engine.paytable[symbol].map((multiplier, index) => ({ multiplier, count: engine.counts[index] })).reverse()
+                  .filter(({ multiplier }) => multiplier > 0).map(({ multiplier, count }) => <div key={count}>
+                    <dt>{count}×<span className="sr-only"> símbolos iguales</span></dt>
+                    <dd>{chips(activeBet * multiplier)}</dd>
+                  </div>)}
+              </dl>
+            </div>)}
+          </div>
+          <p>Premios por línea en fichas · Los símbolos cuentan de izquierda a derecha</p>
+        </section>}
         <div className={visual.integratedTitle ? "slot-board slot-board-stage slot-board-lowered" : "slot-board slot-board-stage"} style={{ position: "relative", isolation: "isolate" }}>
         {jokers ? <JokersReelFrame /> : null}
         <div className={`slot-themed-frame ${!spinning && (session.lastRound?.payoutCents ?? 0) > 0 ? "has-prize" : ""}`}>

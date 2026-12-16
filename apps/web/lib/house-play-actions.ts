@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { slotGameBySlug } from "@homebet/proveedores/catalog";
+import { slotDemoOnlyGames, slotGameBySlug } from "@homebet/proveedores/catalog";
 import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
 import { authenticatedUser, playerAccount, recentPlayerId } from "./platform";
@@ -145,8 +145,12 @@ async function playerGame(slug: string) {
   return { ok: true as const, account, game };
 }
 
+function houseSlotGame(slug: string) {
+  return slotGameBySlug(slug) ?? slotDemoOnlyGames.find((game) => game.slug === slug);
+}
+
 function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, iceChoice: number) {
-  const catalogGame = slotGameBySlug(gameSlug);
+  const catalogGame = houseSlotGame(gameSlug);
   if (!catalogGame) throw new Error("Este juego no está habilitado en la casa.");
   if (view.pendingBonusCents != null) throw new Error("Elegí el premio del bono antes de girar.");
   if (view.freeSpins === 0 && view.balanceCents < betCents) throw new Error("No hay fichas suficientes.");
@@ -159,7 +163,7 @@ function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, ice
 export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlotView>> {
   const ready = await playerGame(slug);
   if (!ready.ok) return ready;
-  if (!slotGameBySlug(slug)) return fail("Este juego no está habilitado en la casa.");
+  if (!houseSlotGame(slug)) return fail("Este juego no está habilitado en la casa.");
   try {
     const state = await slotState(ready.account.casino.id, ready.account.session.profile.id, ready.game.id, ready.account.balanceCents);
     return { ok: true, state };
@@ -231,7 +235,7 @@ export async function settleHouseSlotBonus(slug: string, roundId: string): Promi
   if (!uuid.test(roundId)) return fail("No se pudo cerrar la jugada.");
   const ready = await playerGame(slug);
   if (!ready.ok) return ready;
-  if (!slotGameBySlug(slug)) return fail("Este juego no está habilitado en la casa.");
+  if (!houseSlotGame(slug)) return fail("Este juego no está habilitado en la casa.");
   const { account, game } = ready;
   try {
     const view = await slotState(account.casino.id, account.session.profile.id, game.id, account.balanceCents);

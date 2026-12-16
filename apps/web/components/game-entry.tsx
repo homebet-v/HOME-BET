@@ -30,7 +30,7 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
   if (!demo && !roulette && !slot) return null;
 
   const action = player?.supportBase ? <span className={actionClass ?? "mt-3 block text-center text-xs font-semibold text-slate-200"}>Solo lectura</span>
-    : demo ? <SlotDemoLauncher game={demo} duplicate={duplicate} label="Probar demo" className={actionClass} />
+    : demo ? <SlotDemoLauncher game={demo} duplicate={duplicate} house={Boolean(player?.verified)} label={player?.verified ? "Jugar" : "Probar demo"} className={actionClass} />
     : !player?.verified ? <Link
     href={player ? "/verificacion" : "/cuenta"}
     tabIndex={duplicate ? -1 : undefined}

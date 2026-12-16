@@ -45,20 +45,199 @@
   grid-template-columns: minmax(0, 13rem);
 }
 
+.jokers-paytable {
+  --jokers-logo-border-gap: clamp(42px, 13%, 100px);
+  --jokers-frame-top: 5.3%;
+  position: relative;
+  padding: clamp(8px, 1.8vw, 14px) clamp(9px, 2.3vw, 20px);
+  isolation: isolate;
+}
+
+.jokers-paytable::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/images/slots/bufon-de-onix/identity-v3/paytable-panel.webp") center top / 102.3% 102.8% no-repeat;
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--jokers-frame-top)) no-repeat,
+    linear-gradient(to right, #000 calc(50% - var(--jokers-logo-border-gap)),
+      transparent 0 calc(50% + var(--jokers-logo-border-gap)), #000 0) top / 100% var(--jokers-frame-top) no-repeat;
+}
+
+.jokers-paytable-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: clamp(4px, 1vw, 9px);
+}
+
+.jokers-paytable-logo {
+  grid-area: 1 / 2;
+  position: relative;
+  z-index: 1;
+}
+
+.jokers-paytable-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  translate: 0 -20%;
+  scale: 1.755;
+}
+
+.jokers-paytable-card {
+  --jokers-card-padding: clamp(3px, .9vw, 10px);
+  --jokers-card-end-inset: clamp(5px, 2.5vw, 18px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2px, .7vw, 8px);
+  padding: 1px var(--jokers-card-padding);
+  border: 1px solid transparent;
+}
+
+.jokers-paytable-card::before,
+.jokers-paytable-card[data-winning]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  /* Start the panel at the center of the 36% icon column. */
+  inset-inline-start: calc(18% + .64 * var(--jokers-card-padding));
+  inset-inline-end: calc(var(--jokers-card-end-inset) - 1px);
+  border-radius: 6% / 15%;
+  pointer-events: none;
+}
+
+.jokers-paytable-card::before {
+  background: url("/images/slots/bufon-de-onix/identity-v3/paytable-card.webp") center / 103.3% 108.5% no-repeat;
+}
+
+.jokers-paytable-card[data-winning]::after {
+  background: radial-gradient(ellipse at 18% 50%, #fff9d6f2, #ffd94ca8 42%, #ffb81c4d 72%, transparent);
+  box-shadow:
+    inset 0 0 0 2px #fff9d6,
+    inset 0 0 18px #ffe16a,
+    0 0 5px 2px #fff1a8,
+    0 0 16px 4px #ffc733,
+    0 0 34px 6px #ff981da6;
+  opacity: .67;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .jokers-paytable-card[data-winning]::after {
+    animation: jokers-paytable-gold-glow 1250ms ease-out both;
+  }
+
+  @keyframes jokers-paytable-gold-glow {
+    0% { opacity: .72; }
+    12%, 30% { opacity: 1; }
+    100% { opacity: .6; }
+  }
+}
+
+.jokers-paytable-symbol {
+  position: relative;
+  width: 100%;
+  max-width: 64px;
+  justify-self: center;
+}
+
+.jokers-paytable-symbol .slot-symbol {
+  inset: 50% auto auto 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  translate: -17% -50%;
+  scale: 1.2;
+}
+
+.jokers-paytable-symbol[data-compact] .slot-symbol {
+  scale: 1.104;
+}
+
+.jokers-paytable-card[data-winning] .slot-symbol {
+  filter: drop-shadow(0 0 3px #fff1a8) drop-shadow(0 0 8px #ffc733);
+}
+
+.jokers-paytable-card dl {
+  margin-inline-start: calc(-1 * clamp(5px, 2vw, 12px));
+  margin-inline-end: var(--jokers-card-end-inset);
+  color: #fcf434;
+  font-size: clamp(9px, 2.7vw, 16px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.32;
+  -webkit-text-stroke: 0.075em #391321;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 1px #3913219e;
+}
+
+.jokers-paytable-card[data-winning] dl {
+  text-shadow: 0 1px 1px #3913219e, 0 0 4px #fff1a8;
+}
+
+.jokers-paytable-card dl:has(> :nth-child(4)) {
+  font-size: clamp(9px, 2.5vw, 14px);
+  line-height: 1.18;
+}
+
+.jokers-paytable-card dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: .45em;
+  white-space: nowrap;
+}
+
+.jokers-paytable-card dt {
+  color: inherit;
+  font-size: .8em;
+}
+
+.jokers-paytable > p {
+  margin-top: 5px;
+  color: #ead2ea;
+  font-size: clamp(9px, 2vw, 12px);
+  text-align: center;
+}
+
+.slot-player[data-game="bufon-de-onix"] .jokers-paytable + .slot-board-stage {
+  margin-top: clamp(14px, 3vw, 30px);
+}
+
+.slot-player[data-game="bufon-de-onix"].slot-lumen-skin {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  box-shadow: none;
+}
+
 .slot-player[data-game="bufon-de-onix"] .slot-play-area {
+  width: 100%;
+  max-width: none;
   padding-inline: 0;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-play-area .slot-board {
-  width: calc(100% - 2 * clamp(8px, 2.4vw, 14px));
-  max-width: min(460px, calc(100% - 2 * clamp(8px, 2.4vw, 14px)));
+/* Published frame paints at 93% × scale 112% of the board. The outer 0.5% of the file is transparent, so the board is a little wider and the player clips that fringe. */
+.slot-player[data-game="bufon-de-onix"] .slot-play-area :is(.slot-board, .jokers-paytable) {
+  width: calc(100% / 1.0312);
+  max-width: none;
   margin-inline: auto;
 }
 
-@media (max-width: 639px) and (orientation: portrait) {
-  .slot-demo-dialog:has(> .slot-player[data-game="bufon-de-onix"]) {
-    border-inline: 0;
-  }
+.slot-demo-dialog:has(> .slot-player[data-game="bufon-de-onix"]) {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  border: 0;
 }
 
 .slot-player[data-game="bufon-de-onix"].slot-lumen-skin .slot-themed-frame {
