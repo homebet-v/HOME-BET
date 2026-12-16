@@ -17,7 +17,7 @@ import { emptyGameSounds, type GameSoundSet } from "@/lib/game-sound-files";
 import { useSlotAudio } from "@/lib/use-slot-audio";
 import { SlotBonus, SlotPrizeCard, WinningLines, lineNames, type BonusReveal } from "@/components/slot-feedback";
 import { useGameSlotLayout } from "@/lib/slot-layout-settings";
-import { mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelTravel } from "@/lib/slot-reel-motion";
+import { downwardBrakeCycles, downwardBrakeEasing, downwardReelBrake, downwardReelBrakeLimitMs, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
 import { slotChipLabel } from "@/lib/slot-chip-label";
@@ -102,19 +102,27 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
 }) {
   const track = useRef<HTMLDivElement>(null);
   const phase = useRef({ id: 0, rows: 0 });
+  const spinsDown = game.slug === "bufon-de-onix";
   const from = Array.from({ length: rows }, (_, row) => (motion?.from ?? grid)[row * columns + column]);
   const filler = (index: number) => (index + column * 3 + (motion?.id ?? 0)) % game.symbols.length;
   const cycleRows = game.symbols.length;
   const cycle = [...from, ...Array.from({ length: cycleRows - rows }, (_, index) => filler(index))];
-  const travel = reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows });
+  const targetGrid = motion?.to;
+  const travel = reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows })
+    + (spinsDown ? downwardBrakeCycles * cycleRows : 0);
   const symbols = motion && !motion.reduced
-    ? motion.live
+    ? spinsDown
+      ? downwardReelStrip(rows, targetGrid ? Array.from({ length: rows }, (_, row) => targetGrid[row * columns + column]) : null,
+        cycle, travel)
+      : motion.live
       ? [...Array.from({ length: travel }, (_, index) => cycle[index % cycleRows]),
         ...Array.from({ length: rows }, (_, row) => motion.to?.[row * columns + column] ?? cycle[(travel + row) % cycleRows])]
       : [...from, ...Array.from({ length: travel - rows }, (_, index) => filler(index)),
         ...Array.from({ length: rows }, (_, row) => motion.to?.[row * columns + column] ?? from[row])]
     : Array.from({ length: rows }, (_, row) => grid[row * columns + column]);
-  const offset = motion && !motion.reduced && motion.to && !motion.compact ? -100 * travel / symbols.length : 0;
+  const offset = motion && !motion.reduced
+    ? reelOffsetPercent(!spinsDown && motion.to && !motion.compact ? travel : 0, travel, symbols.length, spinsDown)
+    : 0;
 
   useLayoutEffect(() => {
     const element = track.current;
@@ -123,7 +131,44 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
       return;
     }
     // Each step is the same height. The strip also keeps its length when the result arrives.
-    const translate = (steps: number) => `translate3d(0, ${-100 * steps / symbols.length}%, 0)`;
+    const translate = (steps: number) => `translate3d(0, ${reelOffsetPercent(steps, travel, symbols.length, spinsDown)}%, 0)`;
+    if (spinsDown) {
+      element.dataset.fastSpin = "cruise";
+      const animation = element.animate(
+        [{ transform: translate(0) }, { transform: translate(cycleRows) }],
+        { duration: cycleRows * fastReelStepMs[motion.speed], easing: "linear", iterations: Infinity },
+      );
+      animation.currentTime = performance.now() - motion.startedAt;
+
+      let landing: Animation | undefined;
+      const brake = motion.to ? window.setTimeout(() => {
+        const elapsed = Number(animation.currentTime) || 0;
+        const { start, duration } = downwardReelBrake(motion.speed, elapsed, travel, rows, cycleRows);
+        element.dataset.fastSpin = "braking";
+        element.style.setProperty("--reel-brake-duration", `${duration}ms`);
+        element.style.transform = translate(travel);
+        animation.cancel();
+        landing = element.animate(
+          [{ transform: translate(start) }, { transform: translate(travel) }],
+          { duration, easing: downwardBrakeEasing, fill: "forwards" },
+        );
+        landing.onfinish = () => {
+          delete element.dataset.fastSpin;
+          onStop("stop", column, motion.id);
+        };
+      }, staggeredReelStopMs(motion.speed, column) - 75) : undefined;
+      return () => {
+        delete element.dataset.fastSpin;
+        element.style.removeProperty("--reel-brake-duration");
+        window.clearTimeout(brake);
+        if (landing) {
+          landing.onfinish = null;
+          landing.cancel();
+        }
+        animation.cancel();
+        element.style.transform = "";
+      };
+    }
     if (!motion.to) {
       const cycleMs = motion.compact ? cycleRows * mobileCruiseStepMs[motion.speed] : 480;
       const animation = element.animate(
@@ -142,12 +187,9 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
     const start = motion.live && phase.current.id === motion.id ? phase.current.rows : 0;
     const target = reelDuration(motion, column, columns);
     const mobile = motion.compact && motion.live ? mobileLiveLanding(motion.speed, target, start, travel) : null;
-    const keyframes = motion.compact
+    const keyframes = motion.compact || motion.live
       ? [{ transform: translate(start) }, { transform: translate(travel) }]
-      : motion.live ? [
-          { transform: translate(start) },
-          { transform: translate(travel) },
-        ] : [
+      : [
           { transform: translate(0), offset: 0 },
           { transform: translate(travel + 0.06), offset: 0.92 },
           { transform: translate(travel), offset: 1 },
@@ -163,7 +205,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
       animation.cancel();
       if (motion.compact) element.style.transform = "";
     };
-  }, [motion, column, columns, cycleRows, travel, onStop, symbols.length]);
+  }, [motion, column, columns, rows, cycleRows, travel, onStop, symbols.length, spinsDown]);
 
   return <div className="slot-reel" aria-label={`Rodillo ${column + 1}`}>
     <div ref={track} className={`slot-reel-track ${motion && !motion.reduced ? "slot-reel-moving" : ""}`} style={offset ? { transform: `translateY(${offset}%)` } : undefined} aria-hidden={!!motion}>
@@ -197,6 +239,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const [iceChoice, setIceChoice] = useState(0);
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
   const jokers = game.slug === "bufon-de-onix";
+  const reelStepHeight = jokers ? 0.765 : 1;
   const centerOnly = game.slug === "golden-sevens";
   const clusters = game.slug === "bosque-micelio";
   const ice = game.slug === "aurora-glacial";
@@ -260,20 +303,21 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const [sound, setSound] = useState(false);
   const { play: playCue, arm: armSound } = useSlotAudio(theme, sound, volume, sounds);
 
-  useSlotViewport(player, ready, controlLayout, sound, autoOpen, rulesOpen, engine.columns / engine.rows);
+  useSlotViewport(player, ready, controlLayout, sound, autoOpen, rulesOpen, engine.columns / (engine.rows * reelStepHeight));
 
   useLayoutEffect(() => {
     if (!reelMotion?.to || !finishSpin.current) return;
     // Start the fallback once the reels are mounted so rendering time cannot cut the spin short.
     const lastColumn = columnCount - 1;
-    const target = reelDuration(reelMotion, lastColumn, columnCount);
+    const target = jokers ? staggeredReelStopMs(reelMotion.speed, lastColumn) : reelDuration(reelMotion, lastColumn, columnCount);
     const travel = reelTravel({ live: true, compact: true, rows: engine.rows, column: lastColumn, cycleRows: game.symbols.length });
-    const duration = reelMotion.compact && reelMotion.live ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
+    const duration = jokers ? target + downwardReelBrakeLimitMs(reelMotion.speed, engine.rows, game.symbols.length)
+      : reelMotion.compact && reelMotion.live ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
     const delay = reelMotion.reduced ? 100 : duration + 50;
     const fallback = setTimeout(finishSpin.current, delay);
     timer.current = fallback;
     return () => clearTimeout(fallback);
-  }, [columnCount, engine.rows, game.symbols.length, reelMotion]);
+  }, [columnCount, engine.rows, game.symbols.length, jokers, reelMotion]);
 
   useEffect(() => {
     const minimumLoadTime = window.setTimeout(() => setElapsedAttempt(retry), 1500);
@@ -401,7 +445,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
           }
         };
         finishSpin.current = complete;
-        if (speed === 3 && (!motion.compact || motion.reduced)) complete();
+        if (speed === 3 && ((!jokers && !motion.compact) || motion.reduced)) complete();
       }).catch(async (error: unknown) => {
         finishSpin.current = null;
         if (timer.current) clearTimeout(timer.current);
@@ -488,9 +532,9 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
         timer.current = setTimeout(settle, speed === 3 ? 140 : 360 / speed);
       };
       finishSpin.current = complete;
-      if (speed === 3 && (!compact || reduced)) complete();
+      if (speed === 3 && ((!jokers && !compact) || reduced)) complete();
     } catch (error) { finishSpin.current = null; if (timer.current) clearTimeout(timer.current); timer.current = null; playCue("stop", -1); spinLock.current = false; setSpinning(false); setReelMotion(null); setMessage((error as Error).message); stopAuto(); }
-  }, [ready, bet, rtp, speed, stopAuto, playCue, bonusReveal, betOpen, theme.bonus.title, engine, initialGrid, house, iceChoice]);
+  }, [ready, bet, rtp, speed, stopAuto, playCue, bonusReveal, betOpen, theme.bonus.title, engine, initialGrid, house, iceChoice, jokers]);
   useEffect(() => {
     if (!autoRemaining || spinning || !ready || session.pendingBonus) return;
     const winningRound = session.lastRound?.wins.length ? session.lastRound.id : null;
@@ -595,10 +639,13 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
     {onExit && <button type="button" aria-label="Salir del juego" onClick={() => { stopAuto(); onExit(); }} className={buttonClass}>×</button>}
   </>;
 
-  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface } as CSSProperties}>
+  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface, "--slot-reel-step-height": reelStepHeight } as CSSProperties}>
     <img src={sceneArt} alt="" className="slot-scene-image pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25" />
     <div className="slot-scene-shade pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#070a13]/10 via-[#070a13]/65 to-[#070a13]" />
-    {(!visual.integratedTitle || !ready) && <header className="slot-theme-header flex items-center justify-between gap-3 border-b border-white/10 bg-black/25 px-4 py-3"><div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-amber-200">{isPolished ? `${slotProviderName}${engine.columns === 5 ? ` · ${engine.edition} · ${engine.columns}×${engine.rows}` : ""}` : `${slotProviderName} · 3 × 3`}</p></div><div className="flex shrink-0 items-center gap-2">{!cash && <span className="slot-demo-badge rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">DEMO</span>}{headerControls}</div></header>}
+    {(!visual.integratedTitle || !ready) && <header className={`slot-theme-header flex items-center gap-3 border-b border-white/10 bg-black/25 px-4 py-3 ${jokers ? "justify-end" : "justify-between"}`}>
+      {!jokers && <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-amber-200">{isPolished ? `${slotProviderName}${engine.columns === 5 ? ` · ${engine.edition} · ${engine.columns}×${engine.rows}` : ""}` : `${slotProviderName} · 3 × 3`}</p></div>}
+      <div className="flex shrink-0 items-center gap-2">{!cash && <span className="slot-demo-badge rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">DEMO</span>}{headerControls}</div>
+    </header>}
     {!ready ? (
       <div className="flex min-h-72 flex-1 items-center justify-center bg-gradient-to-b from-black/25 via-black/70 to-black/45 px-6 py-8">
         <div className="w-full max-w-64 text-center">
@@ -723,7 +770,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
         </div>
 
 
-        {isPolished && !visual.integratedTitle && <SkinRoundMetrics bet={activeBet} payout={session.lastRound?.payoutCents ?? 0} spinning={spinning} lines={centerOnly ? 1 : PAYLINES.length} cluster={clusters} format={chips} />}
+        {isPolished && !visual.integratedTitle && !jokers && <SkinRoundMetrics bet={activeBet} payout={session.lastRound?.payoutCents ?? 0} spinning={spinning} lines={centerOnly ? 1 : PAYLINES.length} cluster={clusters} format={chips} />}
         {autoOpen && !autoRemaining && <form ref={autoForm} className="slot-settings-panel slot-auto-panel grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs" onSubmit={(event) => { event.preventDefault(); startAuto(); }}>{isPolished && <><button type="button" className="slot-settings-close" aria-label="Cerrar configuración de autojuego" onClick={() => setAutoOpen(false)}>×</button><h2 className="col-span-2 font-bold">Autojuego</h2></>}<label className="col-span-2 grid gap-1 text-slate-300">Máximo de giros<select value={autoCount} onChange={(event) => setAutoCount(Number(event.target.value))} className={buttonClass}>{[10, 20, 50, 100].map((count) => <option key={count} value={count}>{count} giros</option>)}</select></label><label className="grid gap-1 text-slate-300">Parar al perder<input required type="number" min="1" step="1" value={lossLimit} onChange={(event) => setLossLimit(event.target.value)} className="min-w-0 rounded-lg border border-white/15 bg-black/30 p-2" /></label><label className="grid gap-1 text-slate-300">Parar al ganar<input required type="number" min="1" step="1" value={profitLimit} onChange={(event) => setProfitLimit(event.target.value)} className="min-w-0 rounded-lg border border-white/15 bg-black/30 p-2" /></label><p className="col-span-2 text-[10px] leading-5 text-slate-400">Los límites se miden desde el saldo al iniciar. Se detiene en bonos, giros gratis, saldo insuficiente o al ocultar esta pestaña. Nunca hay autojuego infinito.</p><button className="col-span-2 rounded-xl py-2 font-bold text-black" style={{ background: game.accent }}>Iniciar autojuego</button></form>}
         {rulesOpen && <section ref={rulesSection} tabIndex={-1} className="slot-settings-panel slot-rules-panel space-y-4 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs">
           {isPolished && <button type="button" className="slot-settings-close" aria-label="Cerrar tabla de pagos" onClick={() => setRulesOpen(false)}>×</button>}

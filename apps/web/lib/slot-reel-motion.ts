@@ -15,10 +15,44 @@ export function reelTravel(input: { live: boolean; compact: boolean; rows: numbe
   return input.live ? input.cycleRows + input.rows + 2 + input.column : input.rows + 8 + input.column * 2;
 }
 
+export function downwardReelStrip(rows: number, to: readonly number[] | null, cycle: readonly number[], travel: number) {
+  const cycleStart = (cycle.length - travel % cycle.length) % cycle.length;
+  return Array.from({ length: travel + rows }, (_, index) =>
+    to && index < rows ? to[index] : cycle[(cycleStart + index) % cycle.length]);
+}
+
+export function reelOffsetPercent(steps: number, travel: number, stripLength: number, down: boolean) {
+  return -100 * (down ? travel - steps : steps) / stripLength;
+}
+
 export function reelLandingMs(speed: ReelSpeed, elapsedMs: number, column: number, columns: number, compact: boolean) {
   const floor = (compact ? mobileLandingFloorMs : desktopLandingFloorMs)[speed];
   const landing = Math.max(floor, spinTargetMs[speed] - elapsedMs);
   return landing * (0.7 + 0.3 * column / Math.max(1, columns - 1));
+}
+
+const staggeredFirstStopMs = { 1: 560, 2: 380, 3: 240 } as const;
+const staggeredStopIntervalMs = { 1: 260, 2: 215, 3: 180 } as const;
+export const fastReelStepMs = { 1: 7, 2: 5, 3: 4 } as const;
+export const downwardBrakeCycles = 2;
+
+export function staggeredReelStopMs(speed: ReelSpeed, column: number) {
+  return staggeredFirstStopMs[speed] + staggeredStopIntervalMs[speed] * column;
+}
+
+const downwardBrakeFactor = 1.6;
+export const downwardBrakeEasing = `cubic-bezier(${1 / 3}, ${downwardBrakeFactor / 3}, ${2 / 3}, 1)`;
+
+export function downwardReelBrake(speed: ReelSpeed, elapsedMs: number, travel: number, rows: number, cycleRows: number) {
+  const phase = elapsedMs / fastReelStepMs[speed] % cycleRows;
+  // Jump over whole, identical cycles so the visible symbols stay in place.
+  const minimum = rows + downwardBrakeCycles * cycleRows;
+  const remaining = minimum + (travel - phase - minimum) % cycleRows;
+  return { start: travel - remaining, duration: remaining * fastReelStepMs[speed] * downwardBrakeFactor };
+}
+
+export function downwardReelBrakeLimitMs(speed: ReelSpeed, rows: number, cycleRows: number) {
+  return (rows + (downwardBrakeCycles + 1) * cycleRows) * fastReelStepMs[speed] * downwardBrakeFactor;
 }
 
 /** Join the waiting loop at its current speed and brake continuously to zero. */
