@@ -1,6 +1,7 @@
 import * as classic from "@homebet/proveedores/engine";
 import * as editionII from "@homebet/proveedores/engine-5x3";
 import * as editionIII from "@homebet/proveedores/engine-5x5";
+import { secureRandomInt as wideRandomInt } from "@homebet/proveedores/engine-five-reels";
 import type { SlotGame } from "@homebet/proveedores/catalog";
 
 const classicProfile = {
@@ -17,11 +18,14 @@ const editionIIProfile = {
   initialGrid: [0,1,2,3,4,1,2,3,4,5,2,3,4,5,0], spin: editionII.spin,
   rules: "25 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo avanza a la misma fila o a una vecina. Cada línea paga la mejor combinación una sola vez; los premios de distintas líneas se suman. Los multiplicadores se aplican a la apuesta total, sin dividirla entre 25.",
 };
+const jokersBets = [500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 75_000, 100_000].map(chips => chips * 100);
 const jokersProfile = {
   ...editionIIProfile,
+  bets: jokersBets,
   paytable: editionII.jokersEngine.PAYTABLE, counts: [2, 3, 4, 5],
   initialGrid: [0, 1, 2, 3, 4, 5, 6, 0, 7, 2, 3, 4, 5, 1, 0],
-  spin: editionII.jokersEngine.spin,
+  spin: (session: classic.SlotSession, bet: number, rtp: number) =>
+    editionII.jokersEngine.spin(session, bet, rtp, wideRandomInt, jokersBets),
   rules: "25 líneas fijas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La gema azul también paga con 2. Cada línea paga su mejor combinación una vez y los premios de distintas líneas se suman.",
 };
 const olympusBets = [500, 1000, 5000, 10_000, 25_000, 50_000, 100_000].map(chips => chips * 100);
