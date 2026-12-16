@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject, type ReactNode, type CSSProperties } from "react";
 import { PAYLINES, type LineWin } from "@homebet/proveedores/engine";
 import type { SlotGame, SlotTheme } from "@homebet/proveedores/catalog";
+import { slotSymbolStyle } from "@/lib/slot-visual-profile";
 import "./slot-prize-art.css";
 
 export const lineNames = ["Fila superior", "Fila central", "Fila inferior", "Diagonal descendente", "Diagonal ascendente"] as const;
@@ -82,8 +83,11 @@ function AnimatedPrizeAmount({ amount, format, duration = 1400 }: { amount: numb
 export function SlotPrizeCard({ game, theme, amount, format, duration, children, badge, onDismiss, unit = "fichas demo" }: {
   game: SlotGame; theme: SlotTheme; amount: number; format: (amount: number) => string; duration: number; children: ReactNode; badge?: string; onDismiss?: () => void; unit?: string;
 }) {
-  return <section className={`slot-prize-card ${badge ? "has-prize-art" : ""}`} aria-label="Premio ganado">
-    {badge && <div className="slot-prize-badge" aria-hidden="true"><i /><span style={{ backgroundImage: `url("${badge}")` }} /><i /></div>}
+  const badgeStyle = game.prizeSymbol === undefined
+    ? badge ? { backgroundImage: `url("${badge}")` } : undefined
+    : { ...slotSymbolStyle(game, game.prizeSymbol), width: "auto", aspectRatio: "1" };
+  return <section className={`slot-prize-card ${badgeStyle ? "has-prize-art" : ""}`} aria-label="Premio ganado">
+    {badgeStyle && <div className="slot-prize-badge" aria-hidden="true"><i /><span style={badgeStyle} /><i /></div>}
     <div className="slot-prize-decoration" aria-hidden="true"><span>{theme.emblem}</span><span>{theme.emblem}</span></div>
     <p className="slot-prize-game">{game.name}</p>
     <h2 className="slot-prize-heading">¡Ganaste!</h2>
@@ -119,7 +123,7 @@ export function SlotBonus({ game, theme, reveal, onPick, onContinue, format, cas
       {[0, 1, 2].map((choice) => <button key={choice} type="button" disabled={!!reveal} onClick={() => onPick(choice)} className={`slot-bonus-option ${reveal?.choice === choice ? "is-chosen" : ""}`} aria-label={`Elegir ${theme.bonus.item} ${choice + 1}`}>
         <span className="slot-bonus-object" aria-hidden="true">
           <span className="slot-bonus-halo" />
-          <span className="slot-symbol" style={{ backgroundImage: `url("${game.sprite}")`, backgroundPosition: `${theme.bonus.symbol * 100 / 7}% 50%` }} />
+          <span className="slot-symbol" style={slotSymbolStyle(game, theme.bonus.symbol)} />
           <span className="slot-bonus-seal">{theme.emblem}</span>
         </span>
         <span className="slot-bonus-option-label">{theme.bonus.item} {choice + 1}</span>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BETS, FREE_SPINS_AWARD, OUTCOMES, PAYLINES, PAYTABLE, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, newSession, settleBonus, spin } from "./slot-engine-5x3.ts";
+import { BETS, FREE_SPINS_AWARD, OUTCOMES, PAYLINES, PAYTABLE, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, jokersEngine, newSession, settleBonus, spin } from "./slot-engine-5x3.ts";
 function seeded(seed = 73512) { return (max: number) => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % max; }; }
 function first(ticket: number, seed = 8484) { const rng = seeded(seed); let initial = true; return (max: number) => { if (initial) { initial = false; assert.equal(max, TICKET_COUNT); return ticket; } return rng(max); }; }
 const normalEnd = (rtp = 9600) => OUTCOMES.reduce((sum, outcome) => sum + (rtp - 800) * outcome.weight, 0);
@@ -73,4 +73,80 @@ test("los premios con líneas compartidas se cobran sumando cada línea una sola
     ticket+=(9600-800)*outcome.weight;
   }
   assert.fail("debe existir un tramo con varias líneas válidas");
+});
+
+test("Jokers aplica los ocho pagos y el Joker solo sustituye símbolos normales", () => {
+  const centerWin = (symbols: number[]) => jokersEngine.evaluateGrid([
+    5, 4, 3, 2, 1, ...symbols, 1, 2, 3, 4, 5,
+  ]).find((win) => win.line === 0);
+  const payouts = [
+    [1, 4, 8, 40], [0, 4, 8, 40], [0, 4, 10, 40], [0, 4, 10, 40],
+    [0, 10, 40, 200], [0, 10, 40, 200], [0, 20, 200, 1000], [0, 10, 50, 250],
+  ];
+  for (const [symbol, row] of payouts.entries()) {
+    for (const [index, multiplier] of row.entries()) {
+      const count = index + 2;
+      const filler = symbol === 6 ? 7 : (symbol + 1) % 6;
+      const win = centerWin(Array.from({ length: 5 }, (_, column) => column < count ? symbol : filler));
+      if (!multiplier) assert.equal(win?.symbol, symbol === 6 ? 0 : undefined);
+      else {
+        assert.equal(win?.symbol, symbol);
+        assert.equal(win?.count, count);
+        assert.equal(win?.multiplier, multiplier);
+      }
+    }
+  }
+  assert.equal(centerWin([5, 6, 5, 2, 0])?.multiplier, 10);
+  assert.equal(centerWin([7, 6, 7, 2, 0]), undefined);
+});
+
+test("Jokers liquida todos los tramos, incluidos los que pagan y activan una función", () => {
+  const engine = jokersEngine;
+  const rtp = 9600;
+  const bet = BETS[0];
+  assert.ok(Math.abs(engine.expectedRtp(rtp) - rtp / 10000) < 1e-12);
+  let ticket = 0;
+  for (const [index, outcome] of engine.OUTCOMES.entries()) {
+    const random = seeded(23001 + index);
+    let initial = true;
+    const spinTicket = () => engine.spin(newSession(), bet, rtp, (max) => {
+      if (!initial) return random(max);
+      initial = false;
+      assert.equal(max, engine.TICKET_COUNT);
+      return ticket;
+    });
+    let next: ReturnType<typeof spinTicket>;
+    try {
+      next = spinTicket();
+    } catch (error) {
+      throw new Error(`Tramo ${index}, símbolo ${outcome.symbol}, cantidad ${outcome.count}, línea ${outcome.line}`, { cause: error });
+    }
+    const round = next.lastRound!;
+    assert.deepEqual(round.wins, engine.evaluateGrid(round.grid));
+    const paidLine = round.wins.find((win) => win.line === outcome.line);
+    assert.equal(paidLine?.multiplier, engine.PAYTABLE[outcome.symbol][outcome.count - 2]);
+    assert.equal(round.payoutCents, bet * outcome.multiplier);
+    assert.equal(next.balanceCents, newSession().balanceCents - bet + round.payoutCents);
+    assert.equal(next.freeSpins, outcome.symbol === 7 ? FREE_SPINS_AWARD : 0);
+    assert.equal(Boolean(next.pendingBonus), outcome.symbol === 6);
+    ticket += (rtp - 800) * outcome.weight;
+  }
+  let freeTicket = 0;
+  for (const outcome of engine.OUTCOMES) {
+    if (outcome.symbol >= 6) {
+      const random = seeded(9343 + freeTicket);
+      let initial = true;
+      const next = engine.spin({ ...newSession(), freeSpins: 1, featureBetCents: bet, featureRtpBps: rtp }, bet, rtp, (max) => {
+        if (!initial) return random(max);
+        initial = false;
+        return freeTicket;
+      });
+      assert.equal(next.lastRound?.kind, "win");
+      assert.equal(next.lastRound?.payoutCents, bet * outcome.multiplier);
+      assert.equal(next.totalBetCents, 0);
+      assert.equal(next.pendingBonus, null);
+      assert.equal(next.freeSpins, 0);
+    }
+    freeTicket += 10000 * outcome.weight;
+  }
 });

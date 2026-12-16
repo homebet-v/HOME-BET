@@ -17,6 +17,13 @@ const editionIIProfile = {
   initialGrid: [0,1,2,3,4,1,2,3,4,5,2,3,4,5,0], spin: editionII.spin,
   rules: "25 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo avanza a la misma fila o a una vecina. Cada línea paga la mejor combinación una sola vez; los premios de distintas líneas se suman. Los multiplicadores se aplican a la apuesta total, sin dividirla entre 25.",
 };
+const jokersProfile = {
+  ...editionIIProfile,
+  paytable: editionII.jokersEngine.PAYTABLE, counts: [2, 3, 4, 5],
+  initialGrid: [0, 1, 2, 3, 4, 5, 6, 0, 7, 2, 3, 4, 5, 1, 0],
+  spin: editionII.jokersEngine.spin,
+  rules: "25 líneas fijas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La gema azul también paga con 2. Cada línea paga su mejor combinación una vez y los premios de distintas líneas se suman.",
+};
 const olympusBets = [500, 1000, 5000, 10_000, 25_000, 50_000, 100_000].map(chips => chips * 100);
 const olympusProfile = {
   ...editionIIProfile,
@@ -42,6 +49,7 @@ export const pilotMechanics = {
 export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug">, iceChoice = 0, olympusPreview = false) {
   if (game.engine === "5x5") return editionIIIProfile;
   if (game.engine === "5x3") {
+    if (game.slug === "bufon-de-onix") return jokersProfile;
     if (game.slug !== "olympus-gold-ii") return editionIIProfile;
     return olympusPreview ? {
       ...olympusProfile,

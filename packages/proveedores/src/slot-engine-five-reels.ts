@@ -14,24 +14,50 @@ export function secureRandomInt(exclusiveMax: number, fill: (words: Uint32Array)
   return value % exclusiveMax;
 }
 
-export function createFiveReelEngine(config: { rows: 3 | 5; paylines: readonly (readonly number[])[]; paytable: readonly (readonly number[])[] }) {
+export function createFiveReelEngine(config: {
+  rows: 3 | 5;
+  paylines: readonly (readonly number[])[];
+  paytable: readonly (readonly number[])[];
+  specialSymbolsPay?: boolean;
+}) {
   const COLUMNS = 5, ROWS = config.rows, PAYLINES = config.paylines, PAYTABLE = config.paytable;
+  const specialSymbolsPay = config.specialSymbolsPay === true;
+  const minimumCount = specialSymbolsPay ? 2 : 3;
   if (ROWS !== 3 && ROWS !== 5) throw new Error("Cantidad de filas inválida.");
   if (!PAYLINES.length || new Set(PAYLINES.map(line => line.join(","))).size !== PAYLINES.length || PAYLINES.some(line => line.length !== 5 || line.some((cell, column) => !Number.isInteger(cell) || cell < 0 || cell >= COLUMNS * ROWS || cell % COLUMNS !== column || (column > 0 && Math.abs(Math.floor(cell / COLUMNS) - Math.floor(line[column - 1] / COLUMNS)) > 1)))) throw new Error("Líneas fijas inválidas.");
-  if (PAYTABLE.length !== 6 || PAYTABLE.some(row => row.length !== 3 || row.some(value => !Number.isSafeInteger(value) || value <= 0))) throw new Error("Tabla de pagos inválida.");
-  const SYMBOL_WEIGHTS = [50, 25, 15, 6, 3, 1] as const;
-  const COUNT_WEIGHTS = [10, 3, 1] as const;
+  if (PAYTABLE.length !== (specialSymbolsPay ? 8 : 6) || PAYTABLE.some(row =>
+    row.length !== 6 - minimumCount || row.some((value, index) =>
+      !Number.isSafeInteger(value) || (index === 0 && specialSymbolsPay ? value < 0 : value <= 0)))) {
+    throw new Error("Tabla de pagos inválida.");
+  }
+  const SYMBOL_WEIGHTS = specialSymbolsPay ? [50, 25, 15, 6, 3, 1, 1, 1] : [50, 25, 15, 6, 3, 1];
+  const COUNT_WEIGHTS = specialSymbolsPay ? [18, 10, 3, 1] : [10, 3, 1];
   // Shared line prefixes can pay several lines. Price the complete evaluated result
   // into each ticket rather than hiding additional wins or overpaying the RTP.
-  const OUTCOMES = PAYTABLE.flatMap((row, symbol) => row.flatMap((_multiplier, index) => PAYLINES.map((line, lineIndex) => {
-    const count = index + 3;
-    const grid = Array<number>(COLUMNS * ROWS).fill(7);
-    line.slice(0, count).forEach(cell => { grid[cell] = symbol; });
-    const wins = evaluateGrid(grid);
-    return { symbol, count, line: lineIndex, cells: line.slice(0, count), wins, multiplier: wins.reduce((sum, win) => sum + win.multiplier, 0), weight: SYMBOL_WEIGHTS[symbol] * COUNT_WEIGHTS[index] };
-  })));
+  const OUTCOMES = PAYTABLE.flatMap((row, symbol) => row.flatMap((multiplier, index) => {
+    if (multiplier === 0) return [];
+    const count = index + minimumCount;
+    return PAYLINES.map((line, lineIndex) => {
+      // Joker prefixes also extend through normal symbols. Price a complete
+      // grid for those tickets so all affected lines are included up front.
+      const fixedGrid = specialSymbolsPay && symbol === 6
+        ? Array.from({ length: COLUMNS * ROWS }, (_, cell) => 1 + (cell % COLUMNS) % 3)
+        : undefined;
+      const grid = fixedGrid ?? Array<number>(COLUMNS * ROWS).fill(-1);
+      const cells = line.slice(0, count);
+      cells.forEach(cell => { grid[cell] = symbol; });
+      const wins = evaluateLines(grid);
+      return { symbol, count, line: lineIndex, cells, wins, fixedGrid, multiplier: wins.reduce((sum, win) => sum + win.multiplier, 0),
+        weight: SYMBOL_WEIGHTS[symbol] * COUNT_WEIGHTS[index] };
+    });
+  }));
   const weightedPayout = OUTCOMES.reduce((sum, outcome) => sum + outcome.weight * outcome.multiplier, 0);
-  const TICKET_COUNT = weightedPayout * 10000;
+  // Paid Joker and Bonus lines can also award a feature. Free spins use a
+  // separate pool because they pay their lines without retriggering features.
+  const weightedFeaturePayout = specialSymbolsPay ? OUTCOMES.reduce((sum, { symbol, count, weight }) =>
+    sum + (count >= 3 ? weight * (symbol === 7 ? FREE_SPINS_AWARD : symbol === 6 ? 3 : 0) : 0), 0) : 0;
+  const TICKET_COUNT = (weightedPayout + weightedFeaturePayout) * 10000;
+  const freeTicketCount = weightedPayout * 10000;
   const FEATURE_TICKETS = TICKET_COUNT / 100;
   const safe = (value: number) => Number.isSafeInteger(value) && value >= 0;
   function draw(rng: RandomInt, max: number) {
@@ -41,14 +67,17 @@ export function createFiveReelEngine(config: { rows: 3 | 5; paylines: readonly (
   }
   function evaluateGrid(grid: readonly number[]): LineWin[] {
     if (grid.length !== COLUMNS * ROWS || grid.some(symbol => !Number.isInteger(symbol) || symbol < 0 || symbol > 7)) throw new Error(`Grilla 5×${ROWS} inválida.`);
+    return evaluateLines(grid);
+  }
+  function evaluateLines(grid: readonly number[]): LineWin[] {
     const wins: LineWin[] = [];
     PAYLINES.forEach((line, index) => {
       let best: LineWin | undefined;
-      for (let symbol = 0; symbol < 6; symbol++) {
+      for (let symbol = 0; symbol < PAYTABLE.length; symbol++) {
         let count = 0;
-        for (const cell of line) { if (grid[cell] !== symbol && grid[cell] !== 6) break; count++; }
-        if (count < 3) continue;
-        const multiplier = PAYTABLE[symbol][count - 3];
+        for (const cell of line) { if (grid[cell] !== symbol && !(grid[cell] === 6 && symbol < 6)) break; count++; }
+        const multiplier = PAYTABLE[symbol][count - minimumCount];
+        if (!multiplier) continue;
         if (!best || multiplier > best.multiplier || (multiplier === best.multiplier && count > best.count!)) best = { line: index, symbol, multiplier, count, cells: line.slice(0, count) };
       }
       if (best) wins.push(best);
@@ -57,22 +86,23 @@ export function createFiveReelEngine(config: { rows: 3 | 5; paylines: readonly (
   }
   function expectedRtp(rtpBps: number) {
     validateRtp(rtpBps);
-    const normal = OUTCOMES.reduce((sum, outcome) => sum + (rtpBps - 800) * outcome.weight * outcome.multiplier / TICKET_COUNT, 0);
+    const normal = (rtpBps - 800) * (weightedPayout + weightedFeaturePayout) / TICKET_COUNT;
     return normal + FEATURE_TICKETS / TICKET_COUNT * FREE_SPINS_AWARD + FEATURE_TICKETS / TICKET_COUNT * 3;
   }
-  function makeGrid(rng: RandomInt, kind: SlotRound["kind"], outcome = OUTCOMES[0]) {
+  function makeGrid(rng: RandomInt, kind: SlotRound["kind"], outcome?: typeof OUTCOMES[number]) {
+    if (outcome?.fixedGrid) return { grid: [...outcome.fixedGrid], wins: outcome.wins };
     for (let attempt = 0; attempt < 5000; attempt++) {
-      const grid = Array.from({ length: COLUMNS * ROWS }, () => kind === "win" ? (outcome.symbol + 1 + draw(rng, 5)) % 6 : draw(rng, 6));
-      if (kind === "win") {
+      const normalWin = outcome && outcome.symbol < 6;
+      const grid = Array.from({ length: COLUMNS * ROWS }, () => normalWin ? (outcome.symbol + 1 + draw(rng, 5)) % 6 : draw(rng, 6));
+      if (outcome) {
         outcome.cells.forEach(cell => { grid[cell] = outcome.symbol; });
-        if (draw(rng, 5) === 0) grid[outcome.cells[draw(rng, outcome.count)]] = 6;
-      }
-      if (kind === "free-spins" || kind === "bonus") {
+        if (normalWin && draw(rng, 5) === 0) grid[outcome.cells[draw(rng, outcome.count)]] = 6;
+      } else if (kind === "free-spins" || kind === "bonus") {
         const positions = Array.from({ length: COLUMNS * ROWS }, (_, cell) => cell);
         for (let i = 0; i < 3; i++) { const chosen = positions.splice(draw(rng, positions.length), 1)[0]; grid[chosen] = kind === "free-spins" ? 7 : 6; }
       }
       const wins = evaluateGrid(grid);
-      if (kind === "win" ? wins.length === outcome.wins.length && wins.every((win, index) => win.line === outcome.wins[index].line && win.symbol === outcome.wins[index].symbol && win.count === outcome.wins[index].count) : wins.length === 0) return { grid, wins };
+      if (outcome ? wins.length === outcome.wins.length && wins.every((win, index) => win.line === outcome.wins[index].line && win.symbol === outcome.wins[index].symbol && win.count === outcome.wins[index].count) : wins.length === 0) return { grid, wins };
     }
     throw new Error(`No se pudo crear una grilla 5×${ROWS} coherente. La ronda no se cobró.`);
   }
@@ -87,11 +117,15 @@ export function createFiveReelEngine(config: { rows: 3 | 5; paylines: readonly (
     const rtp = isFree ? session.featureRtpBps : rtpBps;
     validateRtp(rtp);
     if (!isFree && session.balanceCents < bet) throw new Error("No hay suficientes fichas demo.");
-    const ticket = draw(rng, TICKET_COUNT);
+    const ticket = draw(rng, isFree ? freeTicketCount : TICKET_COUNT);
     let threshold = 0;
     let outcome: typeof OUTCOMES[number] | undefined;
     for (const candidate of OUTCOMES) { threshold += (isFree ? 10000 : rtp - 800) * candidate.weight; if (ticket < threshold) { outcome = candidate; break; } }
     let kind: SlotRound["kind"] = outcome ? "win" : "loss";
+    if (specialSymbolsPay && !isFree && outcome && outcome.count >= 3) {
+      if (outcome.symbol === 7) kind = "free-spins";
+      if (outcome.symbol === 6) kind = "bonus";
+    }
     if (!outcome && !isFree) { if (ticket < threshold + FEATURE_TICKETS) kind = "free-spins"; else if (ticket < threshold + 2 * FEATURE_TICKETS) kind = "bonus"; }
     const { grid, wins } = makeGrid(rng, kind, outcome);
     const payoutCents = wins.reduce((sum, win) => sum + bet * win.multiplier, 0);
@@ -106,6 +140,6 @@ export function createFiveReelEngine(config: { rows: 3 | 5; paylines: readonly (
 
   if (!Number.isSafeInteger(TICKET_COUNT) || TICKET_COUNT <= 0 || !Number.isInteger(FEATURE_TICKETS)) throw new Error("Distribución de premios inválida.");
   const allWeights = OUTCOMES.reduce((sum, outcome) => sum + outcome.weight, 0);
-  if (10000 * allWeights > TICKET_COUNT || 9000 * allWeights + 2 * FEATURE_TICKETS > TICKET_COUNT) throw new Error("La distribución supera los tickets disponibles.");
+  if (10000 * allWeights > freeTicketCount || 9000 * allWeights + 2 * FEATURE_TICKETS > TICKET_COUNT) throw new Error("La distribución supera los tickets disponibles.");
   return { COLUMNS, ROWS, PAYLINES, PAYTABLE, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, spin };
 }

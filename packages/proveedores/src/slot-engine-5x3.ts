@@ -21,6 +21,22 @@ const engine = createFiveReelEngine({ rows: 3, paylines: PAYLINES, paytable: PAY
 export { COLUMNS, PAYLINES, PAYTABLE };
 export const { ROWS, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, spin } = engine;
 
+export const jokersEngine = createFiveReelEngine({
+  rows: 3,
+  paylines: PAYLINES,
+  specialSymbolsPay: true,
+  paytable: [
+    [1, 4, 8, 40],       // Gema azul
+    [0, 4, 8, 40],       // Diamante celeste
+    [0, 4, 10, 40],      // Diamante rojo
+    [0, 4, 10, 40],      // Botas
+    [0, 10, 40, 200],    // Malabares
+    [0, 10, 40, 200],    // Laúd
+    [0, 20, 200, 1000],  // Joker
+    [0, 10, 50, 250],    // Bonus
+  ],
+});
+
 export const OLYMPUS_WHEEL_MULTIPLIERS = [1, 2, 3, 5] as const;
 
 /** Olympus Gold II workshop trial. Each spin can trigger one wheel or one cascade. */

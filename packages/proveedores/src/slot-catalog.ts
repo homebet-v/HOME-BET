@@ -3,11 +3,16 @@ import { slotBatch03Games } from "./slot-batch-03";
 import { slotBatch04Games } from "./slot-batch-04";
 import { createSlotEditionII, createSlotEditionIII } from "./slot-editions";
 
+export const slotProviderName = "C Play";
+
 export type SlotGame = {
   artStyle?: "jewel" | "pixel" | "comic" | "neon"; fanArt?: boolean;
   engine?: "3x3" | "5x3" | "5x5"; themeSlug?: string;
   slug: string; name: string; tagline: string; accent: string; providerSlug: "lumen";
   batch: number; version: string; banner: string; cover: string; loading: string; sprite: string; icon: string;
+  scene?: string;
+  symbolAtlas?: { columns: number; order: readonly number[] };
+  prizeSymbol?: number;
   symbols: readonly string[];
 };
 export const slotGames: readonly SlotGame[] = [
@@ -513,9 +518,12 @@ export const slotDemoOnlyGames: readonly SlotGame[] = [{
   banner: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
   cover: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
   loading: "/images/slots/bufon-de-onix/identity-v3/cover-jokers-swells.png",
-  sprite: "/images/slots/bufon-de-onix/symbols-transparent.webp",
+  scene: "/images/slots/bufon-de-onix/skin-v2/scene-jokers-swells.png",
+  sprite: "/images/slots/bufon-de-onix/jokers-symbols.webp",
   icon: "/images/slots/bufon-de-onix/icon.webp",
-  symbols: ["Rubí gota", "Esmeralda", "Amatista", "Campana de oro", "Abanico de marfil", "Bufón de Ónix", "Estrella de Ónix · WILD", "Anillo del teatro · Giros gratis"],
+  symbolAtlas: { columns: 4, order: [7, 6, 5, 4, 3, 2, 1, 0] },
+  prizeSymbol: 6,
+  symbols: ["Gema azul", "Diamante celeste", "Diamante rojo", "Botas", "Malabares", "Laúd", "Joker", "Bonus"],
 }];
 
 export function slotGameBySlug(slug: string) { return slotPlayableGames.find((game) => game.slug === slug); }

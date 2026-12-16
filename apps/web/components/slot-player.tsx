@@ -5,11 +5,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { FORGE_AXES, ICE_COLUMNS, FREE_SPINS_AWARD, MULTIPLIERS, effectiveRtp, newSession, settleBonus, type SlotSession, type SlotCascade, type SlotRound } from "@homebet/proveedores/engine";
 import { OLYMPUS_WHEEL_MULTIPLIERS } from "@homebet/proveedores/engine-5x3";
 import { HOUSE_RTP_BPS, viewToSession, type HouseSlotView } from "@/lib/house-play";
-import { slotThemes, defaultSlotTheme, type SlotGame } from "@homebet/proveedores/catalog";
+import { slotThemes, defaultSlotTheme, slotProviderName, type SlotGame } from "@homebet/proveedores/catalog";
 import { slotEngineProfile } from "@/lib/slot-engine-profile";
 import { SlotEditionRules } from "./slot-edition-rules";
 import { preloadGameImage } from "@/lib/preload-game-image";
-import { slotStartupImages, slotVisualProfile } from "@/lib/slot-visual-profile";
+import { slotStartupImages, slotSymbolStyle, slotVisualProfile } from "@/lib/slot-visual-profile";
 import { SkinRoundMetrics, SkinSoundGlyph, SkinSpinGlyph } from "./slot-skin-parts";
 import { SlotGameTitle } from "./slot-game-title";
 import { useSlotViewport } from "@/lib/use-slot-viewport";
@@ -33,7 +33,7 @@ import "./slot-pop-skin.css";
 
 const chips = (cents: number) => new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(cents / 100);
 function SymbolTile({ game, symbol, className = "" }: { game: SlotGame; symbol: number; className?: string }) {
-  return <span role="img" aria-label={game.symbols[symbol]} className={`slot-symbol ${className}`} style={{ backgroundImage: `url("${game.sprite}")`, backgroundPosition: `${symbol * 100 / 7}% 50%` }} />;
+  return <span role="img" aria-label={game.symbols[symbol]} className={`slot-symbol ${className}`} style={slotSymbolStyle(game, symbol)} />;
 }
 
 const forgeGuideAxes = ["Horizontal", "Vertical", "Diagonal ↘", "Diagonal ↗"] as const;
@@ -173,7 +173,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
           style={fall ? { "--offering-fall": fall } as CSSProperties : undefined}>
           <div className={`slot-cell ${!motion && winningCells.has(index * columns + column) ? "slot-winning" : ""}`}>
             <SymbolTile game={game} symbol={symbol} />
-            {(!motion || motion.reduced) && symbol >= 6 && <span className="slot-reel-label">{symbol === 6 ? "WILD" : "GIROS"}</span>}
+            {(!motion || motion.reduced) && symbol >= 6 && <span className="slot-reel-label">{symbol === 6 ? "WILD" : game.slug === "bufon-de-onix" ? "BONUS" : "GIROS"}</span>}
           </div>
         </div>;
       })}
@@ -196,6 +196,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const [offering, setOffering] = useState<SlotCascade | null>(null);
   const [iceChoice, setIceChoice] = useState(0);
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
+  const jokers = game.slug === "bufon-de-onix";
   const centerOnly = game.slug === "golden-sevens";
   const clusters = game.slug === "bosque-micelio";
   const ice = game.slug === "aurora-glacial";
@@ -208,6 +209,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const visual = useMemo(() => slotVisualProfile(game, theme), [game, theme]);
   const titleArt = visual.title, buttonArt = visual.button, spinArt = visual.spin, chipArt = visual.chip;
   const sceneArt = visual.scene;
+  const dockSymbol = slotSymbolStyle(game, theme.bonus.symbol);
   const isPolished = visual.premium;
   const prizeBadges = visual.prizeBadges;
   const preloadSources = useMemo(() => slotStartupImages(game, visual), [game, visual]);
@@ -579,11 +581,12 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const betIndex = Math.max(0, availableBets.indexOf(activeBet));
   const quickLeft = availableBets[betIndex > 0 ? betIndex - 1 : 1];
   const quickRight = availableBets[betIndex < availableBets.length - 1 ? (betIndex === 0 ? 2 : betIndex + 1) : betIndex - 2];
-  const gameTitle = <SlotGameTitle game={game} theme={theme} art={titleArt} />;
+  const gameTitle = jokers ? <h1 className="sr-only">{game.name}</h1>
+    : <SlotGameTitle game={game} theme={theme} art={titleArt} />;
   const balanceStrip = <div className="slot-balance-strip slot-stats-panel">
     <div className="slot-saldo-stat"><span>{cash ? "Saldo" : isPolished ? "Saldo demo" : "Fichas demo"}</span><strong>{chips(session.balanceCents)}</strong></div>
     <div className="slot-bet-stat"><span>Apuesta total</span><strong>{chips(activeBet)}</strong></div>
-    <div className="slot-prize-stat"><span>Último premio</span><strong className="slot-prize-value">{spinning ? "—" : chips(session.lastRound?.payoutCents ?? 0)}</strong></div>
+    {!jokers && <div className="slot-prize-stat"><span>Último premio</span><strong className="slot-prize-value">{spinning ? "—" : chips(session.lastRound?.payoutCents ?? 0)}</strong></div>}
 </div>;
 
   const headerControls = <>
@@ -592,10 +595,10 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
     {onExit && <button type="button" aria-label="Salir del juego" onClick={() => { stopAuto(); onExit(); }} className={buttonClass}>×</button>}
   </>;
 
-  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface } as CSSProperties}>
+  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface } as CSSProperties}>
     <img src={sceneArt} alt="" className="slot-scene-image pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25" />
     <div className="slot-scene-shade pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#070a13]/10 via-[#070a13]/65 to-[#070a13]" />
-    {(!visual.integratedTitle || !ready) && <header className="slot-theme-header flex items-center justify-between gap-3 border-b border-white/10 bg-black/25 px-4 py-3"><div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-amber-200">{isPolished ? `Reel Crown${engine.columns === 5 ? ` · ${engine.edition} · ${engine.columns}×${engine.rows}` : ""}` : "Reel Crown · 3 × 3"}</p></div><div className="flex shrink-0 items-center gap-2">{!cash && <span className="slot-demo-badge rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">DEMO</span>}{headerControls}</div></header>}
+    {(!visual.integratedTitle || !ready) && <header className="slot-theme-header flex items-center justify-between gap-3 border-b border-white/10 bg-black/25 px-4 py-3"><div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-amber-200">{isPolished ? `${slotProviderName}${engine.columns === 5 ? ` · ${engine.edition} · ${engine.columns}×${engine.rows}` : ""}` : `${slotProviderName} · 3 × 3`}</p></div><div className="flex shrink-0 items-center gap-2">{!cash && <span className="slot-demo-badge rounded-full border border-amber-300/20 bg-amber-300/10 px-2 py-1 text-[9px] font-bold text-amber-200">DEMO</span>}{headerControls}</div></header>}
     {!ready ? (
       <div className="flex min-h-72 flex-1 items-center justify-center bg-gradient-to-b from-black/25 via-black/70 to-black/45 px-6 py-8">
         <div className="w-full max-w-64 text-center">
@@ -747,7 +750,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
         {!spinning && !session.balanceCents && !session.freeSpins && !session.pendingBonus && !bonusReveal && (cash
           ? <Link href="/cargar" className="block w-full rounded-xl border border-amber-300/30 p-3 text-center text-sm font-bold text-amber-200">No tenés fichas. Cargar</Link>
           : <button type="button" className="w-full rounded-xl border border-amber-300/30 p-3 text-sm font-bold text-amber-200" onClick={resetDemo}>Recibir 10.000 fichas demo</button>)}
-        <div className="slot-control-dock slot-control-dock-theme" inert={betOpen} style={{ "--slot-dock-background": `url("${game.banner}")`, "--slot-button-art": `url("${buttonArt}")`, "--slot-spin-art": `url("${spinArt}")`, "--slot-chip-art": `url("${chipArt}")`, "--slot-dock-art": `url("${game.sprite}")`, "--slot-dock-symbol": `${theme.bonus.symbol * 100 / 7}% 50%` } as CSSProperties}>
+        <div className="slot-control-dock slot-control-dock-theme" inert={betOpen} style={{ "--slot-dock-background": `url("${game.banner}")`, "--slot-button-art": `url("${buttonArt}")`, "--slot-spin-art": `url("${spinArt}")`, "--slot-chip-art": `url("${chipArt}")`, "--slot-dock-art": dockSymbol.backgroundImage, "--slot-dock-symbol": dockSymbol.backgroundPosition, "--slot-dock-symbol-size": dockSymbol.backgroundSize } as CSSProperties}>
           <div className="slot-dock-brand" aria-hidden="true"><span>{theme.emblem}</span><span>{game.name}</span><span className="slot-dock-brand-line" /></div>
           <div className="slot-primary-controls slot-layout-grid">
             <div className="slot-bet-control"><span>APUESTA</span><div className="slot-selected-chip-wrap">{isPolished && <button type="button" className="slot-lumen-quick-chip" aria-label={`Apostar ${chips(quickLeft)} fichas`} disabled={locked || session.freeSpins > 0} onClick={() => setBet(quickLeft)}><span>{slotChipLabel(quickLeft)}</span></button>}<button ref={betTrigger} type="button" className="slot-bet-trigger" style={{ "--selected-chip-characters": Math.max(3, slotChipLabel(activeBet).length), "--selected-chip-hue": `${Math.max(0, availableBets.indexOf(activeBet)) % 3 * 9 - 9}deg` } as CSSProperties} aria-label={`Elegir apuesta: ${chips(activeBet)} fichas`} aria-haspopup="dialog" aria-expanded={betOpen} disabled={locked || session.freeSpins > 0} onClick={() => { setAutoOpen(false); setRulesOpen(false); setBetOpen(true); }}><span className="slot-selected-chip-value" aria-hidden="true">{slotChipLabel(activeBet)}</span></button>{isPolished && <button type="button" className="slot-lumen-quick-chip" aria-label={`Apostar ${chips(quickRight)} fichas`} disabled={locked || session.freeSpins > 0} onClick={() => setBet(quickRight)}><span>{slotChipLabel(quickRight)}</span></button>}</div>{isPolished && <small className="slot-lumen-active-bet">Activa: {chips(activeBet)}</small>}</div>

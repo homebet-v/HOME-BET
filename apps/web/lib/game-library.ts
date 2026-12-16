@@ -1,4 +1,4 @@
-import { slotGames, slotPlayableGames } from "@homebet/proveedores/catalog";
+import { slotGames, slotPlayableGames, slotProviderName } from "@homebet/proveedores/catalog";
 import { rouletteThemes, voltFoundry, voltFoundryRouletteThemes } from "@homebet/proveedores/roulette-catalog";
 
 export type GameStatus = "published" | "retired";
@@ -57,7 +57,7 @@ export const catalog: readonly CatalogGame[] = [
 
 export const providers = [
   { ...voltFoundry, logoImage: "/images/providers/volt-foundry-logo.webp", iconImage: "/images/providers/volt-foundry-brand-icon.svg", initials: "VF", description: "Ruletas europeas con números multiplicados, carcasas facetadas y ejes de cristal.", color: "#a689ff" },
-  { slug: "lumen", logoImage: "/images/providers/reel-crown-logo.svg", iconImage: "/images/providers/reel-crown-brand-icon.svg", name: "Reel Crown", initials: "RC", description: `${slotGames.length} temáticas y ${slotPlayableGames.length} ediciones. Motores 3×3, 5×3 y 5×5 con bonos y giros gratis.`, color: "#fbbf24" },
+  { slug: "lumen", logoImage: "/images/providers/c-play.webp", iconImage: "/images/providers/c-play.webp", name: slotProviderName, initials: "CP", description: `${slotGames.length} temáticas y ${slotPlayableGames.length} ediciones. Motores 3×3, 5×3 y 5×5 con bonos y giros gratis.`, color: "#fbbf24" },
   { slug: "atlas", logoImage: "/images/providers/atlas-logo.png", iconImage: "/images/providers/atlas-brand-icon.svg", name: "Atlas Games", initials: "AG", description: "Juegos de mesa y clásicos de casino.", color: "#38bdf8" },
   { slug: "aurora", logoImage: "/images/providers/aurora-logo.png", iconImage: "/images/providers/aurora-brand-icon.svg", name: "Aurora Studios", initials: "AS", description: "Slots y experiencias de temática original.", color: "#c084fc" },
 ] as const;

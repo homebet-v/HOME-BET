@@ -1,3 +1,4 @@
 import {RouletteStudio} from '@/components/roulette-studio';
-export const metadata={title:'Ruletas · Reel Crown · Homebet'};
+import { slotProviderName } from '@homebet/proveedores/catalog';
+export const metadata={title:`Ruletas · ${slotProviderName} · Homebet`};
 export default function RouletteDemoPage(){return <RouletteStudio autoOpen/>}

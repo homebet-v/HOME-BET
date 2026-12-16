@@ -17,7 +17,7 @@ function badgesFor(slug: string) {
 }
 
 /** Per-game artwork only; never changes bets, probabilities or payouts. */
-export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "themeSlug">, theme: Pick<SlotTheme, "motif" | "secondary" | "surface">) {
+export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "themeSlug" | "scene">, theme: Pick<SlotTheme, "motif" | "secondary" | "surface">) {
   const sourceSlug = game.themeSlug ?? game.slug;
   const coral = sourceSlug === coralSlug;
   const directory = identityDirectory(sourceSlug);
@@ -28,7 +28,7 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     secondary: coral ? "#ffe4a4" : theme.secondary,
     surface: coral ? "#031b2b" : theme.surface,
     prizeBadges: badgesFor(sourceSlug),
-    scene: remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`,
+    scene: game.scene ?? (remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`),
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
     integratedTitle,
     button: `${directory}/button.webp`,
@@ -42,4 +42,15 @@ export function slotStartupImages(game: SlotGame, visual: ReturnType<typeof slot
     visual.scene, game.sprite, game.banner, visual.button, visual.spin,
     visual.chip, visual.title, ...visual.prizeBadges,
   ])];
+}
+
+export function slotSymbolStyle(game: SlotGame, symbol: number) {
+  const backgroundImage = `url("${game.sprite}")`;
+  if (!game.symbolAtlas) return { backgroundImage, backgroundPosition: `${symbol * 100 / 7}% 50%`, backgroundSize: "800% 100%" };
+  const { columns, order } = game.symbolAtlas;
+  const rows = Math.ceil(order.length / columns);
+  const cell = order[symbol];
+  const x = (cell % columns) * 100 / Math.max(1, columns - 1);
+  const y = Math.floor(cell / columns) * 100 / Math.max(1, rows - 1);
+  return { backgroundImage, backgroundPosition: `${x}% ${y}%`, backgroundSize: `${columns * 100}% ${rows * 100}%` };
 }
