@@ -1,5 +1,6 @@
 import { BETS, FREE_SPINS_AWARD, newSession, type SlotRound, type SlotSession } from "@homebet/proveedores/engine";
 import { MAX_ROULETTE_STAKE_CENTS, rouletteStake, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
+import { cashJackpotTiers, type CashJackpotMultiplier } from "@homebet/proveedores/jokers-cash-jackpot";
 
 export const HOUSE_RTP_BPS = 9600;
 export const SLOT_PAYOUT_CAP = 20000;
@@ -13,7 +14,30 @@ export type HouseSlotView = {
   featureRtpBps: number;
   pendingBonusCents: number | null;
   lastRound: SlotRound | null;
+  jackpot?: HouseCashJackpotView;
 };
+
+export type HouseCashJackpotPick = { cell: number; multiplier: CashJackpotMultiplier };
+export type HouseCashJackpotView = {
+  id: string;
+  betCents: number;
+  revealed: HouseCashJackpotPick[];
+  winnerMultiplier: CashJackpotMultiplier | null;
+};
+
+export function parseHouseCashJackpot(value: unknown): HouseCashJackpotView {
+  if (!value || typeof value !== "object") throw new Error("No se pudo leer el Jackpot.");
+  const { id, betCents, revealed, winnerMultiplier } = value as Partial<HouseCashJackpotView>;
+  const isMultiplier = (multiplier: unknown) => cashJackpotTiers.some(tier => tier.multiplier === multiplier);
+  if (typeof id !== "string" || typeof betCents !== "number" || !Number.isSafeInteger(betCents) || betCents <= 0
+    || !Array.isArray(revealed) || revealed.length > 15 || revealed.some(pick =>
+      !pick || !Number.isInteger(pick.cell) || pick.cell < 0 || pick.cell >= 15 || !isMultiplier(pick.multiplier))
+    || new Set(revealed.map(pick => pick.cell)).size !== revealed.length
+    || winnerMultiplier === undefined || (winnerMultiplier !== null && !isMultiplier(winnerMultiplier))) {
+    throw new Error("No se pudo leer el Jackpot.");
+  }
+  return { id, betCents, revealed, winnerMultiplier };
+}
 
 export type HouseRouletteView = {
   balanceCents: number;

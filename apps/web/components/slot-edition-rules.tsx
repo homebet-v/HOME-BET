@@ -4,7 +4,7 @@ import type { SlotGame, SlotTheme } from "@homebet/proveedores/catalog";
 import { FREE_SPINS_AWARD } from "@homebet/proveedores/engine";
 import { slotEngineProfile } from "@/lib/slot-engine-profile";
 import { slotSymbolStyle } from "@/lib/slot-visual-profile";
-export function SlotEditionRules({ game, theme, bet, format }: { game: SlotGame; theme: SlotTheme; bet: number; format: (cents: number) => string }) {
+export function SlotEditionRules({ game, theme, bet, format, cashJackpot = false }: { game: SlotGame; theme: SlotTheme; bet: number; format: (cents: number) => string; cashJackpot?: boolean }) {
   const engine = slotEngineProfile(game);
   const PAYLINES = engine.paylines, PAYTABLE = engine.paytable;
   const jokers = (game.themeSlug ?? game.slug) === "bufon-de-onix";
@@ -67,6 +67,7 @@ export function SlotEditionRules({ game, theme, bet, format }: { game: SlotGame;
       <p><strong>Joker (comodín).</strong> Reemplaza a los seis símbolos normales. También tiene su propio premio por 3, 4 o 5 Jokers consecutivos en una línea, desde el primer rodillo. Se acredita el premio más alto de cada línea y se suman los premios de todas las líneas ganadoras.</p>
       <p><strong>{theme.bonus.title}.</strong> Se activa con 3 o más Jokers consecutivos desde el primer rodillo en una línea ganadora, o con 3 Jokers repartidos por la grilla en un giro sin premio de línea. Antes de volver a girar, elegí uno de los tres Jokers para revelar un premio de 1× a 5× la apuesta de ese giro. El importe se fija al activarse el bono. Si el giro también pagó por línea, cobrás ambos premios.</p>
       <p><strong>Corona Bonus.</strong> Paga según la tabla con 3, 4 o 5 coronas consecutivas en una línea activa desde el primer rodillo. Cada posición debe tener una corona. Joker’s Swells no otorga giros gratis.</p>
+      {cashJackpot && <p><strong>Jackpot.</strong> Tres o más Coronas Bonus en cualquier posición de los rodillos abren un tablero 5×3. Elegí una casilla por vez hasta revelar tres del mismo nivel. El multiplicador se aplica a la apuesta del giro. Si también ganaste por línea, se suman ambos premios.</p>}
     </div> : <div className="slot-edition-specials">
       <p><strong>WILD:</strong> sustituye símbolos normales y se toma el mayor pago de cada línea. Tres WILD activan «{theme.bonus.title}», con un premio de 1× a 5× fijado antes de elegir.</p>
       <p><strong>Giros gratis:</strong> Tres sellos en cualquier posición dan {FREE_SPINS_AWARD} giros con la apuesta y RTP que los activaron. No se descuentan fichas ni se reactivan funciones durante esos giros.</p>

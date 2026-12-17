@@ -1,0 +1,225 @@
+.cash-jackpot-meter {
+  width: calc(100% / 1.0312);
+  margin-inline: auto;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.cash-jackpot-tiers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.cash-jackpot-cells button {
+  --jackpot-tier-color: #bb83ef;
+  --jackpot-tier-bg: #432362;
+}
+
+.cash-jackpot-face {
+  border: 1px solid var(--jackpot-tier-color);
+  border-radius: 7px;
+  background: linear-gradient(155deg, var(--jackpot-tier-bg), #150a23 83%);
+  color: #fff8fa;
+}
+
+.cash-jackpot-cells [data-tier="Grand"] { --jackpot-tier-color: #ffd46b; --jackpot-tier-bg: #9f5c0b; }
+.cash-jackpot-cells [data-tier="Mega"] { --jackpot-tier-color: #ff7884; --jackpot-tier-bg: #931a32; }
+.cash-jackpot-cells [data-tier="Maxi"] { --jackpot-tier-color: #ffa0e5; --jackpot-tier-bg: #872775; }
+.cash-jackpot-cells [data-tier="Major"] { --jackpot-tier-color: #aab5ff; --jackpot-tier-bg: #443db1; }
+.cash-jackpot-cells [data-tier="Minor"] { --jackpot-tier-color: #91f3c1; --jackpot-tier-bg: #166139; }
+.cash-jackpot-cells [data-tier="Mini"] { --jackpot-tier-color: #84ecff; --jackpot-tier-bg: #14677a; }
+
+.cash-jackpot-tiers li {
+  position: relative;
+  container-type: inline-size;
+}
+
+.cash-jackpot-tiers img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cash-jackpot-tiers small {
+  position: absolute;
+  inset-inline: 4%;
+  inset-block-start: 66%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: center;
+  color: #fff;
+  font-size: clamp(8px, 13cqi, 18px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-stroke: 2px #210d24;
+  paint-order: stroke fill;
+}
+
+.cash-jackpot-tiers small[data-long-amount] {
+  font-size: clamp(7px, 10cqi, 16px);
+  letter-spacing: 0;
+}
+
+@media (max-width: 480px) {
+  .cash-jackpot-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.slot-player[data-game="jokers-swells-cash"] .cash-jackpot-meter + .slot-board-stage {
+  margin-block-start: 20px;
+}
+
+.slot-board-stage:has(> .cash-jackpot-layer) {
+  display: grid;
+  align-items: center;
+}
+
+.slot-board-stage:has(> .cash-jackpot-layer) > .slot-themed-frame,
+.slot-bonus-layer.cash-jackpot-layer {
+  grid-area: 1 / 1;
+}
+
+.slot-bonus-layer.cash-jackpot-layer {
+  /* Match the full player width from the inset reel stage. */
+  position: relative;
+  inset: auto;
+  margin-inline: -1.56%;
+  padding: 6px 0;
+}
+
+.slot-player[data-game="jokers-swells-cash"] .cash-jackpot-layer > .cash-jackpot-board {
+  max-width: none;
+  padding: 12px 10px;
+  border-color: #d3a5ff;
+  background: linear-gradient(150deg, #37204f, #140b25);
+}
+
+.slot-player[data-game="jokers-swells-cash"] .cash-jackpot-layer > .slot-bonus.cash-jackpot-board {
+  display: flex;
+  flex-direction: column;
+  min-height: min(416px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+  border-radius: 5px;
+}
+
+.cash-jackpot-board h2 { margin-block: 0 5px; }
+.cash-jackpot-board p { color: #f0e0ff; font-size: 11px; }
+
+.cash-jackpot-cells {
+  display: grid;
+  flex: 1;
+  min-block-size: 140px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(44px, 1fr));
+  place-items: center;
+  gap: 4px;
+  margin-block: 9px;
+}
+
+.cash-jackpot-cells button {
+  width: 100%;
+  max-width: clamp(44px, calc((100dvh - 210px) / 3), 88px);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  perspective: 360px;
+  font-size: clamp(8px, 2.5vw, 12px);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.cash-jackpot-cells button:has([data-flipping]) { z-index: 1; }
+
+.cash-jackpot-coin {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.cash-jackpot-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  backface-visibility: hidden;
+}
+
+.cash-jackpot-face-hidden {
+  --jackpot-tier-color: #bb83ef;
+  --jackpot-tier-bg: #432362;
+  font-size: 17px;
+}
+.cash-jackpot-coin[data-flipping="spinning"] {
+  --jackpot-coin-thickness: clamp(5px, 1.4vw, 9px);
+  animation: cash-jackpot-spin 610ms linear infinite;
+}
+
+.cash-jackpot-coin[data-flipping="spinning"] .cash-jackpot-face {
+  transform: translateZ(calc(var(--jackpot-coin-thickness) / 2));
+}
+
+.cash-jackpot-coin[data-flipping="spinning"] .cash-jackpot-face-reverse {
+  transform: rotateY(180deg) translateZ(calc(var(--jackpot-coin-thickness) / 2));
+}
+
+.cash-jackpot-rim-segment {
+  position: absolute;
+  inset: 0;
+  transform: rotateZ(var(--jackpot-rim-angle));
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.cash-jackpot-rim-segment::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(0.43% - var(--jackpot-coin-thickness) / 2);
+  inset-inline-start: 50%;
+  width: 13.5%;
+  height: var(--jackpot-coin-thickness);
+  background: linear-gradient(#fff3bf, #c38b33 24%, #724017 52%, #ac7129 77%, #ffdf93);
+  backface-visibility: hidden;
+  transform: translateX(-50%) rotateX(90deg);
+}
+
+.cash-jackpot-rim-segment:nth-child(even)::before { filter: brightness(0.82); }
+
+.cash-jackpot-coin[data-flipping="revealing"] { animation: cash-jackpot-highlight 610ms ease-in-out both; }
+
+@keyframes cash-jackpot-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+@keyframes cash-jackpot-highlight {
+  from, to { transform: scale(1); }
+  50% { transform: scale(1.13); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cash-jackpot-coin[data-flipping="revealing"] { animation-duration: 1ms; }
+}
+
+.cash-jackpot-cells button:not(:disabled, [aria-disabled]) { cursor: pointer; }
+.cash-jackpot-cells [data-winning] .cash-jackpot-face-result { box-shadow: inset 0 0 0 1px var(--jackpot-tier-color), 0 0 8px var(--jackpot-tier-color); }
+.cash-jackpot-result { color: #ffdd86; font-size: 12px; }
+
+.cash-jackpot-continue {
+  align-self: center;
+  min-height: 38px;
+  margin-block-start: 8px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  background: #ffda8a;
+  color: #210f16;
+  font-size: 11px;
+  font-weight: 800;
+}

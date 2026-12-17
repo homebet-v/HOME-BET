@@ -1,6 +1,7 @@
 /** Edition II: 5×3, 25 fixed lines. Demo credits only. */
 import type { RandomInt, SlotSession } from "@homebet/proveedores/engine";
 import { createFiveReelEngine, secureRandomInt } from "@homebet/proveedores/engine-five-reels";
+import { cashJackpotAverageMultiplier } from "@homebet/proveedores/jokers-cash-jackpot";
 export { BETS, FREE_SPINS_AWARD, newSession, settleBonus } from "@homebet/proveedores/engine";
 const COLUMNS = 5;
 const PAYTABLE = [[1,2,5],[2,5,10],[5,10,25],[10,25,50],[20,50,100],[50,100,250]] as const;
@@ -21,8 +22,8 @@ const engine = createFiveReelEngine({ rows: 3, paylines: PAYLINES, paytable: PAY
 export { COLUMNS, PAYLINES, PAYTABLE };
 export const { ROWS, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, spin } = engine;
 
-export const jokersEngine = createFiveReelEngine({
-  rows: 3,
+const jokersConfig = {
+  rows: 3 as const,
   paylines: PAYLINES.slice(0, startingRows.length),
   specialSymbolsPay: true,
   freeSpinsEnabled: false,
@@ -36,7 +37,10 @@ export const jokersEngine = createFiveReelEngine({
     [0, 20, 200, 1000],  // Joker
     [0, 10, 50, 250],    // Bonus
   ],
-});
+};
+
+export const jokersEngine = createFiveReelEngine(jokersConfig);
+export const jokersCashEngine = createFiveReelEngine({ ...jokersConfig, jackpotAverageMultiplier: cashJackpotAverageMultiplier });
 
 export const OLYMPUS_WHEEL_MULTIPLIERS = [1, 2, 3, 5] as const;
 

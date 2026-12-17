@@ -10,6 +10,7 @@
     "./layouts": "./src/slot-layouts.ts",
     "./engine-5x3": "./src/slot-engine-5x3.ts",
     "./engine-five-reels": "./src/slot-engine-five-reels.ts",
+    "./jokers-cash-jackpot": "./src/jokers-cash-jackpot.ts",
     "./engine-5x5": "./src/slot-engine-5x5.ts",
     "./roulette-engine": "./src/roulette-engine.ts",
     "./roulette-player": "./src/roulette-player.tsx",

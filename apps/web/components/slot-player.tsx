@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FORGE_AXES, ICE_COLUMNS, FREE_SPINS_AWARD, MULTIPLIERS, effectiveRtp, newSession, settleBonus, type SlotSession, type SlotCascade, type SlotRound } from "@homebet/proveedores/engine";
 import { OLYMPUS_WHEEL_MULTIPLIERS } from "@homebet/proveedores/engine-5x3";
-import { HOUSE_RTP_BPS, viewToSession, type HouseSlotView } from "@/lib/house-play";
+import { secureRandomInt as wideRandomInt } from "@homebet/proveedores/engine-five-reels";
+import { createCashJackpotDemoBoard, isCashJackpotTrigger, type CashJackpotTier } from "@homebet/proveedores/jokers-cash-jackpot";
+import { HOUSE_RTP_BPS, viewToSession, type HouseCashJackpotView, type HouseSlotView } from "@/lib/house-play";
 import { slotThemes, defaultSlotTheme, slotProviderName, type SlotGame } from "@homebet/proveedores/catalog";
 import { slotEngineProfile } from "@/lib/slot-engine-profile";
 import { SlotEditionRules } from "./slot-edition-rules";
@@ -19,6 +21,7 @@ import { SlotBonus, SlotPrizeCard, WinningLines, lineNames, type BonusReveal } f
 import { useGameSlotLayout } from "@/lib/slot-layout-settings";
 import { JokersReelFrame } from "@/components/jokers-reel-frame";
 import { JokersGameHeader } from "@/components/jokers-game-header";
+import { CashJackpotBoard, CashJackpotMeter } from "@/components/jokers-cash-jackpot";
 import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
@@ -218,6 +221,7 @@ type HouseSlotApi = {
   load: () => Promise<{ ok: true; state: HouseSlotView } | { ok: false; message: string }>;
   spin: (roundId: string, betCents: number, iceChoice?: number) => Promise<{ ok: true; state: HouseSlotView } | { ok: false; message: string }>;
   bonus: (roundId: string) => Promise<{ ok: true; state: HouseSlotView } | { ok: false; message: string }>;
+  pickJackpot: (roundId: string, cell: number) => Promise<{ ok: true; state: { jackpot: HouseCashJackpotView; balanceCents: number } } | { ok: false; message: string }>;
 };
 
 export default function SlotPlayer({ game, onExit, house, initialHouseBalance = null, sounds = emptyGameSounds }: { game: SlotGame; onExit?: () => void; house?: HouseSlotApi; initialHouseBalance?: number | null; sounds?: GameSoundSet }) {
@@ -232,6 +236,8 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
   const jokers = themeSlug === "bufon-de-onix";
   const dice = game.slug === "jokers-2";
+  const cashJackpot = game.slug === "jokers-swells-cash";
+  const jackpotDemo = cashJackpot && !cash;
   const reelStepHeight = jokers ? 0.666 : 1;
   const centerOnly = game.slug === "golden-sevens";
   const clusters = game.slug === "bosque-micelio";
@@ -292,6 +298,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const rulesSection = useRef<HTMLElement>(null);
   const bonusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [bonusReveal, setBonusReveal] = useState<BonusReveal | null>(null);
+  const [jackpot, setJackpot] = useState<{ betCents: number; tiles: CashJackpotTier[] } | HouseCashJackpotView | null>(null);
   const [volume, setVolume] = useState(60);
   const [sound, setSound] = useState(false);
   const { play: playCue, arm: armSound } = useSlotAudio(theme, sound, volume, sounds);
@@ -336,6 +343,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
       sessionRef.current = next;
       visualRound.current = next.rounds;
       setSession(next);
+      setJackpot(result.state.jackpot ?? null);
       setHouseReady(true);
     }).catch((error: unknown) => {
       if (alive) setHouseError(error instanceof Error ? error.message : "No se pudo leer el saldo.");
@@ -379,7 +387,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     if (stoppedReels.current.size === columnCount) finishSpin.current();
   }, [playCue, columnCount]);
   const performSpin = useCallback(() => {
-    if (spinLock.current || !ready || document.hidden || sessionRef.current.pendingBonus || bonusReveal || betOpen) return;
+    if (spinLock.current || !ready || document.hidden || sessionRef.current.pendingBonus || bonusReveal || jackpot || betOpen) return;
     const startedAt = performance.now();
     if (house) {
       const before = sessionRef.current;
@@ -420,7 +428,11 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           setReelMotion(null);
           setSession(next);
           playCue("stop", -1);
-          if (round.kind === "bonus" || round.kind === "free-spins") playCue("bonus");
+          if (result.state.jackpot) {
+            setJackpot(result.state.jackpot);
+            playCue("bonus");
+            stopAuto();
+          } else if (round.kind === "bonus" || round.kind === "free-spins") playCue("bonus");
           else if (round.payoutCents > 0) playCue("win");
           setMessage(round.kind === "free-spins" ? "¡Cinco giros gratis! Conservan la apuesta que los activó." : round.kind === "bonus" ? `¡${theme.bonus.title}! Elegí una opción para descubrir tu premio.` : round.payoutCents ? `¡Ganaste ${chips(round.payoutCents)} fichas!` : round.isFree ? `Giro gratis terminado. Quedan ${next.freeSpins}.` : "");
           if (auto.current.remaining > 0) {
@@ -451,6 +463,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           const confirmed = viewToSession(result.state, localId);
           sessionRef.current = confirmed;
           setSession(confirmed);
+          setJackpot(result.state.jackpot ?? null);
           setMessage(reason);
         } catch {
           setHouseReady(false);
@@ -488,7 +501,11 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         setReelMotion(null);
         setSession(next);
         const round = next.lastRound!;
-        if (round.kind === "bonus" || round.kind === "free-spins") playCue("bonus");
+        if (jackpotDemo && isCashJackpotTrigger(round)) {
+          setJackpot({ betCents: round.betCents, tiles: createCashJackpotDemoBoard(wideRandomInt) });
+          playCue("bonus");
+          stopAuto();
+        } else if (round.kind === "bonus" || round.kind === "free-spins") playCue("bonus");
         else if (round.payoutCents > 0) playCue("win");
         if (round.wheel) setMessage(`Rueda del Olimpo · ×${round.wheel.multiplier} en la línea ${round.wheel.line + 1} · ${chips(round.payoutCents)} fichas en total.`);
         else if (round.cascade) setMessage(`Ofrenda del Olimpo · ${chips(round.payoutCents)} fichas en total${round.cascade.payoutCents ? ` · +${chips(round.cascade.payoutCents)} por la caída` : ""}.`);
@@ -525,7 +542,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
       finishSpin.current = complete;
       if (speed === 3 && ((!jokers && !compact) || reduced)) complete();
     } catch (error) { finishSpin.current = null; if (timer.current) clearTimeout(timer.current); timer.current = null; playCue("stop", -1); spinLock.current = false; setSpinning(false); setReelMotion(null); setMessage((error as Error).message); stopAuto(); }
-  }, [ready, bet, rtp, speed, stopAuto, playCue, bonusReveal, betOpen, theme.bonus.title, engine, initialGrid, house, iceChoice, jokers]);
+  }, [ready, bet, rtp, speed, stopAuto, playCue, bonusReveal, jackpot, jackpotDemo, betOpen, theme.bonus.title, engine, initialGrid, house, iceChoice, jokers]);
   useEffect(() => {
     if (!autoRemaining || spinning || !ready || session.pendingBonus) return;
     const winningRound = session.lastRound?.wins.length ? session.lastRound.id : null;
@@ -542,7 +559,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
       if (!Number.isSafeInteger(loss) || !Number.isSafeInteger(profit) || loss <= 0 || profit <= 0) { setMessage("Definí límites positivos de pérdida y ganancia."); return; }
       limits = { start: sessionRef.current.balanceCents, loss, profit };
     }
-    if (spinLock.current || spinning || sessionRef.current.pendingBonus || bonusReveal || betOpen || sessionRef.current.freeSpins) return;
+    if (spinLock.current || spinning || sessionRef.current.pendingBonus || bonusReveal || jackpot || betOpen || sessionRef.current.freeSpins) return;
     auto.current = { remaining: autoCount, limits };
     setAutoRemaining(autoCount); setAutoOpen(false); setMessage(`Autojuego: ${autoCount} giros como máximo.`);
   }
@@ -601,8 +618,39 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
       spinLock.current = false;
     });
   }
+  function finishJackpot(prizeCents: number) {
+    if (!jackpot || spinLock.current) return;
+    if ("id" in jackpot) {
+      if (jackpot.winnerMultiplier === null) return;
+    } else if (jackpotDemo) {
+      const before = sessionRef.current;
+      const next = {
+        ...before,
+        balanceCents: before.balanceCents + prizeCents,
+        totalPaidCents: before.totalPaidCents + prizeCents,
+      };
+      sessionRef.current = next;
+      setSession(next);
+    } else return;
+    spinLock.current = true;
+    setJackpot(null);
+    requestAnimationFrame(() => {
+      spinLock.current = false;
+      spinButton.current?.focus({ preventScroll: true });
+    });
+  }
+  async function revealHouseJackpot(cell: number) {
+    if (!house || !jackpot || !("id" in jackpot)) return "No hay un Jackpot para revelar.";
+    const result = await house.pickJackpot(jackpot.id, cell);
+    if (!result.ok) return result.message;
+    setJackpot(result.state.jackpot);
+    const next = { ...sessionRef.current, balanceCents: result.state.balanceCents };
+    sessionRef.current = next;
+    setSession(next);
+    return null;
+  }
   function resetDemo() {
-    if (spinLock.current || auto.current.remaining || sessionRef.current.pendingBonus || sessionRef.current.freeSpins || bonusReveal || betOpen) return;
+    if (spinLock.current || auto.current.remaining || sessionRef.current.pendingBonus || sessionRef.current.freeSpins || bonusReveal || jackpot || betOpen) return;
     const fresh = newSession();
     sessionRef.current = fresh;
     setSession(fresh);
@@ -616,11 +664,14 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const wheelWin = wheelRound?.wins.find(win => win.line === wheelRound.wheel?.line);
   const winningCells = new Set<number>(wheelWin?.cells ?? offering?.removedCells ?? (!spinning ? session.lastRound?.wins.flatMap((win) => [...(win.cells ?? PAYLINES[win.line])]) : []));
   const wins = !spinning ? session.lastRound?.wins ?? [] : [];
+  const cashJackpotTriggered = cashJackpot && !spinning && session.lastRound !== null && isCashJackpotTrigger(session.lastRound);
+  if (cashJackpotTriggered) grid.forEach((symbol, cell) => { if (symbol === 7) winningCells.add(cell); });
   const jokersWin = jokers ? wins.reduce<(typeof wins)[number] | undefined>((best, win) =>
     !best || win.multiplier > best.multiplier ? win : best, undefined) : undefined;
   const jokersWinCells = jokersWin ? jokersWin.cells ?? PAYLINES[jokersWin.line].slice(0, jokersWin.count) : [];
-  const jokersFeatureSymbol = jokers && !spinning && session.lastRound ? jokersFeatureSymbols[session.lastRound.kind] : undefined;
-  const locked = spinning || !!autoRemaining || !!session.pendingBonus || !!bonusReveal || betOpen;
+  const jokersFeatureSymbol = cashJackpotTriggered ? 7
+    : jokers && !spinning && session.lastRound ? jokersFeatureSymbols[session.lastRound.kind] : undefined;
+  const locked = spinning || !!autoRemaining || !!session.pendingBonus || !!bonusReveal || !!jackpot || betOpen;
   const spinLabel = spinning ? "GIRANDO" : session.freeSpins ? "GIRO GRATIS" : "GIRAR";
   const activeBet = session.freeSpins ? session.featureBetCents : bet;
   const showJokersWinInTable = session.lastRound?.betCents === activeBet;
@@ -766,7 +817,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             </div>
             {[6, 7, 5, 4, 3, 2, 1, 0].map(symbol => {
               const payouts = engine.paytable[symbol].flatMap((multiplier, index) => multiplier > 0
-                ? [{ count: engine.counts[index], amount: chips(activeBet * multiplier) }] : []).reverse();
+                ? [{ count: engine.counts[index], amount: cashJackpot && symbol === 7 ? "Jackpot" : chips(activeBet * multiplier) }] : []).reverse();
               const widestAmount = Math.max(1, ...payouts.map(({ amount }) => amount.length));
               return <div key={symbol} className="jokers-paytable-card" role="group" aria-label={game.symbols[symbol]}
                 data-winning={showJokersWinInTable && (symbol === jokersFeatureSymbol || wins.some(win => win.symbol === symbol)) ? "true" : undefined}>
@@ -785,6 +836,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           </div>
           <p>Premios por línea en fichas · {PAYLINES.length} líneas de izquierda a derecha</p>
         </section>}
+        {cashJackpot && <CashJackpotMeter betCents={activeBet} format={chips} />}
         <div className={visual.integratedTitle ? "slot-board slot-board-stage slot-board-lowered" : "slot-board slot-board-stage"} style={{ position: "relative", isolation: "isolate" }}>
         {jokers ? <JokersReelFrame /> : null}
         <div className={`slot-themed-frame ${!spinning && (session.lastRound?.payoutCents ?? 0) > 0 ? "has-prize" : ""}`}>
@@ -804,13 +856,17 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         </div>
           {!jokers && roundNotices}
           {wheelRound?.wheel && <OlympusWheel multiplier={wheelRound.wheel.multiplier} speed={speed} />}
-          {wins.length > 0 && prizeReadyRound === session.lastRound?.id && dismissedPrizeRound !== session.lastRound?.id && !betOpen && <div className={visual.prizeCard ? "slot-prize-overlay has-illustrated-card" : "slot-prize-overlay"}><SlotPrizeCard onDismiss={() => { setDismissedPrizeRound(session.lastRound!.id); spinButton.current?.focus({ preventScroll: true }); }} art={visual.prizeCard} badge={prizeBadges[session.lastRound!.payoutCents >= session.lastRound!.betCents * 20 ? 2 : session.lastRound!.payoutCents >= session.lastRound!.betCents * 5 ? 1 : 0]} key={session.lastRound!.id} game={game} theme={theme} amount={session.lastRound!.payoutCents} format={chips} duration={(autoRemaining ? 350 : 1400) / speed} unit={cash ? "fichas" : "fichas demo"}>
+          {!jackpot && wins.length > 0 && prizeReadyRound === session.lastRound?.id && dismissedPrizeRound !== session.lastRound?.id && !betOpen && <div className={visual.prizeCard ? "slot-prize-overlay has-illustrated-card" : "slot-prize-overlay"}><SlotPrizeCard onDismiss={() => { setDismissedPrizeRound(session.lastRound!.id); spinButton.current?.focus({ preventScroll: true }); }} art={visual.prizeCard} badge={prizeBadges[session.lastRound!.payoutCents >= session.lastRound!.betCents * 20 ? 2 : session.lastRound!.payoutCents >= session.lastRound!.betCents * 5 ? 1 : 0]} key={session.lastRound!.id} game={game} theme={theme} amount={session.lastRound!.payoutCents} format={chips} duration={(autoRemaining ? 350 : 1400) / speed} unit={cash ? "fichas" : "fichas demo"}>
           {jokers ? wins.map(win => <p key={win.line}>
             <strong>Línea {win.line + 1} · {win.count} × {game.symbols[win.symbol]}</strong>
             <small>{chips(session.lastRound!.betCents)} × {win.multiplier} = {chips(session.lastRound!.betCents * win.multiplier)} fichas
               {win.symbol < 6 && win.cells?.some(cell => session.lastRound!.grid[cell] === 6) ? " · con Joker" : ""}</small>
           </p>) : wins.length > 1 ? <p><strong>{wins.length} líneas ganadoras</strong><small>Líneas {wins.map(win => win.line + 1).join(", ")} · premios sumados</small></p> : wins.map((win) => <p key={win.line}><strong>{clusters ? `Grupo de ${win.count} símbolos` : forge ? `Fusión · ${["Horizontal", "Vertical", "Diagonal descendente", "Diagonal ascendente"][win.line]}` : centerOnly ? "Fila central" : `Línea ${win.line + 1} · ${engine.columns === 3 ? lineNames[win.line] : `${win.count} consecutivos`}`}</strong><small>{game.symbols[win.symbol]} · {win.multiplier}× la apuesta{session.lastRound!.grid.some((symbol, index) => symbol === 6 && (win.cells ?? PAYLINES[win.line]).some((cell) => cell === index)) ? " · con WILD" : ""}</small></p>)}
         </SlotPrizeCard></div>}
+        {jackpot && <div className="slot-bonus-layer cash-jackpot-layer">{"id" in jackpot
+          ? <CashJackpotBoard key={jackpot.id} state={jackpot} betCents={jackpot.betCents} format={chips} onReveal={revealHouseJackpot} onContinue={finishJackpot} />
+          : <CashJackpotBoard tiles={jackpot.tiles} betCents={jackpot.betCents} format={chips} onContinue={finishJackpot} />}
+        </div>}
         {(session.pendingBonus || bonusReveal) && <div className="slot-bonus-layer"><SlotBonus game={game} theme={theme} reveal={bonusReveal} onPick={pickBonus} cash={cash} onContinue={() => { setBonusReveal(null); requestAnimationFrame(() => { spinButton.current?.focus({ preventScroll: true }); board.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }); }} format={chips} /></div>}
           {betOpen && <SlotChipPicker options={availableBets} value={bet} theme={theme} chipArt={chipArt} buttonArt={buttonArt} trigger={betTrigger} format={chips} onClose={() => setBetOpen(false)} onConfirm={(amount) => {
             if (spinLock.current || auto.current.remaining || sessionRef.current.pendingBonus || sessionRef.current.freeSpins || !availableBets.includes(amount)) return;
@@ -850,7 +906,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           {isPolished && <button type="button" className="slot-settings-close" aria-label="Cerrar tabla de pagos" onClick={() => setRulesOpen(false)}>×</button>}
           {olympusPreview && <p className="slot-edition-bet-note"><strong>Rueda del Olimpo.</strong> Cuatro o cinco liras activan la rueda. Aplica ×1, ×2, ×3 o ×5 al premio de la mejor línea de liras y reemplaza la caída.</p>}
           {olympusPreview && <p className="slot-edition-bet-note"><strong>Ofrenda del Olimpo.</strong> Las líneas ganadoras de laurel, lira o ánfora provocan una caída. Las nuevas líneas suman su premio al del giro.</p>}
-          {engine.columns === 5 ? <SlotEditionRules game={game} theme={theme} bet={activeBet} format={chips} /> : <>
+          {engine.columns === 5 ? <SlotEditionRules game={game} theme={theme} bet={activeBet} format={chips} cashJackpot={cashJackpot} /> : <>
           <h2 className="font-bold">Reglas y pagos</h2>
           <p className="slot-rules-intro">{engine.rules}</p>
           <div className="slot-pay-table">
@@ -868,7 +924,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           </div>}
           </>}
         </section>}
-        {!spinning && !session.balanceCents && !session.freeSpins && !session.pendingBonus && !bonusReveal && (cash
+        {!spinning && !session.balanceCents && !session.freeSpins && !session.pendingBonus && !bonusReveal && !jackpot && (cash
           ? <Link href="/cargar" className="block w-full rounded-xl border border-amber-300/30 p-3 text-center text-sm font-bold text-amber-200">No tenés fichas. Cargar</Link>
           : <button type="button" className="w-full rounded-xl border border-amber-300/30 p-3 text-sm font-bold text-amber-200" onClick={resetDemo}>Recibir 10.000 fichas demo</button>)}
         <div className="slot-control-dock slot-control-dock-theme" inert={betOpen} style={{ "--slot-dock-background": `url("${game.banner}")`, "--slot-button-art": `url("${buttonArt}")`, "--slot-spin-art": `url("${spinArt}")`, "--slot-chip-art": `url("${chipArt}")`, "--slot-dock-art": dockSymbol.backgroundImage, "--slot-dock-symbol": dockSymbol.backgroundPosition, "--slot-dock-symbol-size": dockSymbol.backgroundSize } as CSSProperties}>
@@ -883,7 +939,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             <div className="slot-bet-control"><span>APUESTA</span><div className="slot-selected-chip-wrap">{isPolished && <button type="button" className="slot-lumen-quick-chip" aria-label={`Apostar ${chips(quickLeft)} fichas`} disabled={locked || session.freeSpins > 0} onClick={() => setBet(quickLeft)}><span>{slotChipLabel(quickLeft)}</span></button>}<button ref={betTrigger} type="button" className="slot-bet-trigger" style={{ "--selected-chip-characters": Math.max(3, slotChipLabel(activeBet).length), "--selected-chip-hue": `${Math.max(0, availableBets.indexOf(activeBet)) % 3 * 9 - 9}deg` } as CSSProperties} aria-label={`Elegir apuesta: ${chips(activeBet)} fichas`} aria-haspopup="dialog" aria-expanded={betOpen} disabled={locked || session.freeSpins > 0} onClick={() => { setAutoOpen(false); setRulesOpen(false); setBetOpen(true); }}><span className="slot-selected-chip-value" aria-hidden="true">{slotChipLabel(activeBet)}</span></button>{isPolished && <button type="button" className="slot-lumen-quick-chip" aria-label={`Apostar ${chips(quickRight)} fichas`} disabled={locked || session.freeSpins > 0} onClick={() => setBet(quickRight)}><span>{slotChipLabel(quickRight)}</span></button>}</div>{isPolished && <small className="slot-lumen-active-bet">Activa: {chips(activeBet)}</small>}</div>
             <fieldset className="slot-speed-control slot-speed-cycle">
               <legend>VELOCIDAD</legend>
-              <div><button type="button" disabled={spinning || !!session.pendingBonus || !!bonusReveal || betOpen}
+              <div><button type="button" disabled={spinning || !!session.pendingBonus || !!bonusReveal || !!jackpot || betOpen}
                 className={visual.speedButton ? "jokers-speed-button" : undefined} data-speed={speed}
                 aria-label={`Velocidad ×${speed}. Cambiar a ×${speed === 3 ? 1 : speed + 1}`}
                 onClick={() => { if (spinLock.current || sessionRef.current.pendingBonus) return; setSpeed((current) => current === 3 ? 1 : current === 1 ? 2 : 3); }}>
@@ -907,7 +963,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
               </>}
             </button>
           <div className="slot-secondary-controls">
-            <button type="button" disabled={!autoRemaining && (spinning || !!session.pendingBonus || !!bonusReveal || session.freeSpins > 0)} aria-expanded={autoRemaining ? undefined : autoOpen} data-running={jokers && autoRemaining > 0 || undefined} onClick={() => autoRemaining ? stopAuto("Autojuego detenido. El giro en curso se completa.") : setAutoOpen(!autoOpen)} className={`${buttonClass} slot-auto-action`}>
+            <button type="button" disabled={!autoRemaining && (spinning || !!session.pendingBonus || !!bonusReveal || !!jackpot || session.freeSpins > 0)} aria-expanded={autoRemaining ? undefined : autoOpen} data-running={jokers && autoRemaining > 0 || undefined} onClick={() => autoRemaining ? stopAuto("Autojuego detenido. El giro en curso se completa.") : setAutoOpen(!autoOpen)} className={`${buttonClass} slot-auto-action`}>
               {autoRemaining ? `Detener · ${autoRemaining}` : isPolished ? "Auto" : "Autojuego"}
             </button>
             <button type="button" aria-pressed={sound} onClick={() => { const next = !sound; armSound(next); setSound(next); }} className={`${buttonClass} slot-sound-action`}>Sonido {sound ? "sí" : "no"}</button>

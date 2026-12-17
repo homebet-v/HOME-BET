@@ -1,9 +1,65 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BETS, FREE_SPINS_AWARD, OUTCOMES, PAYLINES, PAYTABLE, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, jokersEngine, newSession, settleBonus, spin } from "./slot-engine-5x3.ts";
+import { BETS, FREE_SPINS_AWARD, OUTCOMES, PAYLINES, PAYTABLE, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, jokersCashEngine, jokersEngine, newSession, settleBonus, spin } from "./slot-engine-5x3.ts";
+import { cashJackpotAverageMultiplier, cashJackpotTiers, createCashJackpotDemoBoard, firstCashJackpotMatch, isCashJackpotTrigger } from "./jokers-cash-jackpot.ts";
 function seeded(seed = 73512) { return (max: number) => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % max; }; }
 function first(ticket: number, seed = 8484) { const rng = seeded(seed); let initial = true; return (max: number) => { if (initial) { initial = false; assert.equal(max, TICKET_COUNT); return ticket; } return rng(max); }; }
 const normalEnd = (rtp = 9600) => OUTCOMES.reduce((sum, outcome) => sum + (rtp - 800) * outcome.weight, 0);
+
+test("Cash Jackpot se activa con tres Coronas Bonus en cualquier posición", () => {
+  for (const count of [3, 4, 5]) {
+    const grid = [7, 7, 7, 7, 7, ...Array.from({ length: 10 }, (_, index) => index % 6)];
+    grid.fill(1, count, 5);
+    assert.ok(isCashJackpotTrigger({ grid }));
+  }
+  const scattered = Array.from({ length: 15 }, (_, index) => [2, 9, 12].includes(index) ? 7 : 1 + index % 5);
+  assert.equal(jokersCashEngine.evaluateGrid(scattered).length, 0);
+  assert.equal(isCashJackpotTrigger({ grid: scattered }), true);
+  assert.equal(isCashJackpotTrigger({ grid: scattered.map((symbol, index) => index === 2 ? 6 : symbol) }), false);
+});
+
+test("los tickets dispersos generan tres Coronas Bonus sin pagar una línea", () => {
+  const rtp = 9600;
+  const normalTicketEnd = jokersCashEngine.OUTCOMES.reduce((sum, outcome) => sum + outcome.weight * (rtp - 300), 0);
+  for (const seed of [1, 17, 235, 8325]) {
+    const rng = seeded(seed);
+    const round = jokersCashEngine.spin(newSession(), BETS[2], rtp,
+      max => max === jokersCashEngine.TICKET_COUNT ? normalTicketEnd : rng(max)).lastRound!;
+    assert.equal(round.grid.filter(symbol => symbol === 7).length, 3);
+    assert.equal(isCashJackpotTrigger(round), true);
+    assert.equal(round.payoutCents, 0);
+    assert.deepEqual(round.wins, []);
+  }
+});
+
+test("el tablero de Cash Jackpot tiene 15 casillas y solo cuenta el primer trío revelado", () => {
+  assert.deepEqual(cashJackpotTiers.map(({ multiplier }) => multiplier), [150, 100, 50, 25, 15, 8]);
+  for (const seed of [1, 17, 235, 8325]) {
+    const board = createCashJackpotDemoBoard(seeded(seed));
+    assert.equal(board.length, 15);
+    const occurrences = cashJackpotTiers.map(tier => board.filter(cell => cell === tier).length);
+    assert.deepEqual(occurrences.sort(), [2, 2, 2, 3, 3, 3]);
+    assert.ok(firstCashJackpotMatch(board.slice(0, 13)));
+  }
+  const [grand, mega] = cashJackpotTiers;
+  assert.equal(firstCashJackpotMatch([grand, mega, grand, mega]), undefined);
+  assert.equal(firstCashJackpotMatch([grand, mega, grand, mega, mega, grand]), mega);
+});
+
+test("el RTP de Cash incluye el Jackpot además del premio de línea", () => {
+  const linePayout = jokersCashEngine.OUTCOMES.reduce((sum, outcome) => sum + outcome.weight * outcome.multiplier, 0);
+  const jackpotWeight = jokersCashEngine.OUTCOMES.filter(outcome => outcome.symbol === 7 && outcome.count >= 3)
+    .reduce((sum, outcome) => sum + outcome.weight, 0);
+  const jokerWeight = jokersCashEngine.OUTCOMES.filter(outcome => outcome.symbol === 6 && outcome.count >= 3)
+    .reduce((sum, outcome) => sum + outcome.weight, 0);
+  const originalJackpotWeight = jokersEngine.OUTCOMES.filter(outcome => outcome.symbol === 7 && outcome.count >= 3)
+    .reduce((sum, outcome) => sum + outcome.weight, 0);
+  const totalJackpotWeight = jackpotWeight + jokersCashEngine.jackpotScatterWeight;
+  assert.equal(totalJackpotWeight, originalJackpotWeight, "se redistribuyen los tickets Bonus existentes");
+  const pricing = linePayout + totalJackpotWeight * cashJackpotAverageMultiplier + jokerWeight * 3;
+  assert.equal(jokersCashEngine.TICKET_COUNT, pricing * 10000);
+  assert.ok(Math.abs(jokersCashEngine.expectedRtp(9600) - 0.96) < 1e-12);
+});
 
 test("25 líneas únicas de cinco rodillos y pagos desde el primero por 3, 4 y 5", () => {
   assert.equal(PAYLINES.length, 25); assert.equal(new Set(PAYLINES.map(line => line.join(","))).size, 25);

@@ -8,7 +8,7 @@ import { defaultSlotTheme, slotThemes, type SlotGame } from "@homebet/proveedore
 import { usePlayerSession } from "@/components/player-session";
 import { readGameSounds } from "@/lib/game-sound-actions";
 import { emptyGameSounds, type GameSoundSet } from "@/lib/game-sound-files";
-import { loadHouseSlot, playHouseSlot, settleHouseSlotBonus } from "@/lib/house-play-actions";
+import { loadHouseSlot, pickHouseCashJackpotCell, playHouseSlot, settleHouseSlotBonus } from "@/lib/house-play-actions";
 import { preloadGameImage } from "@/lib/preload-game-image";
 import { slotStartupImages, slotVisualProfile } from "@/lib/slot-visual-profile";
 
@@ -28,6 +28,7 @@ export function SlotDemoLauncher({ game, duplicate = false, label = "Probar con 
     },
     spin: (roundId: string, betCents: number, iceChoice?: number) => playHouseSlot(game.slug, roundId, betCents, iceChoice),
     bonus: (roundId: string) => settleHouseSlotBonus(game.slug, roundId),
+    pickJackpot: pickHouseCashJackpotCell,
   } : undefined, [house, game.slug]);
   const [open, setOpen] = useState(autoOpen);
   const [sounds, setSounds] = useState<GameSoundSet>(emptyGameSounds);
