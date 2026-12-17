@@ -1,4 +1,4 @@
-import { slotGames, slotPlayableGames, slotProviderName } from "@homebet/proveedores/catalog";
+import { jokersSwellsVariants, slotGames, slotPlayableGames, slotProviderName } from "@homebet/proveedores/catalog";
 import { rouletteThemes, voltFoundry, voltFoundryRouletteThemes } from "@homebet/proveedores/roulette-catalog";
 
 export type GameStatus = "published" | "retired";
@@ -21,6 +21,10 @@ export type CatalogGame = {
 };
 
 export const catalog: readonly CatalogGame[] = [
+  ...jokersSwellsVariants.map((game): CatalogGame => ({
+    providerSlug: game.providerSlug, slug: game.slug, name: game.name, category: "slots",
+    coverImage: game.cover, artStyle: game.artStyle, status: "published", version: game.version, runtime: "slot-5x3",
+  })),
   ...slotPlayableGames.map((game): CatalogGame => ({ providerSlug: game.providerSlug, slug: game.slug, name: game.name, category: "slots", coverImage: game.cover, editionOnCover: game.slug === "olympus-gold-ii", artStyle: game.artStyle, fanArt: game.fanArt, edition: game.slug.endsWith("-ii") ? "II" : game.slug.endsWith("-iii") ? "III" : undefined, status: "published", version: game.version, runtime: game.engine === "5x5" ? "slot-5x5" : game.engine === "5x3" ? "slot-5x3" : "slot-3x3" })),
   ...[...voltFoundryRouletteThemes, ...rouletteThemes].map((theme): CatalogGame => ({
     providerSlug: theme.variant === "prism" ? voltFoundry.slug : "lumen",

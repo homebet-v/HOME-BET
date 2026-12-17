@@ -762,6 +762,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           <div className="jokers-paytable-grid">
             <div className="jokers-paytable-logo">
               <img src={visual.paytableLogo} width={640} height={445} alt={game.name} />
+              {game.variantLabel && <span aria-hidden="true" className="jokers-paytable-variant">{game.variantLabel}</span>}
             </div>
             {[6, 7, 5, 4, 3, 2, 1, 0].map(symbol => {
               const payouts = engine.paytable[symbol].flatMap((multiplier, index) => multiplier > 0

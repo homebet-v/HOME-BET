@@ -28,7 +28,8 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
     coverImage: game.cover, artStyle: game.artStyle, demo: game,
   }));
   const filtered = games.filter((game) => category === "all" || game.category === category);
-  const favoriteGames = [...demoTiles, ...games].filter((game) => favorites.includes(game.slug));
+  const favoriteGames = [...demoTiles, ...games.filter((game) => !demoTiles.some(({ slug }) => slug === game.slug))]
+    .filter((game) => favorites.includes(game.slug));
   const gamesBySlug = new Map(games.map(game => [game.slug, game]));
   const featured: CollectionGame[] = featuredSlugs.flatMap(slug => {
     const game = gamesBySlug.get(slug);

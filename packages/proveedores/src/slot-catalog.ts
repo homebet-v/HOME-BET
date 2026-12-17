@@ -11,6 +11,7 @@ export type SlotGame = {
   slug: string; name: string; tagline: string; accent: string; providerSlug: "lumen";
   batch: number; version: string; banner: string; cover: string; loading: string; sprite: string; icon: string;
   scene?: string;
+  variantLabel?: string;
   symbolAtlas?: { columns: number; order: readonly number[] };
   prizeSymbol?: number;
   symbols: readonly string[];
@@ -527,6 +528,31 @@ const jokersGame: SlotGame = {
 };
 
 const jokersDiceCover = "/images/slots/jokers-2/cover.webp";
+const jokersCashCover = "/images/slots/jokers-swells-cash/cover.webp";
+const jokersHotCover = "/images/slots/jokers-swells-hot/cover.webp";
+
+export const jokersSwellsVariants: readonly SlotGame[] = [
+  {
+    ...jokersGame,
+    slug: "jokers-swells-cash",
+    name: "Joker's Swells Cash",
+    themeSlug: jokersGame.slug,
+    variantLabel: "Cash",
+    banner: jokersCashCover,
+    cover: jokersCashCover,
+    loading: jokersCashCover,
+  },
+  {
+    ...jokersGame,
+    slug: "jokers-swells-hot",
+    name: "Joker's Swells Hot",
+    themeSlug: jokersGame.slug,
+    variantLabel: "Hot",
+    banner: jokersHotCover,
+    cover: jokersHotCover,
+    loading: jokersHotCover,
+  },
+];
 
 export const jokersGames: readonly SlotGame[] = [jokersGame, {
   ...jokersGame,
@@ -539,10 +565,12 @@ export const jokersGames: readonly SlotGame[] = [jokersGame, {
   scene: "/images/slots/jokers-2/scene.webp",
   sprite: "/images/slots/jokers-2/symbols.webp",
   symbols: ["Seis picas", "Cinco corazones", "Cuatro picas", "Tres tréboles", "Dos diamantes", "Un corazón", "Joker", "Bonus"],
-}];
+}, ...jokersSwellsVariants];
 
 export const slotDemoOnlyGames: readonly SlotGame[] = jokersGames;
 
-export function slotGameBySlug(slug: string) { return slotPlayableGames.find((game) => game.slug === slug); }
+export function slotGameBySlug(slug: string) {
+  return slotPlayableGames.find((game) => game.slug === slug) ?? jokersSwellsVariants.find((game) => game.slug === slug);
+}
 
 export { slotThemes, defaultSlotTheme, type SlotTheme } from "./slot-themes";

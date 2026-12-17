@@ -481,6 +481,20 @@
   scale: 1.755;
 }
 
+.jokers-paytable-variant {
+  position: absolute;
+  inset: auto auto 0 50%;
+  translate: -50%;
+  padding: 1px 8px;
+  border: 1px solid #ffe39c;
+  border-radius: 5px;
+  background: #290d43;
+  color: #fff0b5;
+  font-size: clamp(9px, 2.6vw, 15px);
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
 .slot-player[data-game="jokers-2"] .jokers-paytable {
   margin-block-start: calc(clamp(76px, 12vw, 110px) - 16px);
 }

@@ -89,7 +89,9 @@ export function CasinoLobby({ appearance, games, preview = false, framed = true 
   const providerStrip = useRef<HTMLDivElement>(null);
   const [providerFilter, setProviderFilter] = useState<string | null>(null);
   const visibleGames = games.filter((game) => !providerFilter || game.providerSlug === providerFilter);
-  const featuredDemos = appearance.palette === "kairo" ? jokersGames : [];
+  const featuredDemos = appearance.palette === "kairo"
+    ? jokersGames.filter((game) => !game.variantLabel || games.some(({ slug }) => slug === game.slug))
+    : [];
   const availableProviders = providers.filter((provider) => featuredDemos.some((game) => game.providerSlug === provider.slug) ||
     games.some((game) => game.providerSlug === provider.slug));
   const palette = palettes[appearance.palette];
