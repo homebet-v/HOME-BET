@@ -19,7 +19,7 @@ import { SlotBonus, SlotPrizeCard, WinningLines, lineNames, type BonusReveal } f
 import { useGameSlotLayout } from "@/lib/slot-layout-settings";
 import { JokersReelFrame } from "@/components/jokers-reel-frame";
 import { JokersGameHeader } from "@/components/jokers-game-header";
-import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
+import { diceReelLanding, diceReelStepMs, diceReelTravel, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
 import { slotChipLabel } from "@/lib/slot-chip-label";
@@ -33,7 +33,8 @@ import "./slot-edition-iii.css";
 import "./slot-pixel-skin.css";
 import "./slot-pop-skin.css";
 
-const chips = (cents: number) => new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(cents / 100);
+const chipFormatter = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
+const chips = (cents: number) => chipFormatter.format(cents / 100);
 const autoSpinCounts = [10, 20, 50, 100] as const;
 const jokersAutoSpinCounts = [...autoSpinCounts, 250] as const;
 type AutoLimits = { start: number; loss: number; profit: number };
@@ -109,12 +110,14 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
   const track = useRef<HTMLDivElement>(null);
   const phase = useRef({ id: 0, rows: 0 });
   const spinsDown = (game.themeSlug ?? game.slug) === "bufon-de-onix";
+  const dice = game.slug === "jokers-2";
   const from = Array.from({ length: rows }, (_, row) => (motion?.from ?? grid)[row * columns + column]);
   const filler = (index: number) => (index + column * 3 + (motion?.id ?? 0)) % game.symbols.length;
   const cycleRows = game.symbols.length;
   const cycle = [...from, ...Array.from({ length: cycleRows - rows }, (_, index) => filler(index))];
   const targetGrid = motion?.to;
-  const travel = reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows });
+  const travel = dice ? diceReelTravel(rows, cycleRows, column)
+    : reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows });
   const symbols = motion && !motion.reduced
     ? spinsDown
       ? downwardReelStrip(rows, targetGrid ? Array.from({ length: rows }, (_, row) => targetGrid[row * columns + column]) : null,
@@ -137,7 +140,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
     }
     // Each step is the same height. The strip also keeps its length when the result arrives.
     const translate = (steps: number) => `translate3d(0, ${reelOffsetPercent(steps, travel, symbols.length, spinsDown)}%, 0)`;
-    if (spinsDown) {
+    if (spinsDown && !dice) {
       element.dataset.fastSpin = "cruise";
       const animation = element.animate(
         [{ transform: translate(0) }, { transform: translate(cycleRows) }],
@@ -159,24 +162,26 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
       };
     }
     if (!motion.to) {
-      const cycleMs = motion.compact ? cycleRows * mobileCruiseStepMs[motion.speed] : 480;
+      const cycleMs = dice ? cycleRows * diceReelStepMs[motion.speed]
+        : motion.compact ? cycleRows * mobileCruiseStepMs[motion.speed] : 480;
       const animation = element.animate(
         [{ transform: translate(0) }, { transform: translate(cycleRows) }],
         { duration: cycleMs, iterations: Infinity },
       );
-      if (motion.compact) animation.currentTime = performance.now() - motion.startedAt;
+      if (motion.compact || dice) animation.currentTime = performance.now() - motion.startedAt;
       return () => {
         const elapsed = Number(animation.currentTime) || 0;
         phase.current = { id: motion.id, rows: (elapsed % cycleMs) / cycleMs * cycleRows };
         animation.cancel();
-        if (motion.compact) element.style.transform = translate(phase.current.rows);
+        if (motion.compact || dice) element.style.transform = translate(phase.current.rows);
       };
     }
 
     const start = motion.live && phase.current.id === motion.id ? phase.current.rows : 0;
     const target = reelDuration(motion, column, columns);
-    const mobile = motion.compact && motion.live ? mobileLiveLanding(motion.speed, target, start, travel) : null;
-    const keyframes = motion.compact || motion.live
+    const landing = dice ? diceReelLanding(motion.speed, column, start, travel)
+      : motion.compact && motion.live ? mobileLiveLanding(motion.speed, target, start, travel) : null;
+    const keyframes = dice || motion.compact || motion.live
       ? [{ transform: translate(start) }, { transform: translate(travel) }]
       : [
           { transform: translate(0), offset: 0 },
@@ -184,17 +189,17 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
           { transform: translate(travel), offset: 1 },
         ];
     const animation = element.animate(keyframes, {
-      duration: mobile?.duration ?? target,
-      easing: mobile?.easing ?? (motion.compact || motion.live ? "cubic-bezier(0.22, 0.42, 0.44, 1)" : "cubic-bezier(0.16, 0.65, 0.28, 1)"),
+      duration: landing?.duration ?? target,
+      easing: landing?.easing ?? (motion.compact || motion.live ? "cubic-bezier(0.22, 0.42, 0.44, 1)" : "cubic-bezier(0.16, 0.65, 0.28, 1)"),
       fill: "forwards",
     });
     animation.onfinish = () => onStop("stop", column, motion.id);
     return () => {
       animation.onfinish = null;
       animation.cancel();
-      if (motion.compact) element.style.transform = "";
+      if (motion.compact || dice) element.style.transform = "";
     };
-  }, [motion, column, columns, rows, cycleRows, travel, onStop, symbols.length, spinsDown]);
+  }, [motion, column, columns, rows, cycleRows, travel, onStop, symbols.length, spinsDown, dice]);
 
   return <div className="slot-reel" aria-label={`Rodillo ${column + 1}`}>
     <div ref={track} className={`slot-reel-track ${motion && !motion.reduced ? "slot-reel-moving" : ""}`} style={offset ? { transform: `translateY(${offset}%)` } : undefined} aria-hidden={!!motion}>
@@ -229,6 +234,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const [iceChoice, setIceChoice] = useState(0);
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
   const jokers = themeSlug === "bufon-de-onix";
+  const dice = game.slug === "jokers-2";
   const reelStepHeight = jokers ? 0.666 : 1;
   const centerOnly = game.slug === "golden-sevens";
   const clusters = game.slug === "bosque-micelio";
@@ -301,13 +307,15 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     const lastColumn = columnCount - 1;
     const target = jokers ? staggeredReelStopMs(reelMotion.speed, lastColumn) : reelDuration(reelMotion, lastColumn, columnCount);
     const travel = reelTravel({ live: true, compact: true, rows: engine.rows, column: lastColumn, cycleRows: game.symbols.length });
-    const duration = !jokers && reelMotion.compact && reelMotion.live
-      ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
+    const duration = dice
+      ? diceReelLanding(reelMotion.speed, lastColumn, 0, diceReelTravel(engine.rows, game.symbols.length, lastColumn)).duration
+      : !jokers && reelMotion.compact && reelMotion.live
+        ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
     const delay = reelMotion.reduced ? 100 : duration + 50;
     const fallback = setTimeout(finishSpin.current, delay);
     timer.current = fallback;
     return () => clearTimeout(fallback);
-  }, [columnCount, engine.rows, game.symbols.length, jokers, reelMotion]);
+  }, [columnCount, engine.rows, game.symbols.length, jokers, dice, reelMotion]);
 
   useEffect(() => {
     let alive = true;
@@ -755,7 +763,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           </div>}
         </section>}
         </div>}
-        {jokers && <section className="jokers-paytable" aria-label="Tabla de premios" data-prize-preview={holdPaytableGlow || undefined}>
+        {jokers && <section className="jokers-paytable" aria-label="Tabla de premios" data-prize-preview={holdPaytableGlow || undefined} data-spinning={spinning || undefined}>
           <div className="jokers-paytable-grid">
             <div className="jokers-paytable-logo">
               <img src={visual.paytableLogo} width={640} height={445} alt={game.name} />

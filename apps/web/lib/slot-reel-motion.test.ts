@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "./slot-reel-motion.ts";
+import { diceReelLanding, diceReelStepMs, diceReelTravel, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "./slot-reel-motion.ts";
 
 const rows = 3;
 const cycleRows = 8;
@@ -79,5 +79,35 @@ test("la parada escalonada conserva los intervalos de los cinco rodillos", () =>
     assert.ok(stops[0] >= 200);
     const intervals = stops.slice(1).map((stop, index) => stop - stops[index]);
     assert.ok(intervals.every(interval => interval === expectedIntervals[speed]));
+  }
+});
+
+test("Jokers Dice frena desde la fase visible y distingue las tres velocidades", () => {
+  const cycle = [2, 5, 4, 0, 3, 1, 6, 7];
+  const result = [7, 1, 6];
+  for (const start of [0, 1.5, 4, 7.99]) {
+    for (let column = 0; column < 5; column++) {
+      const travel = diceReelTravel(rows, cycleRows, column);
+      const waiting = downwardReelStrip(rows, null, cycle, travel);
+      const landing = downwardReelStrip(rows, result, cycle, travel);
+      const firstVisible = Math.floor(travel - start);
+      assert.deepEqual(waiting.slice(firstVisible, firstVisible + rows + 1), landing.slice(firstVisible, firstVisible + rows + 1));
+      assert.deepEqual(landing.slice(0, rows), result);
+
+      let previousDuration = Infinity;
+      for (const speed of [1, 2, 3] as const) {
+        const { duration, easing } = diceReelLanding(speed, column, start, travel);
+        const [x1, y1, , y2] = easing.slice(13, -1).split(", ").map(Number);
+        assert.ok(Math.abs((y1 / x1) * (travel - start) / duration - 1 / diceReelStepMs[speed]) < 1e-9);
+        assert.equal(y2, 1, "la animación alcanza velocidad cero al final");
+        assert.ok(duration < previousDuration, "cada velocidad se distingue de la anterior");
+        assert.ok(duration <= diceReelLanding(speed, column, 0, travel).duration, "el temporizador de respaldo cubre toda la llegada");
+        if (column > 0) {
+          const priorTravel = diceReelTravel(rows, cycleRows, column - 1);
+          assert.ok(duration > diceReelLanding(speed, column - 1, start, priorTravel).duration, "los rodillos frenan en orden");
+        }
+        previousDuration = duration;
+      }
+    }
   }
 });

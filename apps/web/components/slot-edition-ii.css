@@ -561,6 +561,12 @@
   initial-value: 0;
 }
 
+@media (pointer: coarse) {
+  .slot-player[data-game="jokers-2"] .jokers-paytable[data-spinning] .jokers-paytable-card::before {
+    animation-play-state: paused;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .slot-player[data-game="jokers-2"] :where(.jokers-paytable:not([data-prize-preview])) .jokers-paytable-card::before {
     --jokers-row-sequence: jokers-dice-glow-top;
