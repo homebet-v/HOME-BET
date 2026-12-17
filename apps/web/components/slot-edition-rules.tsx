@@ -7,7 +7,7 @@ import { slotSymbolStyle } from "@/lib/slot-visual-profile";
 export function SlotEditionRules({ game, theme, bet, format }: { game: SlotGame; theme: SlotTheme; bet: number; format: (cents: number) => string }) {
   const engine = slotEngineProfile(game);
   const PAYLINES = engine.paylines, PAYTABLE = engine.paytable;
-  const jokers = game.slug === "bufon-de-onix";
+  const jokers = (game.themeSlug ?? game.slug) === "bufon-de-onix";
   const paySymbols = PAYTABLE.map((_, symbol) => symbol);
   const [page, setPage] = useState(0);
   const pageSize = engine.rows === 5 ? 10 : PAYLINES.length;

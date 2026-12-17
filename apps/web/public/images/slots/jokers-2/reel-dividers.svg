@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <defs>
+    <path id="dividers" vector-effect="non-scaling-stroke" d="
+      M20.85 0C20.85 3 20 20 20 50C20 80 20.85 97 20.85 100
+      M40.2 0C40.2 3 40 20 40 50C40 80 40.2 97 40.2 100
+      M59.8 0C59.8 3 60 20 60 50C60 80 59.8 97 59.8 100
+      M79.15 0C79.15 3 80 20 80 50C80 80 79.15 97 79.15 100"/>
+  </defs>
+  <g fill="none" stroke-linecap="butt">
+    <use href="#dividers" stroke="#3b66bd" stroke-width="6.9"/>
+    <use href="#dividers" stroke="#80a9ee" stroke-width="4.05"/>
+    <use href="#dividers" stroke="#b9faff" stroke-width="1.2"/>
+  </g>
+</svg>

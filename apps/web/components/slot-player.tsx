@@ -108,7 +108,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
 }) {
   const track = useRef<HTMLDivElement>(null);
   const phase = useRef({ id: 0, rows: 0 });
-  const spinsDown = game.slug === "bufon-de-onix";
+  const spinsDown = (game.themeSlug ?? game.slug) === "bufon-de-onix";
   const from = Array.from({ length: rows }, (_, row) => (motion?.from ?? grid)[row * columns + column]);
   const filler = (index: number) => (index + column * 3 + (motion?.id ?? 0)) % game.symbols.length;
   const cycleRows = game.symbols.length;
@@ -204,7 +204,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
           style={fall ? { "--offering-fall": fall } as CSSProperties : undefined}>
           <div className={`slot-cell ${!motion && winningCells.has(index * columns + column) ? "slot-winning" : ""}`}>
             <SymbolTile game={game} symbol={symbol} />
-            {(!motion || motion.reduced) && symbol >= 6 && <span className="slot-reel-label">{symbol === 6 ? "WILD" : game.slug === "bufon-de-onix" ? "BONUS" : "GIROS"}</span>}
+            {(!motion || motion.reduced) && symbol >= 6 && <span className="slot-reel-label">{symbol === 6 ? "WILD" : (game.themeSlug ?? game.slug) === "bufon-de-onix" ? "BONUS" : "GIROS"}</span>}
           </div>
         </div>;
       })}
@@ -218,16 +218,17 @@ type HouseSlotApi = {
   bonus: (roundId: string) => Promise<{ ok: true; state: HouseSlotView } | { ok: false; message: string }>;
 };
 
-export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSounds }: { game: SlotGame; onExit?: () => void; house?: HouseSlotApi; sounds?: GameSoundSet }) {
+export default function SlotPlayer({ game, onExit, house, initialHouseBalance = null, sounds = emptyGameSounds }: { game: SlotGame; onExit?: () => void; house?: HouseSlotApi; initialHouseBalance?: number | null; sounds?: GameSoundSet }) {
   const cash = house != null;
-  const theme = slotThemes[game.themeSlug ?? game.slug] ?? defaultSlotTheme;
+  const themeSlug = game.themeSlug ?? game.slug;
+  const theme = slotThemes[themeSlug] ?? defaultSlotTheme;
   const [icePickerOpen, setIcePickerOpen] = useState(true);
   const olympusPreview = !cash && game.slug === "olympus-gold-ii";
   const [wheelRound, setWheelRound] = useState<SlotRound | null>(null);
   const [offering, setOffering] = useState<SlotCascade | null>(null);
   const [iceChoice, setIceChoice] = useState(0);
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
-  const jokers = game.slug === "bufon-de-onix";
+  const jokers = themeSlug === "bufon-de-onix";
   const reelStepHeight = jokers ? 0.666 : 1;
   const centerOnly = game.slug === "golden-sevens";
   const clusters = game.slug === "bosque-micelio";
@@ -266,10 +267,10 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const [loaded, setLoaded] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [elapsedAttempt, setElapsedAttempt] = useState<number | null>(null);
   const assetsLoaded = loaded === preloadSources.length;
-  const ready = !loadError && assetsLoaded && elapsedAttempt === retry && houseReady && !houseError;
+  const ready = !loadError && assetsLoaded && houseReady && !houseError;
   const loadPercent = Math.round(loaded * 100 / preloadSources.length);
+  const headerBalance = houseReady ? session.balanceCents : initialHouseBalance;
   const [message, setMessage] = useState("");
   const [rulesOpen, setRulesOpen] = useState(false);
   const [autoOpen, setAutoOpen] = useState(false);
@@ -309,7 +310,6 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   }, [columnCount, engine.rows, game.symbols.length, jokers, reelMotion]);
 
   useEffect(() => {
-    const minimumLoadTime = window.setTimeout(() => setElapsedAttempt(retry), 1500);
     let alive = true;
     let count = 0;
     for (const src of preloadSources) {
@@ -318,10 +318,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
         () => { if (alive) setLoadError(true); },
       );
     }
-    return () => {
-      alive = false;
-      window.clearTimeout(minimumLoadTime);
-    };
+    return () => { alive = false; };
   }, [preloadSources, retry]);
   useEffect(() => {
     if (!house) return;
@@ -624,6 +621,10 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
   const spinLabel = spinning ? "GIRANDO" : session.freeSpins ? "GIRO GRATIS" : "GIRAR";
   const activeBet = session.freeSpins ? session.featureBetCents : bet;
   const showJokersWinInTable = session.lastRound?.betCents === activeBet;
+  const waitingForLinePrize = linePreviewRound !== null && dismissedPrizeRound !== linePreviewRound &&
+    (prizeReadyRound !== linePreviewRound || betOpen);
+  const waitingForBonusPrize = jokersFeatureSymbol === 6 && !!session.pendingBonus && prizeReadyRound !== session.lastRound?.id;
+  const holdPaytableGlow = showJokersWinInTable && (waitingForLinePrize || waitingForBonusPrize || (quickAuto && wins.length > 0));
   const buttonClass = "rounded-xl border border-white/15 bg-black/35 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-35";
   const betIndex = Math.max(0, availableBets.indexOf(activeBet));
   const quickLeft = availableBets[betIndex > 0 ? betIndex - 1 : 1];
@@ -653,10 +654,10 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
     {!jokers && onExit && <button type="button" aria-label="Salir del juego" onClick={leaveGame} className={buttonClass}>×</button>}
   </>;
 
-  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface, "--slot-reel-step-height": reelStepHeight } as CSSProperties}>
+  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-game-theme={themeSlug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface, "--slot-reel-step-height": reelStepHeight } as CSSProperties}>
     <img src={sceneArt} alt="" className="slot-scene-image pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25" />
     <div className="slot-scene-shade pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#070a13]/10 via-[#070a13]/65 to-[#070a13]" />
-    {jokers ? <JokersGameHeader player={player} balance={chips(session.balanceCents)} demo={!cash} onBack={onExit ? leaveGame : undefined}>
+    {jokers ? <JokersGameHeader player={player} balance={headerBalance === null ? "—" : chips(headerBalance)} demo={!cash} onBack={onExit ? leaveGame : undefined}>
       {headerControls}
     </JokersGameHeader> : (!visual.integratedTitle || !ready) && <header className="slot-theme-header flex items-center justify-between gap-3 border-b border-white/10 bg-black/25 px-4 py-3">
       <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-amber-200">{isPolished ? `${slotProviderName}${engine.columns === 5 ? ` · ${engine.edition} · ${engine.columns}×${engine.rows}` : ""}` : `${slotProviderName} · 3 × 3`}</p></div>
@@ -666,11 +667,11 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
       <div className="flex min-h-72 flex-1 items-center justify-center bg-gradient-to-b from-black/25 via-black/70 to-black/45 px-6 py-8">
         <div className="w-full max-w-64 text-center">
           <h2 className="mb-5 text-xl font-bold text-white drop-shadow-md">{game.name}</h2>
-          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-white">
-            <span>{loadError ? "Carga interrumpida" : assetsLoaded ? "Preparando juego" : "Cargando juego"}</span>
-            <span aria-hidden="true" className="tabular-nums">{loadPercent}%</span>
+          <div className={`mb-2 flex items-center gap-2 text-xs font-medium text-white ${assetsLoaded ? "justify-center" : "justify-between"}`}>
+            <span role="status">{loadError || houseError ? "Carga interrumpida" : assetsLoaded ? "Consultando saldo…" : "Cargando juego"}</span>
+            {!assetsLoaded && <span aria-hidden="true" className="tabular-nums">{loadPercent}%</span>}
           </div>
-          <div
+          {!assetsLoaded && <div
             className="h-2.5 overflow-hidden rounded-full border border-white/30 bg-black/65"
             role="progressbar"
             aria-label="Carga del juego"
@@ -683,7 +684,7 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
                 background: `linear-gradient(90deg, ${visual.accent}, ${visual.secondary})`,
               }}
             />
-          </div>
+          </div>}
           {(loadError || houseError) && (
             <div className="mt-4 space-y-3">
               <p role="alert" className="text-xs text-red-200">{houseError || "No se pudieron cargar los gráficos."}</p>
@@ -754,11 +755,10 @@ export default function SlotPlayer({ game, onExit, house, sounds = emptyGameSoun
           </div>}
         </section>}
         </div>}
-        {jokers && <section className="jokers-paytable" aria-label="Tabla de premios">
+        {jokers && <section className="jokers-paytable" aria-label="Tabla de premios" data-prize-preview={holdPaytableGlow || undefined}>
           <div className="jokers-paytable-grid">
             <div className="jokers-paytable-logo">
-              <img src="/images/slots/bufon-de-onix/identity-v3/paytable-logo-transparent.webp"
-                width={640} height={445} alt="Joker’s Swells" />
+              <img src={visual.paytableLogo} width={640} height={445} alt={game.name} />
             </div>
             {[6, 7, 5, 4, 3, 2, 1, 0].map(symbol => <div key={symbol} className="jokers-paytable-card" role="group" aria-label={game.symbols[symbol]}
               data-winning={showJokersWinInTable && (symbol === jokersFeatureSymbol || wins.some(win => win.symbol === symbol)) ? "true" : undefined}>

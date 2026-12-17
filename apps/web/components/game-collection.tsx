@@ -14,7 +14,7 @@ const featuredSlugs = [
 const categories = [{ id: "all", label: "Todos" }, { id: "slots", label: "Slots" }, { id: "roulette", label: "Ruleta" }, { id: "cards", label: "Cartas" }, { id: "instant", label: "Instantáneos" }];
 type CollectionGame = Omit<CatalogGame, "status" | "version"> & { demo?: SlotGame };
 
-export function GameCollection({ games, featuredDemo, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; featuredDemo?: SlotGame; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
+export function GameCollection({ games, featuredDemos, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; featuredDemos: readonly SlotGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
   const borderStyle = highlightBorder ? { border: `1px solid ${highlightBorder}` } : undefined;
   const headingStyle = highlightBorder ? {
     borderInlineStart: "2px solid var(--kairo-violet, #961aff)",
@@ -23,18 +23,18 @@ export function GameCollection({ games, featuredDemo, accent, rounded, showProvi
   const [category, setCategory] = useState("all");
   const [activeCover, setActiveCover] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
-  const demoTile: CollectionGame | undefined = featuredDemo && {
-    slug: featuredDemo.slug, name: featuredDemo.name, providerSlug: featuredDemo.providerSlug,
-    coverImage: featuredDemo.cover, artStyle: featuredDemo.artStyle, demo: featuredDemo,
-  };
+  const demoTiles: CollectionGame[] = featuredDemos.map((game) => ({
+    slug: game.slug, name: game.name, providerSlug: game.providerSlug,
+    coverImage: game.cover, artStyle: game.artStyle, demo: game,
+  }));
   const filtered = games.filter((game) => category === "all" || game.category === category);
-  const favoriteGames = (demoTile ? [demoTile, ...games] : games).filter((game) => favorites.includes(game.slug));
+  const favoriteGames = [...demoTiles, ...games].filter((game) => favorites.includes(game.slug));
   const gamesBySlug = new Map(games.map(game => [game.slug, game]));
   const featured: CollectionGame[] = featuredSlugs.flatMap(slug => {
     const game = gamesBySlug.get(slug);
     return game ? [game] : [];
   });
-  if (demoTile) featured.unshift(demoTile);
+  featured.unshift(...demoTiles);
   function tile(game: CollectionGame, section: string) {
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);
@@ -46,7 +46,7 @@ export function GameCollection({ games, featuredDemo, accent, rounded, showProvi
         revealed: activeCover === coverId,
         onToggle: () => setActiveCover((current) => current === coverId ? null : coverId),
       }} />}
-      {game.demo && game.slug !== "bufon-de-onix" && <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Demo</span>}
+      {game.demo && (game.demo.themeSlug ?? game.slug) !== "bufon-de-onix" && <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Demo</span>}
       {game.edition && !game.editionOnCover && <span className={`edition-cover-badge edition-cover-badge-${game.edition.toLowerCase()}`}>Edición {game.edition}</span>}
       {playOnCover && showProviders && provider && <img src={provider.iconImage} alt={provider.name} title={provider.name} className="pointer-events-none absolute top-1 left-1 z-10 size-6 object-contain drop-shadow-[0_1px_2px_#000]" loading="lazy" />}
       <button type="button" aria-label={`${favorite ? "Quitar" : "Agregar"} ${game.name} ${favorite ? "de" : "a"} favoritos`} aria-pressed={favorite} onClick={() => setFavorites((current) => favorite ? current.filter((slug) => slug !== game.slug) : [...current, game.slug])} className="house-game-favorite absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-full border border-white/15 bg-slate-950/75 text-white backdrop-blur-sm hover:bg-slate-800"><svg width="17" height="17" viewBox="0 0 24 24" fill={favorite ? accent : "none"} stroke={favorite ? accent : "currentColor"} strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9L12 3Z" /></svg></button></div>

@@ -505,7 +505,7 @@ export const slotEditionIIGames: readonly SlotGame[] = slotGames.map(createSlotE
 export const slotEditionIIIGames: readonly SlotGame[] = slotGames.map(createSlotEditionIII);
 export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames];
 
-export const slotDemoOnlyGames: readonly SlotGame[] = [{
+const jokersGame: SlotGame = {
   slug: "bufon-de-onix",
   name: "Jokers Jwells",
   tagline: "Un bufón enmascarado guarda las joyas de un teatro de medianoche.",
@@ -524,7 +524,24 @@ export const slotDemoOnlyGames: readonly SlotGame[] = [{
   symbolAtlas: { columns: 4, order: [7, 6, 5, 4, 3, 2, 1, 0] },
   prizeSymbol: 6,
   symbols: ["Gema azul", "Diamante celeste", "Diamante rojo", "Botas", "Malabares", "Laúd", "Joker", "Bonus"],
+};
+
+const jokersDiceCover = "/images/slots/jokers-2/cover.webp";
+
+export const jokersGames: readonly SlotGame[] = [jokersGame, {
+  ...jokersGame,
+  slug: "jokers-2",
+  name: "Jokers Dice",
+  themeSlug: jokersGame.slug,
+  banner: jokersDiceCover,
+  cover: jokersDiceCover,
+  loading: jokersDiceCover,
+  scene: "/images/slots/jokers-2/scene.webp",
+  sprite: "/images/slots/jokers-2/symbols.webp",
+  symbols: ["Seis picas", "Cinco corazones", "Cuatro picas", "Tres tréboles", "Dos diamantes", "Un corazón", "Joker", "Bonus"],
 }];
+
+export const slotDemoOnlyGames: readonly SlotGame[] = jokersGames;
 
 export function slotGameBySlug(slug: string) { return slotPlayableGames.find((game) => game.slug === slug); }
 

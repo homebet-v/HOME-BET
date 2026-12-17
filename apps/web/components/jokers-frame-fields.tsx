@@ -125,7 +125,7 @@ export function JokersFrameFields({ game }: { game: SlotGame }) {
     </div>
     <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:items-center">
       <div className="jokers-frame-stage">
-        <div className="jokers-frame-preview slot-player slot-lumen-skin" data-game="bufon-de-onix" data-engine="5x3" style={previewStyle}>
+        <div className="jokers-frame-preview slot-player slot-lumen-skin" data-game="bufon-de-onix" data-game-theme="bufon-de-onix" data-engine="5x3" style={previewStyle}>
           <div className="slot-play-area">
             <div className="slot-board slot-board-stage" style={{ position: "relative", isolation: "isolate" }}>
               <JokersReelFrame />

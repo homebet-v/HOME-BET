@@ -9,7 +9,7 @@
 .slot-player[data-engine="5x3"] .slot-prize-details small { font-size: 8px; }
 .slot-player[data-engine="5x3"] .slot-bonus-layer > .slot-bonus { min-height: 260px; max-height: min(420px, 70dvh); }
 
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-layer > .slot-bonus {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-layer > .slot-bonus {
   border-color: #8ce8ff;
   background:
     linear-gradient(#07130b33, #07130b66),
@@ -19,22 +19,22 @@
   scrollbar-width: none;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-layer > .slot-bonus::-webkit-scrollbar {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-layer > .slot-bonus::-webkit-scrollbar {
   display: none;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-bonus .slot-bonus-option {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus .slot-bonus-option {
   border-color: #ef4d64;
   background: #39090d url("/images/slots/bufon-de-onix/identity-v3/bonus-option-background.png") center / cover no-repeat;
   box-shadow: 0 0 7px #f12d463d;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-option:is(:hover:not(:disabled), :focus-visible, .is-chosen) {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-option:is(:hover:not(:disabled), :focus-visible, .is-chosen) {
   border-color: #ff8392;
   box-shadow: 0 0 10px #f12d4666;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > strong {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > strong {
   color: #ffd34d;
   -webkit-text-stroke: 0.075em #000;
   paint-order: stroke fill;
@@ -104,10 +104,10 @@
 .slot-player[data-engine="5x3"] .slot-balance-strip { margin-inline: 8px; }
 .slot-player[data-engine="5x3"] .slot-game-title { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-board-stage { margin-top: clamp(0px, calc((100dvh - 560px) * 0.3), 72px); margin-bottom: 14px; }
-.slot-player[data-game="bufon-de-onix"] .slot-board-stage {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-board-stage {
   margin-top: clamp(12px, calc(50dvh - min(30vw, 136px) - 86px), min(280px, max(24px, calc(100dvh - 500px))));
 }
-.slot-player[data-game="bufon-de-onix"] .jokers-game-header {
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-game-header {
   position: sticky;
   z-index: 25;
   top: 0;
@@ -179,15 +179,15 @@
 
 .jokers-game-island > button,
 .jokers-auto-counts label > span,
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > button,
-.slot-player[data-game="bufon-de-onix"] .slot-auto-start,
-.slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > button,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-auto-start,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-edition-rule-tabs > button {
   border: 1px solid #b04bf0a6;
   background: linear-gradient(180deg, #781cbe, #430e76);
   color: #fff5ff;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-edition-rule-tabs > button {
   min-height: 52px;
   border-radius: 20px;
   font-size: 12px;
@@ -196,12 +196,12 @@
 
 .jokers-game-island > button:hover,
 .jokers-auto-counts label:hover > span,
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > button:hover,
-.slot-player[data-game="bufon-de-onix"] .slot-auto-start:hover,
-.slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button:hover { background: #8a28cc; }
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > button:hover,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-auto-start:hover,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-edition-rule-tabs > button:hover { background: #8a28cc; }
 
 .jokers-auto-counts input:checked + span,
-.slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button[aria-pressed="true"] {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-edition-rule-tabs > button[aria-pressed="true"] {
   border-color: #edbbff;
   background: linear-gradient(180deg, #942fdb, #55128f);
   box-shadow: inset 0 0 8px #edbbff55, 0 0 8px #a52cff66;
@@ -209,9 +209,9 @@
 
 .jokers-game-island > button:focus-visible,
 .jokers-auto-counts input:focus-visible + span,
-.slot-player[data-game="bufon-de-onix"] .slot-bonus-prize > button:focus-visible,
-.slot-player[data-game="bufon-de-onix"] .slot-auto-start:focus-visible,
-.slot-player[data-game="bufon-de-onix"] .slot-edition-rule-tabs > button:focus-visible { outline: 2px solid #ffe197; outline-offset: 2px; }
+.slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > button:focus-visible,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-auto-start:focus-visible,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-edition-rule-tabs > button:focus-visible { outline: 2px solid #ffe197; outline-offset: 2px; }
 .jokers-game-island > button svg { width: 19px; height: 19px; }
 
 .jokers-auto-counts > legend {
@@ -237,7 +237,7 @@
   cursor: pointer;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-settings-panel.slot-rules-panel {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-settings-panel.slot-rules-panel {
   border-color: #bd465b;
   background:
     linear-gradient(#16091366, #16091340),
@@ -245,33 +245,33 @@
   overflow-y: auto;
 }
 
-.slot-player[data-game="bufon-de-onix"] :is(.slot-chip-card, .slot-selected-chip-wrap) {
+.slot-player[data-game-theme="bufon-de-onix"] :is(.slot-chip-card, .slot-selected-chip-wrap) {
   background:
     linear-gradient(#16091366, #16091340),
     #24060d url("/images/slots/bufon-de-onix/identity-v3/chip-background.png") center / cover no-repeat;
 }
 
-.slot-player[data-game="bufon-de-onix"] :is(.slot-chip-card, .slot-auto-panel) {
+.slot-player[data-game-theme="bufon-de-onix"] :is(.slot-chip-card, .slot-auto-panel) {
   border-color: #8ce8ff;
   box-shadow: 0 0 12px #59d7ff73, 0 16px 50px #000b, inset 0 0 8px #8ce8ff33;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-chip-eyebrow {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-chip-eyebrow {
   display: none;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-selected-chip-wrap {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-selected-chip-wrap {
   width: min(100%, calc(var(--layout-bet-size) + 72px));
   margin-inline: auto;
   padding-inline: 5px;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-rules-panel h2 {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-rules-panel h2 {
   padding-inline: 28px;
   text-align: center;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-rules-panel :is(.slot-rules-intro, .slot-edition-bet-note, .slot-pay-caption) {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-rules-panel :is(.slot-rules-intro, .slot-edition-bet-note, .slot-pay-caption) {
   text-align: center;
 }
 
@@ -291,7 +291,7 @@
   min-width: 0;
 }
 
-.slot-player[data-game="bufon-de-onix"] .jokers-rules-payout-symbol {
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-rules-payout-symbol {
   position: relative;
   inset: auto;
   width: min(100%, clamp(48px, 18dvh, 150px));
@@ -320,7 +320,7 @@
 
 @media (max-width: 420px) {
   .jokers-rules-payouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .slot-player[data-game="bufon-de-onix"] .jokers-rules-payout-symbol { width: min(100%, 88px); }
+  .slot-player[data-game-theme="bufon-de-onix"] .jokers-rules-payout-symbol { width: min(100%, 88px); }
 }
 
 .jokers-game-island > .slot-lumen-header-button {
@@ -340,13 +340,13 @@
   text-align: center;
 }
 
-.slot-player[data-game="bufon-de-onix"]:fullscreen {
+.slot-player[data-game-theme="bufon-de-onix"]:fullscreen {
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-bottom: 270px;
 }
 
-.slot-player[data-game="bufon-de-onix"] {
+.slot-player[data-game-theme="bufon-de-onix"] {
   --jokers-control-edge: #8a58bd;
   --jokers-control-face: radial-gradient(circle at 50% 32%, #402061, #210c37 72%);
   --jokers-control-ink: #fff9ff;
@@ -361,25 +361,25 @@
   filter: drop-shadow(0 2px 3px #150820b3);
 }
 
-.slot-player[data-game="bufon-de-onix"] .jokers-control-art::before,
-.slot-player[data-game="bufon-de-onix"] .jokers-control-art::after {
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-control-art::before,
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-control-art::after {
   content: "";
   position: absolute;
   mask: var(--jokers-control-mask) center / contain no-repeat;
 }
 
-.slot-player[data-game="bufon-de-onix"] .jokers-control-art::before {
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-control-art::before {
   inset: 0;
   background: var(--jokers-control-edge);
 }
 
-.slot-player[data-game="bufon-de-onix"] .jokers-control-art::after {
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-control-art::after {
   inset: 1px;
   background: var(--jokers-control-face);
   box-shadow: var(--jokers-control-glow);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-secondary-controls .slot-auto-action {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-secondary-controls .slot-auto-action {
   justify-self: center;
   width: fit-content;
   max-width: 100%;
@@ -392,7 +392,7 @@
   filter: none;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-chip-confirm {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-chip-confirm {
   display: block;
   width: min(72%, 230px);
   margin-inline: auto;
@@ -403,25 +403,25 @@
   box-shadow: var(--jokers-control-glow);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-auto-action::before {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-auto-action::before {
   color: var(--jokers-control-ink);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-auto-action:is([data-running="true"], [aria-expanded="true"]) {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-auto-action:is([data-running="true"], [aria-expanded="true"]) {
   --jokers-control-edge: #dcb2ff;
   filter: drop-shadow(0 0 5px #b96bff80);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-secondary-controls .slot-auto-action:disabled {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-secondary-controls .slot-auto-action:disabled {
   filter: saturate(.4);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-auto-action:focus-visible {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-auto-action:focus-visible {
   outline: 2px solid #e7baff;
   outline-offset: 3px;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-layout-grid > .jokers-spin-button {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme .slot-layout-grid > .jokers-spin-button {
   display: block;
   padding: 0;
   border: 1px solid var(--jokers-control-edge);
@@ -481,6 +481,26 @@
   scale: 1.755;
 }
 
+.slot-player[data-game="jokers-2"] .jokers-paytable {
+  margin-block-start: calc(clamp(76px, 12vw, 110px) - 16px);
+}
+
+.slot-player[data-game="jokers-2"] .jokers-paytable::before {
+  inset-block-start: calc(-1 * clamp(12px, 2.4vw, 20px));
+  border-radius: 2.5% / 5.2%;
+  background: url("/images/slots/jokers-2/paytable-panel.webp") center / 101.5% 102.3% no-repeat;
+  mask: none;
+}
+
+.slot-player[data-game="jokers-2"] .jokers-paytable-logo img {
+  inset: auto auto -8px 50%;
+  width: min(165%, 280px);
+  height: 176%;
+  translate: -50% 0;
+  scale: 1.5;
+  transform-origin: center bottom;
+}
+
 .jokers-paytable-card {
   --jokers-card-padding: clamp(3px, .9vw, 10px);
   --jokers-card-end-inset: clamp(5px, 2.5vw, 18px);
@@ -511,6 +531,13 @@
   background: url("/images/slots/bufon-de-onix/identity-v3/paytable-card.webp") center / 103.3% 108.5% no-repeat;
 }
 
+.slot-player[data-game="jokers-2"] .jokers-paytable-card::before {
+  border-radius: 0;
+  background:
+    url("/images/slots/jokers-2/paytable-card.webp") center / 100% 100% no-repeat,
+    linear-gradient(#810a12, #810a12) center / 89% 80% no-repeat;
+}
+
 .jokers-paytable-card[data-winning]::after {
   background: radial-gradient(ellipse at 18% 50%, #fff9d6f2, #ffd94ca8 42%, #ffb81c4d 72%, transparent);
   box-shadow:
@@ -522,7 +549,79 @@
   opacity: .67;
 }
 
+@property --jokers-row-glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --jokers-column-glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .slot-player[data-game="jokers-2"] :where(.jokers-paytable:not([data-prize-preview])) .jokers-paytable-card::before {
+    --jokers-row-sequence: jokers-dice-glow-top;
+    --jokers-column-sequence: jokers-dice-glow-left;
+    --jokers-card-glow: max(var(--jokers-row-glow), var(--jokers-column-glow));
+    filter: brightness(calc(1 + 0.4 * var(--jokers-card-glow)))
+      drop-shadow(0 0 calc(9px * var(--jokers-card-glow)) rgb(255 80 199 / calc(0.95 * var(--jokers-card-glow))));
+    animation:
+      var(--jokers-row-sequence) 7s ease-in-out infinite,
+      var(--jokers-column-sequence) 7s ease-in-out infinite;
+  }
+
+  /* The logo occupies the center cell of the first row. */
+  .slot-player[data-game="jokers-2"] .jokers-paytable-card:nth-child(n + 4):nth-child(-n + 6)::before {
+    --jokers-row-sequence: jokers-dice-glow-middle;
+  }
+
+  .slot-player[data-game="jokers-2"] .jokers-paytable-card:nth-child(n + 7)::before {
+    --jokers-row-sequence: jokers-dice-glow-bottom;
+  }
+
+  .slot-player[data-game="jokers-2"] .jokers-paytable-card:nth-child(3n + 2):nth-child(n + 5)::before {
+    --jokers-column-sequence: jokers-dice-glow-center;
+  }
+
+  .slot-player[data-game="jokers-2"] .jokers-paytable-card:nth-child(3n)::before {
+    --jokers-column-sequence: jokers-dice-glow-right;
+  }
+
+  /* Sweep through the rows, then pulse from the middle outward and finish together. */
+  @keyframes jokers-dice-glow-top {
+    0%, 8%, 24%, 32%, 39%, 47%, 85%, 92%, 100% { --jokers-row-glow: 0; }
+    4%, 28%, 43%, 89%, 95% { --jokers-row-glow: 1; }
+  }
+
+  @keyframes jokers-dice-glow-middle {
+    0%, 6%, 14%, 18%, 26%, 32%, 40%, 85%, 92%, 100% { --jokers-row-glow: 0; }
+    10%, 22%, 36%, 89%, 95% { --jokers-row-glow: 1; }
+  }
+
+  @keyframes jokers-dice-glow-bottom {
+    0%, 12%, 20%, 39%, 47%, 85%, 92%, 100% { --jokers-row-glow: 0; }
+    16%, 43%, 89%, 95% { --jokers-row-glow: 1; }
+  }
+
+  /* Sweep across all three columns, then alternate the two sides. */
+  @keyframes jokers-dice-glow-left {
+    0%, 46%, 53%, 65%, 71%, 77%, 84%, 100% { --jokers-column-glow: 0; }
+    49%, 68%, 80% { --jokers-column-glow: 1; }
+  }
+
+  @keyframes jokers-dice-glow-center {
+    0%, 51%, 59%, 100% { --jokers-column-glow: 0; }
+    55% { --jokers-column-glow: 1; }
+  }
+
+  @keyframes jokers-dice-glow-right {
+    0%, 57%, 65%, 71%, 78%, 100% { --jokers-column-glow: 0; }
+    61%, 74% { --jokers-column-glow: 1; }
+  }
+
   .jokers-paytable-card[data-winning]::after {
     animation: jokers-paytable-gold-glow 1250ms ease-out both;
   }
@@ -571,7 +670,7 @@
   text-shadow: 0 1px 1px #3913219e;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-prize-total .slot-prize-number {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-prize-total .slot-prize-number {
   color: #fcf434;
   -webkit-text-stroke: .075em #000;
   paint-order: stroke fill;
@@ -612,18 +711,18 @@
   text-align: center;
 }
 
-.slot-player[data-game="bufon-de-onix"] .jokers-paytable + .slot-board-stage {
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-paytable + .slot-board-stage {
   margin-top: clamp(14px, 3vw, 30px);
 }
 
-.slot-player[data-game="bufon-de-onix"].slot-lumen-skin {
+.slot-player[data-game-theme="bufon-de-onix"].slot-lumen-skin {
   width: 100%;
   max-width: none;
   border: 0;
   box-shadow: none;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-play-area {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-play-area {
   width: 100%;
   max-width: none;
   padding-inline: 0;
@@ -631,13 +730,17 @@
 }
 
 /* Published frame paints at 93% × scale 112% of the board. The outer 0.5% of the file is transparent, so the board is a little wider and the player clips that fringe. */
-.slot-player[data-game="bufon-de-onix"] .slot-play-area :is(.slot-board, .jokers-paytable) {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-play-area :is(.slot-board, .jokers-paytable) {
   width: calc(100% / 1.0312);
   max-width: none;
   margin-inline: auto;
 }
 
-.slot-demo-dialog:has(> .slot-player[data-game="bufon-de-onix"]) {
+.slot-player[data-game="jokers-2"] .slot-play-area .jokers-paytable {
+  width: 100%;
+}
+
+.slot-demo-dialog:has(> .slot-player[data-game-theme="bufon-de-onix"]) {
   width: 100vw;
   max-width: none;
   height: 100dvh;
@@ -646,7 +749,7 @@
   border: 0;
 }
 
-.slot-player[data-game="bufon-de-onix"].slot-lumen-skin .slot-themed-frame {
+.slot-player[data-game-theme="bufon-de-onix"].slot-lumen-skin .slot-themed-frame {
   position: relative;
   z-index: 1;
   padding: 2px 0;
@@ -657,7 +760,13 @@
   box-shadow: 0 5px 16px #14091db3, 0 0 12px #b065d038;
 }
 
-.slot-player[data-game="bufon-de-onix"] .jokers-reel-frame {
+.slot-player[data-game="jokers-2"].slot-lumen-skin .slot-themed-frame {
+  border-width: 6px;
+  border-color: #608dff;
+  background: linear-gradient(160deg, #9db8ff, #243d9e 27%, #151e56 53%, #395ccd 85%, #a7c2ff);
+}
+
+.slot-player[data-game-theme="bufon-de-onix"] .jokers-reel-frame {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -690,18 +799,18 @@
   margin-bottom: 0;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-themed-frame .slot-reels {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-themed-frame .slot-reels {
   border-radius: inherit;
   overflow: hidden;
   background: #250f36;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel-window {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-window {
   position: relative;
   gap: 0;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel-window::after {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-window::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -710,7 +819,11 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath vector-effect='non-scaling-stroke' d='M20.85 0C20.85 3 20 20 20 50C20 80 20.85 97 20.85 100M40.2 0C40.2 3 40 20 40 50C40 80 40.2 97 40.2 100M59.8 0C59.8 3 60 20 60 50C60 80 59.8 97 59.8 100M79.15 0C79.15 3 80 20 80 50C80 80 79.15 97 79.15 100' fill='none' stroke='%23e2a41c' stroke-width='2.3' stroke-linecap='butt'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M20.85 0C20.85 3 20 20 20 50C20 80 20.85 97 20.85 100M40.2 0C40.2 3 40 20 40 50C40 80 40.2 97 40.2 100M59.8 0C59.8 3 60 20 60 50C60 80 59.8 97 59.8 100M79.15 0C79.15 3 80 20 80 50C80 80 79.15 97 79.15 100' fill='none' stroke='%23ffe45c' stroke-width='1.35' stroke-linecap='butt'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M20.85 0C20.85 3 20 20 20 50C20 80 20.85 97 20.85 100M40.2 0C40.2 3 40 20 40 50C40 80 40.2 97 40.2 100M59.8 0C59.8 3 60 20 60 50C60 80 59.8 97 59.8 100M79.15 0C79.15 3 80 20 80 50C80 80 79.15 97 79.15 100' fill='none' stroke='%23fff7c2' stroke-width='0.6' stroke-linecap='butt'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel {
+.slot-player[data-game="jokers-2"] .slot-reel-window::after {
+  background-image: url("/images/slots/jokers-2/reel-dividers.svg");
+}
+
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel {
   aspect-ratio: 1 / calc(3 * var(--slot-reel-step-height));
   isolation: auto;
   border-radius: 0;
@@ -721,57 +834,59 @@
     linear-gradient(180deg, #512b78, #7943a4 50%, #3f1c61);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel::after {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel::after {
   box-shadow: inset 0 1px #dcad82a8, inset 0 -1px #dcad8273;
 }
 
+.slot-player[data-game="jokers-2"] .slot-reel::after {
+  box-shadow: inset 0 3px #8eafffa8, inset 0 -3px #8eafff73;
+}
 
-
-.slot-player[data-game="bufon-de-onix"] .slot-reel-step {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-step {
   aspect-ratio: 1 / var(--slot-reel-step-height);
   padding-block: 0;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel .slot-cell {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel .slot-cell {
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel .slot-winning {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel .slot-winning {
   background: radial-gradient(ellipse at center, #ffc7674d, transparent 70%);
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel .slot-symbol,
-.slot-player[data-game="bufon-de-onix"] .slot-reel-label {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel .slot-symbol,
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-label {
   z-index: 2;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel-label {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-label {
   text-shadow: 0 1px 3px #150a25;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel-track[data-fast-spin] .slot-cell {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-track[data-fast-spin] .slot-cell {
   /* Clip the stretched blur at the reel window instead of at each row. */
   overflow: visible;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-reel-track[data-fast-spin="cruise"] .slot-symbol {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel-track[data-fast-spin="cruise"] .slot-symbol {
   filter: blur(5px);
   scale: 1 1.45;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-paylines {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-paylines {
   z-index: 1;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-payline {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-payline {
   stroke: #ffe195;
   stroke-width: 2.5;
 }
 
-.slot-player[data-game="bufon-de-onix"] .slot-payline-glow {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-payline-glow {
   stroke: #c78042;
   stroke-width: 5;
   opacity: 0.36;
@@ -826,17 +941,18 @@
   aspect-ratio: 1;
   margin: 0 auto;
 }
+.slot-player[data-game="jokers-2"] { --jokers-reel-symbol-scale: 0.902; }
 .slot-player[data-engine="5x3"] .slot-reel .slot-symbol { inset: 1%; width: 98%; height: 98%; }
-.slot-player[data-game="bufon-de-onix"] .slot-reel .slot-symbol {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-reel .slot-symbol {
   inset: 50% auto auto 50%;
-  width: 78.66%;
+  width: calc(78.66% * var(--jokers-reel-symbol-scale, 1));
   height: auto;
   aspect-ratio: 1;
   translate: -50% -50%;
 }
 .slot-player[data-engine="5x3"] .slot-lumen-metrics { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-control-dock.slot-control-dock-theme { margin-inline: 8px; margin-top: clamp(0px, calc((100dvh - 560px) * 0.08), 20px); }
-.slot-player[data-game="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme {
+.slot-player[data-game-theme="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme {
   padding-block-start: 0;
 }
 

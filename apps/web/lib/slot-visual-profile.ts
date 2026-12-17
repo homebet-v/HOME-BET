@@ -28,22 +28,26 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     secondary: coral ? "#ffe4a4" : theme.secondary,
     surface: coral ? "#031b2b" : theme.surface,
     prizeBadges: badgesFor(sourceSlug),
-    prizeCard: game.slug === "bufon-de-onix" ? `${directory}/win-card.webp` : undefined,
+    prizeCard: game.slug === "jokers-2" ? "/images/slots/jokers-2/win-card.webp"
+      : sourceSlug === "bufon-de-onix" ? `${directory}/win-card.webp` : undefined,
+    paytableLogo: game.slug === "jokers-2" ? "/images/slots/jokers-2/paytable-logo.webp"
+      : sourceSlug === "bufon-de-onix" ? `${directory}/paytable-logo-transparent.webp` : undefined,
     scene: game.scene ?? (remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`),
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
     integratedTitle,
     button: `${directory}/button.webp`,
-    speedButton: game.slug === "bufon-de-onix" ? `${directory}/speed-button.webp` : undefined,
+    speedButton: sourceSlug === "bufon-de-onix" ? `${directory}/speed-button.webp` : undefined,
     spin: `${directory}/spin.webp`,
     chip: `${directory}/chip.webp`,
   };
 }
 
 export function slotStartupImages(game: SlotGame, visual: ReturnType<typeof slotVisualProfile>) {
+  if (visual.speedButton) return [...new Set([visual.scene, game.sprite, visual.chip, visual.speedButton])];
   const prizeImages = visual.prizeCard ? [visual.prizeCard] : visual.prizeBadges;
   return [...new Set([
     visual.scene, game.sprite, game.banner, visual.button, visual.spin,
-    visual.chip, visual.title, ...prizeImages, ...(visual.speedButton ? [visual.speedButton] : []),
+    visual.chip, visual.title, ...prizeImages,
   ])];
 }
 

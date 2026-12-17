@@ -27,7 +27,7 @@ const jokersProfile = {
   initialGrid: [0, 1, 2, 3, 4, 5, 6, 0, 7, 2, 3, 4, 5, 1, 0],
   spin: (session: classic.SlotSession, bet: number, rtp: number) =>
     editionII.jokersEngine.spin(session, bet, rtp, wideRandomInt, jokersBets),
-  rules: "Cinco líneas fijas: la del medio, la de arriba, la de abajo, la V y la V invertida. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La gema azul también paga con 2. Se paga la mejor combinación de cada línea y se suman las líneas ganadoras.",
+  rules: "Cinco líneas fijas: la del medio, la de arriba, la de abajo, la V y la V invertida. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La tabla indica qué símbolo también paga con 2. Se paga la mejor combinación de cada línea y se suman las líneas ganadoras.",
 };
 const olympusBets = [500, 1000, 5000, 10_000, 25_000, 50_000, 100_000].map(chips => chips * 100);
 const olympusProfile = {
@@ -51,10 +51,10 @@ export const pilotMechanics = {
   "jardin-relojes": { kind: "gear", rules: "Cuando se activa el engranaje, las cuatro casillas superiores izquierdas rotan un cuarto de vuelta antes de evaluar las líneas." },
   "aurora-glacial": { kind: "ice", rules: "En cada giro gratis elegí un rodillo de hielo. Sus tres símbolos quedan fijos mientras giran los otros dos." },
 } as const;
-export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug">, iceChoice = 0, olympusPreview = false) {
+export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug" | "themeSlug">, iceChoice = 0, olympusPreview = false) {
   if (game.engine === "5x5") return editionIIIProfile;
   if (game.engine === "5x3") {
-    if (game.slug === "bufon-de-onix") return jokersProfile;
+    if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return jokersProfile;
     if (game.slug !== "olympus-gold-ii") return editionIIProfile;
     return olympusPreview ? {
       ...olympusProfile,
