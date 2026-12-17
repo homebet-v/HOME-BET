@@ -63,8 +63,18 @@
   letter-spacing: 0;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 480px), (max-width: 600px) and (pointer: coarse) {
   .cash-jackpot-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px), (max-width: 900px) and (pointer: coarse) {
+  .cash-jackpot-tiers li {
+    justify-self: center;
+    width: 60%;
+  }
+
+  .cash-jackpot-tiers small { font-size: clamp(8px, 13cqi, 13px); }
+  .cash-jackpot-tiers small[data-long-amount] { transform: translateY(-50%) scaleX(0.8); }
 }
 
 .slot-player[data-game="jokers-swells-cash"] .cash-jackpot-meter + .slot-board-stage {
