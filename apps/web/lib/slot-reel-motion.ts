@@ -33,29 +33,18 @@ export function reelLandingMs(speed: ReelSpeed, elapsedMs: number, column: numbe
 
 const staggeredFirstStopMs = { 1: 560, 2: 380, 3: 240 } as const;
 const staggeredStopIntervalMs = { 1: 260, 2: 215, 3: 180 } as const;
+const diceStopIntervalMs = { 1: 420, 2: 300, 3: 180 } as const;
 export const fastReelStepMs = { 1: 7, 2: 5, 3: 4 } as const;
-export const diceReelStepMs = { 1: 68, 2: 45, 3: 24 } as const;
 
-export function staggeredReelStopMs(speed: ReelSpeed, column: number) {
-  return staggeredFirstStopMs[speed] + staggeredStopIntervalMs[speed] * column;
+export function staggeredReelStopMs(speed: ReelSpeed, column: number, dice = false) {
+  const interval = dice ? diceStopIntervalMs[speed] : staggeredStopIntervalMs[speed];
+  return staggeredFirstStopMs[speed] + interval * column;
 }
 
 /** Join the waiting loop at its current speed and brake continuously to zero. */
-function smoothLanding(stepMs: number, targetMs: number, start: number, travel: number) {
-  const cruiseMs = (travel - start) * stepMs;
+export function mobileLiveLanding(speed: ReelSpeed, targetMs: number, start: number, travel: number) {
+  const cruiseMs = (travel - start) * mobileCruiseStepMs[speed];
   const duration = Math.max(cruiseMs * 1.5, Math.min(targetMs, cruiseMs * 3));
   const firstControlPoint = duration / (3 * cruiseMs);
   return { duration, easing: `cubic-bezier(${1 / 3}, ${firstControlPoint}, ${2 / 3}, 1)` };
-}
-
-export function mobileLiveLanding(speed: ReelSpeed, targetMs: number, start: number, travel: number) {
-  return smoothLanding(mobileCruiseStepMs[speed], targetMs, start, travel);
-}
-
-export function diceReelTravel(rows: number, cycleRows: number, column: number) {
-  return rows + cycleRows + column * 2;
-}
-
-export function diceReelLanding(speed: ReelSpeed, column: number, start: number, travel: number) {
-  return smoothLanding(diceReelStepMs[speed], staggeredReelStopMs(speed, column), start, travel);
 }

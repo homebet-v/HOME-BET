@@ -5,10 +5,17 @@
       M40.2 0C40.2 3 40 20 40 50C40 80 40.2 97 40.2 100
       M59.8 0C59.8 3 60 20 60 50C60 80 59.8 97 59.8 100
       M79.15 0C79.15 3 80 20 80 50C80 80 79.15 97 79.15 100"/>
+    <linearGradient id="electric" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5737ff"/>
+      <stop offset=".28" stop-color="#4c23ec"/>
+      <stop offset=".53" stop-color="#ab44ff"/>
+      <stop offset=".76" stop-color="#4524f1"/>
+      <stop offset="1" stop-color="#7650ff"/>
+    </linearGradient>
   </defs>
   <g fill="none" stroke-linecap="butt">
-    <use href="#dividers" stroke="#3b66bd" stroke-width="6.9"/>
-    <use href="#dividers" stroke="#80a9ee" stroke-width="4.05"/>
-    <use href="#dividers" stroke="#b9faff" stroke-width="1.2"/>
+    <use href="#dividers" stroke="#24108b" stroke-width="6.9"/>
+    <use href="#dividers" stroke="url(#electric)" stroke-width="4.05"/>
+    <use href="#dividers" stroke="#d7aaff" stroke-width="1.2"/>
   </g>
 </svg>

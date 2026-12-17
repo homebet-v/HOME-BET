@@ -19,7 +19,7 @@ import { SlotBonus, SlotPrizeCard, WinningLines, lineNames, type BonusReveal } f
 import { useGameSlotLayout } from "@/lib/slot-layout-settings";
 import { JokersReelFrame } from "@/components/jokers-reel-frame";
 import { JokersGameHeader } from "@/components/jokers-game-header";
-import { diceReelLanding, diceReelStepMs, diceReelTravel, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
+import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
 import { slotChipLabel } from "@/lib/slot-chip-label";
@@ -116,8 +116,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
   const cycleRows = game.symbols.length;
   const cycle = [...from, ...Array.from({ length: cycleRows - rows }, (_, index) => filler(index))];
   const targetGrid = motion?.to;
-  const travel = dice ? diceReelTravel(rows, cycleRows, column)
-    : reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows });
+  const travel = reelTravel({ live: Boolean(motion?.live), compact: Boolean(motion?.compact), rows, column, cycleRows });
   const symbols = motion && !motion.reduced
     ? spinsDown
       ? downwardReelStrip(rows, targetGrid ? Array.from({ length: rows }, (_, row) => targetGrid[row * columns + column]) : null,
@@ -140,7 +139,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
     }
     // Each step is the same height. The strip also keeps its length when the result arrives.
     const translate = (steps: number) => `translate3d(0, ${reelOffsetPercent(steps, travel, symbols.length, spinsDown)}%, 0)`;
-    if (spinsDown && !dice) {
+    if (spinsDown) {
       element.dataset.fastSpin = "cruise";
       const animation = element.animate(
         [{ transform: translate(0) }, { transform: translate(cycleRows) }],
@@ -153,7 +152,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
         animation.cancel();
         delete element.dataset.fastSpin;
         onStop("stop", column, motion.id);
-      }, staggeredReelStopMs(motion.speed, column)) : undefined;
+      }, staggeredReelStopMs(motion.speed, column, dice)) : undefined;
       return () => {
         delete element.dataset.fastSpin;
         window.clearTimeout(stop);
@@ -162,26 +161,24 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
       };
     }
     if (!motion.to) {
-      const cycleMs = dice ? cycleRows * diceReelStepMs[motion.speed]
-        : motion.compact ? cycleRows * mobileCruiseStepMs[motion.speed] : 480;
+      const cycleMs = motion.compact ? cycleRows * mobileCruiseStepMs[motion.speed] : 480;
       const animation = element.animate(
         [{ transform: translate(0) }, { transform: translate(cycleRows) }],
         { duration: cycleMs, iterations: Infinity },
       );
-      if (motion.compact || dice) animation.currentTime = performance.now() - motion.startedAt;
+      if (motion.compact) animation.currentTime = performance.now() - motion.startedAt;
       return () => {
         const elapsed = Number(animation.currentTime) || 0;
         phase.current = { id: motion.id, rows: (elapsed % cycleMs) / cycleMs * cycleRows };
         animation.cancel();
-        if (motion.compact || dice) element.style.transform = translate(phase.current.rows);
+        if (motion.compact) element.style.transform = translate(phase.current.rows);
       };
     }
 
     const start = motion.live && phase.current.id === motion.id ? phase.current.rows : 0;
     const target = reelDuration(motion, column, columns);
-    const landing = dice ? diceReelLanding(motion.speed, column, start, travel)
-      : motion.compact && motion.live ? mobileLiveLanding(motion.speed, target, start, travel) : null;
-    const keyframes = dice || motion.compact || motion.live
+    const mobile = motion.compact && motion.live ? mobileLiveLanding(motion.speed, target, start, travel) : null;
+    const keyframes = motion.compact || motion.live
       ? [{ transform: translate(start) }, { transform: translate(travel) }]
       : [
           { transform: translate(0), offset: 0 },
@@ -189,15 +186,15 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
           { transform: translate(travel), offset: 1 },
         ];
     const animation = element.animate(keyframes, {
-      duration: landing?.duration ?? target,
-      easing: landing?.easing ?? (motion.compact || motion.live ? "cubic-bezier(0.22, 0.42, 0.44, 1)" : "cubic-bezier(0.16, 0.65, 0.28, 1)"),
+      duration: mobile?.duration ?? target,
+      easing: mobile?.easing ?? (motion.compact || motion.live ? "cubic-bezier(0.22, 0.42, 0.44, 1)" : "cubic-bezier(0.16, 0.65, 0.28, 1)"),
       fill: "forwards",
     });
     animation.onfinish = () => onStop("stop", column, motion.id);
     return () => {
       animation.onfinish = null;
       animation.cancel();
-      if (motion.compact || dice) element.style.transform = "";
+      if (motion.compact) element.style.transform = "";
     };
   }, [motion, column, columns, rows, cycleRows, travel, onStop, symbols.length, spinsDown, dice]);
 
@@ -305,12 +302,10 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     if (!reelMotion?.to || !finishSpin.current) return;
     // Start the fallback once the reels are mounted so rendering time cannot cut the spin short.
     const lastColumn = columnCount - 1;
-    const target = jokers ? staggeredReelStopMs(reelMotion.speed, lastColumn) : reelDuration(reelMotion, lastColumn, columnCount);
+    const target = jokers ? staggeredReelStopMs(reelMotion.speed, lastColumn, dice) : reelDuration(reelMotion, lastColumn, columnCount);
     const travel = reelTravel({ live: true, compact: true, rows: engine.rows, column: lastColumn, cycleRows: game.symbols.length });
-    const duration = dice
-      ? diceReelLanding(reelMotion.speed, lastColumn, 0, diceReelTravel(engine.rows, game.symbols.length, lastColumn)).duration
-      : !jokers && reelMotion.compact && reelMotion.live
-        ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
+    const duration = !jokers && reelMotion.compact && reelMotion.live
+      ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
     const delay = reelMotion.reduced ? 100 : duration + 50;
     const fallback = setTimeout(finishSpin.current, delay);
     timer.current = fallback;
@@ -768,20 +763,24 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             <div className="jokers-paytable-logo">
               <img src={visual.paytableLogo} width={640} height={445} alt={game.name} />
             </div>
-            {[6, 7, 5, 4, 3, 2, 1, 0].map(symbol => <div key={symbol} className="jokers-paytable-card" role="group" aria-label={game.symbols[symbol]}
-              data-winning={showJokersWinInTable && (symbol === jokersFeatureSymbol || wins.some(win => win.symbol === symbol)) ? "true" : undefined}>
-              <span className="jokers-paytable-symbol" data-compact={symbol === 0 || symbol === 1 || undefined} aria-hidden="true">
-                <SymbolTile game={game} symbol={symbol} />
-              </span>
-              <dl>
-                {engine.paytable[symbol].map((multiplier, index) => ({ multiplier, count: engine.counts[index] })).reverse()
-                  .filter(({ multiplier }) => multiplier > 0).map(({ multiplier, count }) => <div key={count}
+            {[6, 7, 5, 4, 3, 2, 1, 0].map(symbol => {
+              const payouts = engine.paytable[symbol].flatMap((multiplier, index) => multiplier > 0
+                ? [{ count: engine.counts[index], amount: chips(activeBet * multiplier) }] : []).reverse();
+              const widestAmount = Math.max(1, ...payouts.map(({ amount }) => amount.length));
+              return <div key={symbol} className="jokers-paytable-card" role="group" aria-label={game.symbols[symbol]}
+                data-winning={showJokersWinInTable && (symbol === jokersFeatureSymbol || wins.some(win => win.symbol === symbol)) ? "true" : undefined}>
+                <span className="jokers-paytable-symbol" data-compact={symbol === 0 || symbol === 1 || undefined} aria-hidden="true">
+                  <SymbolTile game={game} symbol={symbol} />
+                </span>
+                <dl style={dice ? { "--jokers-payout-characters": widestAmount } as CSSProperties : undefined}>
+                  {payouts.map(({ count, amount }) => <div key={count}
                     data-paid={showJokersWinInTable && wins.some(win => win.symbol === symbol && win.count === count) ? "true" : undefined}>
                     <dt>{count}×<span className="sr-only"> símbolos iguales</span></dt>
-                    <dd>{chips(activeBet * multiplier)}</dd>
+                    <dd>{amount}</dd>
                   </div>)}
-              </dl>
-            </div>)}
+                </dl>
+              </div>;
+            })}
           </div>
           <p>Premios por línea en fichas · {PAYLINES.length} líneas de izquierda a derecha</p>
         </section>}
