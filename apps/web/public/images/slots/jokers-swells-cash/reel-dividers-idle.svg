@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <defs>
+    <path id="rail-1" vector-effect="non-scaling-stroke" d="M20.85 0C20.85 3 20 20 20 50C20 80 20.85 97 20.85 100"/>
+    <path id="rail-2" vector-effect="non-scaling-stroke" d="M40.2 0C40.2 3 40 20 40 50C40 80 40.2 97 40.2 100"/>
+    <path id="rail-3" vector-effect="non-scaling-stroke" d="M59.8 0C59.8 3 60 20 60 50C60 80 59.8 97 59.8 100"/>
+    <path id="rail-4" vector-effect="non-scaling-stroke" d="M79.15 0C79.15 3 80 20 80 50C80 80 79.15 97 79.15 100"/>
+    <g id="dividers">
+      <use href="#rail-1"/>
+      <use href="#rail-2"/>
+      <use href="#rail-3"/>
+      <use href="#rail-4"/>
+    </g>
+    <linearGradient id="electric" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#36cb00"/>
+      <stop offset=".28" stop-color="#1c9f00"/>
+      <stop offset=".53" stop-color="#4ce500"/>
+      <stop offset=".76" stop-color="#1c9f00"/>
+      <stop offset="1" stop-color="#36cb00"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="butt">
+    <use href="#dividers" stroke="#000" stroke-width="6.9"/>
+    <use href="#dividers" stroke="url(#electric)" stroke-width="4.05"/>
+    <use href="#dividers" stroke="#63f52b" stroke-width="1.2"/>
+  </g>
+</svg>

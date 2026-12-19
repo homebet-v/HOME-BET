@@ -86,7 +86,7 @@ test("Jokers Dice conserva el giro rápido y distingue la pausa entre paradas", 
   const intervals = { 1: 420, 2: 300, 3: 180 };
   assert.deepEqual(fastReelStepMs, { 1: 7, 2: 5, 3: 4 });
   for (const speed of [1, 2, 3] as const) {
-    const stops = Array.from({ length: 5 }, (_, column) => staggeredReelStopMs(speed, column, true));
+    const stops = Array.from({ length: 5 }, (_, column) => staggeredReelStopMs(speed, column, "jokers-2"));
     assert.equal(stops[0], staggeredReelStopMs(speed, 0));
     assert.deepEqual(stops.slice(1).map((stop, index) => stop - stops[index]), Array(4).fill(intervals[speed]));
   }

@@ -495,6 +495,8 @@
   text-transform: uppercase;
 }
 
+.slot-player[data-game="jokers-swells-cash"] .jokers-paytable-variant { display: none; }
+
 .slot-player[data-game="jokers-2"] .jokers-paytable {
   margin-block-start: calc(clamp(76px, 12vw, 110px) - 16px);
 }
@@ -545,6 +547,10 @@
   background: url("/images/slots/bufon-de-onix/identity-v3/paytable-card.webp") center / 103.3% 108.5% no-repeat;
 }
 
+.slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card::before {
+  background-image: url("/images/slots/jokers-swells-cash/paytable-card.png");
+}
+
 .slot-player[data-game="jokers-2"] .jokers-paytable-card::before {
   border-radius: 0;
   background:
@@ -582,7 +588,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .slot-player[data-game="jokers-2"] :where(.jokers-paytable:not([data-prize-preview])) .jokers-paytable-card::before {
+  .slot-player[data-game="jokers-2"] :where(.jokers-paytable:not([data-prize-preview])) .jokers-paytable-card::before,
+  .slot-player[data-game="jokers-swells-cash"] :where(.jokers-paytable:not([data-prize-preview]):not([data-spinning])) .jokers-paytable-card::before {
     --jokers-row-sequence: jokers-dice-glow-top;
     --jokers-column-sequence: jokers-dice-glow-left;
     --jokers-card-glow: max(var(--jokers-row-glow), var(--jokers-column-glow));
@@ -591,6 +598,85 @@
     animation:
       var(--jokers-row-sequence) 7s ease-in-out infinite,
       var(--jokers-column-sequence) 7s ease-in-out infinite;
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] :where(.jokers-paytable:not([data-prize-preview]):not([data-spinning])) .jokers-paytable-card::before {
+    filter: brightness(calc(1 + .6 * var(--jokers-row-glow)))
+      drop-shadow(0 0 calc(11px * var(--jokers-row-glow)) rgb(255 80 199 / calc(.95 * var(--jokers-row-glow))));
+    animation: var(--cash-card-sequence) 10.5s ease-in-out 8s infinite;
+  }
+
+  /* The first row has the logo in its center. Sweep rows, columns, diagonals and alternating cards. */
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(2)::before {
+    --cash-card-sequence: cash-paytable-glow-2;
+  }
+
+  @keyframes cash-paytable-glow-2 {
+    0%, 2%, 6%, 21%, 25%, 39%, 43%, 67%, 71%, 79%, 83%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    4%, 23%, 41%, 69%, 81%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(3)::before {
+    --cash-card-sequence: cash-paytable-glow-3;
+  }
+
+  @keyframes cash-paytable-glow-3 {
+    0%, 2%, 6%, 31%, 35%, 47%, 51%, 61%, 65%, 79%, 83%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    4%, 33%, 49%, 63%, 81%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(4)::before {
+    --cash-card-sequence: cash-paytable-glow-4;
+  }
+
+  @keyframes cash-paytable-glow-4 {
+    0%, 7%, 11%, 21%, 25%, 43%, 47%, 70%, 74%, 84%, 88%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    9%, 23%, 45%, 72%, 86%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(5)::before {
+    --cash-card-sequence: cash-paytable-glow-5;
+  }
+
+  @keyframes cash-paytable-glow-5 {
+    0%, 7%, 11%, 26%, 30%, 47%, 51%, 67%, 71%, 79%, 83%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    9%, 28%, 49%, 69%, 81%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(6)::before {
+    --cash-card-sequence: cash-paytable-glow-6;
+  }
+
+  @keyframes cash-paytable-glow-6 {
+    0%, 7%, 11%, 31%, 35%, 51%, 55%, 64%, 68%, 84%, 88%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    9%, 33%, 53%, 66%, 86%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(7)::before {
+    --cash-card-sequence: cash-paytable-glow-7;
+  }
+
+  @keyframes cash-paytable-glow-7 {
+    0%, 12%, 16%, 21%, 25%, 47%, 51%, 73%, 77%, 79%, 83%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    14%, 23%, 49%, 75%, 81%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(8)::before {
+    --cash-card-sequence: cash-paytable-glow-8;
+  }
+
+  @keyframes cash-paytable-glow-8 {
+    0%, 12%, 16%, 26%, 30%, 51%, 55%, 70%, 74%, 84%, 88%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    14%, 28%, 53%, 72%, 86%, 92%, 97% { --jokers-row-glow: 1; }
+  }
+
+  .slot-player[data-game="jokers-swells-cash"] .jokers-paytable-card:nth-child(9)::before {
+    --cash-card-sequence: cash-paytable-glow-9;
+  }
+
+  @keyframes cash-paytable-glow-9 {
+    0%, 12%, 16%, 31%, 35%, 55%, 59%, 67%, 71%, 79%, 83%, 90%, 94%, 95%, 99%, 100% { --jokers-row-glow: 0; }
+    14%, 33%, 57%, 69%, 81%, 92%, 97% { --jokers-row-glow: 1; }
   }
 
   /* The logo occupies the center cell of the first row. */
@@ -717,12 +803,12 @@
   white-space: nowrap;
 }
 
-.slot-player[data-game="jokers-2"] .jokers-paytable-card dl {
+.jokers-paytable-card dl {
   container-type: inline-size;
   margin-inline-end: calc(var(--jokers-card-end-inset) + 2px);
 }
 
-.slot-player[data-game="jokers-2"] .jokers-paytable-card dl > div {
+.jokers-paytable-card dl > div {
   /* Reserve room for the multiplier, spacing and the longest amount in this card. */
   font-size: min(1em, calc(100cqi / (1.65 + 0.66 * var(--jokers-payout-characters, 11))));
 }
@@ -800,6 +886,42 @@
   background: linear-gradient(160deg, #9c63ff, #3520c7 27%, #200979 53%, #532cf5 79%, #b86aff);
 }
 
+.slot-player[data-game="jokers-swells-cash"].slot-lumen-skin .slot-themed-frame {
+  border: 0;
+  padding: 8px 6px;
+  background: linear-gradient(160deg, #baff64, #22d800 27%, #076b05 53%, #38f909 79%, #baff64);
+}
+
+.slot-player[data-game="bufon-de-onix"] {
+  --jokers-inner-glow: url("/images/slots/jokers-swells-cash/reel-dividers.svg?v=colors1#pink");
+  --jokers-edge-glow: url("/images/slots/jokers-swells-cash/reel-edges-pink.svg");
+}
+
+.slot-player[data-game="jokers-2"] {
+  --jokers-inner-glow: url("/images/slots/jokers-swells-cash/reel-dividers.svg?v=colors1#purple");
+  --jokers-edge-glow: url("/images/slots/jokers-swells-cash/reel-edges-purple.svg");
+}
+
+.slot-player[data-game="jokers-swells-hot"] {
+  --jokers-inner-glow: url("/images/slots/jokers-swells-cash/reel-dividers.svg?v=colors1#red");
+  --jokers-edge-glow: url("/images/slots/jokers-swells-cash/reel-edges-red.svg");
+}
+
+.slot-player[data-game-theme="bufon-de-onix"] .slot-themed-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: var(--jokers-edge-glow, url("/images/slots/jokers-swells-cash/reel-edges-cash.svg")) center / 100% 100% no-repeat;
+  display: none;
+}
+
+.slot-player[data-game-theme="bufon-de-onix"] .slot-themed-frame[data-reel-glow]::after {
+  display: block;
+  mask-image: var(--jokers-spin-mask);
+}
+
 .slot-player[data-game-theme="bufon-de-onix"] .jokers-reel-frame {
   position: absolute;
   left: 50%;
@@ -857,6 +979,20 @@
   background-image: url("/images/slots/jokers-2/reel-dividers.svg");
 }
 
+.slot-player[data-game="jokers-swells-cash"] .slot-reel-window::after {
+  background-image: url("/images/slots/jokers-swells-cash/reel-dividers-idle.svg");
+}
+
+.slot-player[data-game-theme="bufon-de-onix"] .is-spinning .slot-reel-window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mask-image: var(--jokers-spin-mask);
+  background: var(--jokers-inner-glow, url("/images/slots/jokers-swells-cash/reel-dividers.svg?v=colors1")) center / 100% 100% no-repeat;
+}
+
 .slot-player[data-game-theme="bufon-de-onix"] .slot-reel {
   aspect-ratio: 1 / calc(3 * var(--slot-reel-step-height));
   isolation: auto;
@@ -874,6 +1010,10 @@
 
 .slot-player[data-game="jokers-2"] .slot-reel::after {
   box-shadow: inset 0 3px #a360ffa8, inset 0 -3px #7442ffb3;
+}
+
+.slot-player[data-game="jokers-swells-cash"] .slot-reel::after {
+  box-shadow: inset 0 3px #76ff36, inset 0 -3px #21d90c;
 }
 
 .slot-player[data-game-theme="bufon-de-onix"] .slot-reel-step {
@@ -984,6 +1124,11 @@
   aspect-ratio: 1;
   translate: -50% -50%;
 }
+/* Keep the cyan diamond centered at 90% of its usual reel size. */
+.slot-player[data-game="jokers-swells-cash"] .slot-reel .slot-symbol[aria-label="Diamante celeste"] {
+  --jokers-reel-symbol-scale: .9;
+}
+
 .slot-player[data-engine="5x3"] .slot-lumen-metrics { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-control-dock.slot-control-dock-theme { margin-inline: 8px; margin-top: clamp(0px, calc((100dvh - 560px) * 0.08), 20px); }
 .slot-player[data-game-theme="bufon-de-onix"] .slot-control-dock.slot-control-dock-theme {

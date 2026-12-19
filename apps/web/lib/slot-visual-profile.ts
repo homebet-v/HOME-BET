@@ -30,7 +30,8 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     prizeBadges: badgesFor(sourceSlug),
     prizeCard: game.slug === "jokers-2" ? "/images/slots/jokers-2/win-card.webp"
       : sourceSlug === "bufon-de-onix" ? `${directory}/win-card.webp` : undefined,
-    paytableLogo: game.slug === "jokers-2" ? "/images/slots/jokers-2/paytable-logo.webp"
+    paytableLogo: game.slug === "jokers-swells-cash" ? "/images/slots/jokers-swells-cash/paytable-logo.webp"
+      : game.slug === "jokers-2" ? "/images/slots/jokers-2/paytable-logo.webp"
       : sourceSlug === "bufon-de-onix" ? `${directory}/paytable-logo-transparent.webp` : undefined,
     scene: game.scene ?? (remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`),
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,

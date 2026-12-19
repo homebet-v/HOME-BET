@@ -541,6 +541,7 @@ export const jokersSwellsVariants: readonly SlotGame[] = [
     banner: jokersCashCover,
     cover: jokersCashCover,
     loading: jokersCashCover,
+    scene: "/images/slots/jokers-swells-cash/scene.png",
   },
   {
     ...jokersGame,

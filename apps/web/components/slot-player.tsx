@@ -113,7 +113,6 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
   const track = useRef<HTMLDivElement>(null);
   const phase = useRef({ id: 0, rows: 0 });
   const spinsDown = (game.themeSlug ?? game.slug) === "bufon-de-onix";
-  const dice = game.slug === "jokers-2";
   const from = Array.from({ length: rows }, (_, row) => (motion?.from ?? grid)[row * columns + column]);
   const filler = (index: number) => (index + column * 3 + (motion?.id ?? 0)) % game.symbols.length;
   const cycleRows = game.symbols.length;
@@ -155,7 +154,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
         animation.cancel();
         delete element.dataset.fastSpin;
         onStop("stop", column, motion.id);
-      }, staggeredReelStopMs(motion.speed, column, dice)) : undefined;
+      }, staggeredReelStopMs(motion.speed, column, game.slug)) : undefined;
       return () => {
         delete element.dataset.fastSpin;
         window.clearTimeout(stop);
@@ -199,7 +198,7 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
       animation.cancel();
       if (motion.compact) element.style.transform = "";
     };
-  }, [motion, column, columns, rows, cycleRows, travel, onStop, symbols.length, spinsDown, dice]);
+  }, [motion, column, columns, rows, cycleRows, travel, onStop, symbols.length, spinsDown, game.slug]);
 
   return <div className="slot-reel" aria-label={`Rodillo ${column + 1}`}>
     <div ref={track} className={`slot-reel-track ${motion && !motion.reduced ? "slot-reel-moving" : ""}`} style={offset ? { transform: `translateY(${offset}%)` } : undefined} aria-hidden={!!motion}>
@@ -270,6 +269,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const [betOpen, setBetOpen] = useState(false);
   const availableBets: readonly number[] = engine.bets;
   const [speed, setSpeed] = useState<1 | 2 | 3>(1);
+  const [stoppedJokersColumns, setStoppedJokersColumns] = useState<readonly number[]>([]);
   const [spinning, setSpinning] = useState(false);
   const [reelMotion, setReelMotion] = useState<ReelMotion | null>(null);
   const spinLock = useRef(false);
@@ -309,7 +309,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     if (!reelMotion?.to || !finishSpin.current) return;
     // Start the fallback once the reels are mounted so rendering time cannot cut the spin short.
     const lastColumn = columnCount - 1;
-    const target = jokers ? staggeredReelStopMs(reelMotion.speed, lastColumn, dice) : reelDuration(reelMotion, lastColumn, columnCount);
+    const target = jokers ? staggeredReelStopMs(reelMotion.speed, lastColumn, game.slug) : reelDuration(reelMotion, lastColumn, columnCount);
     const travel = reelTravel({ live: true, compact: true, rows: engine.rows, column: lastColumn, cycleRows: game.symbols.length });
     const duration = !jokers && reelMotion.compact && reelMotion.live
       ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
@@ -317,7 +317,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     const fallback = setTimeout(finishSpin.current, delay);
     timer.current = fallback;
     return () => clearTimeout(fallback);
-  }, [columnCount, engine.rows, game.symbols.length, jokers, dice, reelMotion]);
+  }, [columnCount, engine.rows, game.symbols.length, jokers, game.slug, reelMotion]);
 
   useEffect(() => {
     let alive = true;
@@ -383,11 +383,13 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     if (!spinLock.current || sessionRef.current.lastRound?.id !== roundId || !finishSpin.current) return;
     if (stoppedReels.current.has(column)) return;
     stoppedReels.current.add(column);
+    if (jokers) setStoppedJokersColumns([...stoppedReels.current]);
     playCue("stop", column);
     if (stoppedReels.current.size === columnCount) finishSpin.current();
-  }, [playCue, columnCount]);
+  }, [playCue, columnCount, jokers]);
   const performSpin = useCallback(() => {
     if (spinLock.current || !ready || document.hidden || sessionRef.current.pendingBonus || bonusReveal || jackpot || betOpen) return;
+    if (jokers) setStoppedJokersColumns([]);
     const startedAt = performance.now();
     if (house) {
       const before = sessionRef.current;
@@ -542,7 +544,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
       finishSpin.current = complete;
       if (speed === 3 && ((!jokers && !compact) || reduced)) complete();
     } catch (error) { finishSpin.current = null; if (timer.current) clearTimeout(timer.current); timer.current = null; playCue("stop", -1); spinLock.current = false; setSpinning(false); setReelMotion(null); setMessage((error as Error).message); stopAuto(); }
-  }, [ready, bet, rtp, speed, stopAuto, playCue, bonusReveal, jackpot, jackpotDemo, betOpen, theme.bonus.title, engine, initialGrid, house, iceChoice, jokers]);
+  }, [ready, bet, rtp, speed, stopAuto, playCue, bonusReveal, jackpot, jackpotDemo, betOpen, theme.bonus.title, engine, initialGrid, house, iceChoice, jokers, cashJackpot]);
   useEffect(() => {
     if (!autoRemaining || spinning || !ready || session.pendingBonus) return;
     const winningRound = session.lastRound?.wins.length ? session.lastRound.id : null;
@@ -824,7 +826,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
                 <span className="jokers-paytable-symbol" data-compact={symbol === 0 || symbol === 1 || undefined} aria-hidden="true">
                   <SymbolTile game={game} symbol={symbol} />
                 </span>
-                <dl style={dice ? { "--jokers-payout-characters": widestAmount } as CSSProperties : undefined}>
+                <dl style={{ "--jokers-payout-characters": widestAmount } as CSSProperties}>
                   {payouts.map(({ count, amount }) => <div key={count}
                     data-paid={showJokersWinInTable && wins.some(win => win.symbol === symbol && win.count === count) ? "true" : undefined}>
                     <dt>{count}×<span className="sr-only"> símbolos iguales</span></dt>
@@ -839,7 +841,15 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         {cashJackpot && <CashJackpotMeter betCents={activeBet} format={chips} />}
         <div className={visual.integratedTitle ? "slot-board slot-board-stage slot-board-lowered" : "slot-board slot-board-stage"} style={{ position: "relative", isolation: "isolate" }}>
         {jokers ? <JokersReelFrame /> : null}
-        <div className={`slot-themed-frame ${!spinning && (session.lastRound?.payoutCents ?? 0) > 0 ? "has-prize" : ""}`}>
+        <div data-reel-glow={jokers && spinning && !reelMotion?.reduced || undefined} style={jokers && spinning ? {
+          "--jokers-spin-mask": `linear-gradient(to right, ${Array.from({ length: columnCount + 1 }, (_, edge) => {
+            const spinningLeft = edge > 0 && !stoppedJokersColumns.includes(edge - 1);
+            const spinningRight = edge < columnCount && !stoppedJokersColumns.includes(edge);
+            const start = Math.max(0, (edge - 0.5) * 100 / columnCount);
+            const end = Math.min(100, (edge + 0.5) * 100 / columnCount);
+            return `${spinningLeft || spinningRight ? "black" : "transparent"} ${start}% ${end}%`;
+          }).join(", ")})`,
+        } as CSSProperties : undefined} className={`slot-themed-frame ${!spinning && (session.lastRound?.payoutCents ?? 0) > 0 ? "has-prize" : ""}`}>
           <div className="slot-frame-corners" aria-hidden="true">{[0, 1, 2, 3].map((corner) => <span key={corner}>{theme.emblem}</span>)}</div>
           <div className={`slot-reels rounded-[20px] border bg-[#070a13]/85 p-2.5 sm:p-4 ${spinning ? "is-spinning" : ""}`} aria-label={`Rodillos: ${engine.rows} filas y ${engine.columns} columnas`} aria-busy={spinning}>
             <div ref={board} data-quick-auto={quickAuto || undefined} className="slot-reel-window grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${engine.columns}, minmax(0, 1fr))` }}>

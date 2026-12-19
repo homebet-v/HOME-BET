@@ -34,11 +34,13 @@ export function reelLandingMs(speed: ReelSpeed, elapsedMs: number, column: numbe
 const staggeredFirstStopMs = { 1: 560, 2: 380, 3: 240 } as const;
 const staggeredStopIntervalMs = { 1: 260, 2: 215, 3: 180 } as const;
 const diceStopIntervalMs = { 1: 420, 2: 300, 3: 180 } as const;
+const cashStopIntervalMs = { 1: 520, 2: 380, 3: 260 } as const;
 export const fastReelStepMs = { 1: 7, 2: 5, 3: 4 } as const;
 
-export function staggeredReelStopMs(speed: ReelSpeed, column: number, dice = false) {
-  const interval = dice ? diceStopIntervalMs[speed] : staggeredStopIntervalMs[speed];
-  return staggeredFirstStopMs[speed] + interval * column;
+export function staggeredReelStopMs(speed: ReelSpeed, column: number, gameSlug?: string) {
+  const intervals = gameSlug === "jokers-swells-cash" ? cashStopIntervalMs
+    : gameSlug === "jokers-2" ? diceStopIntervalMs : staggeredStopIntervalMs;
+  return staggeredFirstStopMs[speed] + intervals[speed] * column;
 }
 
 /** Join the waiting loop at its current speed and brake continuously to zero. */
