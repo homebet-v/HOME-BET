@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadMultiplierBps, roadPayoutCents, type RoadRisk, type RoadSession } from "@homebet/proveedores/road-engine";
+import { ROAD_BETS, ROAD_RISKS, ROAD_RTP_BPS, ROAD_STEPS, roadMultiplierBps, roadPayoutCents, roadRoundSafePercent, roadRtpBps, type RoadRisk, type RoadSession } from "@homebet/proveedores/road-engine";
 import { advanceHouseRoad, loadHouseRoad, startHouseRoad, type HouseResult } from "@/lib/house-play-actions";
 import { JokersGameHeader } from "./jokers-game-header";
 import { SkinSoundGlyph } from "./slot-skin-parts";
@@ -35,7 +35,9 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   const chickenLane = lost ? step + 1 : step;
   const currentRisk = round?.risk ?? risk;
   const currentStake = round?.wagerCents ?? stake;
-  const quote = step > 0 ? roadPayoutCents(currentStake, currentRisk, step) : 0;
+  const roundRtp = round ? round.rtpBps ?? ROAD_RTP_BPS : roadRtpBps(risk);
+  const safePercent = round ? roadRoundSafePercent(round) : ROAD_RISKS[risk];
+  const quote = step > 0 ? roadPayoutCents(currentStake, currentRisk, step, roundRtp, safePercent) : 0;
   const canCollect = playing && step > 0;
   const stakeIndex = ROAD_BETS.indexOf(stake);
   const stakeDisabled = Boolean(playing) || busy || disconnected || settled || resetting;
@@ -200,7 +202,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     </div>
     {rules && <section className={styles.rules}>
       <p>Elegí la apuesta y la dificultad. Cada avance puede completar un cruce o perder la apuesta. Después del primer cruce podés cobrar el importe indicado. Al llegar al final se cobra automáticamente.</p>
-      <p>Probabilidad de cruzar cada etapa: {ROAD_RISKS[displayRisk]}%. Retorno teórico de referencia: 97% antes del redondeo.</p>
+      <p>Probabilidad de cruzar cada etapa: {safePercent}%. Retorno teórico de referencia: {roundRtp / 100}% antes del redondeo.</p>
     </section>}
     <div className={styles.landscape}>
       <div ref={road} className={styles.road} aria-label="Camino de 12 carriles">
@@ -209,7 +211,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
             data-lane={lane} data-cleared={lane > 0 && lane <= step} data-current={lane === step}
             data-burned={lost && lane === step + 1}
             className={lane === 0 ? styles.startLane : styles.lane}>
-            <span className={styles.laneReward}><span className={styles.rewardLabel}>{lane === 0 ? "SALIDA" : `×${multiplier.format(roadMultiplierBps(displayRisk, lane) / 10000)}`}</span></span>
+            <span className={styles.laneReward}><span className={styles.rewardLabel}>{lane === 0 ? "SALIDA" : `×${multiplier.format(roadMultiplierBps(displayRisk, lane, roundRtp, safePercent) / 10000)}`}</span></span>
             {lane > 0 && <span className={styles.grate} aria-hidden="true" />}
             {lost && lane === step + 1 && <span className={styles.flame} aria-hidden="true" />}
           </div>)}

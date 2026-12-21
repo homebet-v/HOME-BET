@@ -6,19 +6,23 @@ import { canCashOutMines, cashOutMines, minesQuote, minesRoundView, MINES_BOARD_
 import { cardCashOutValue, cardOdds, collectCardRound, openCardRound, predictCard, type CardRound } from "./higher-lower-engine.ts";
 import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadMultiplierBps, roadPayoutCents, roadRoll, type RoadRisk } from "./road-engine.ts";
 
-test("Chicken Road 1 calcula multiplicadores crecientes con retorno de 97% y redondeo hacia abajo", () => {
+test("Chicken Road 1 calcula multiplicadores crecientes con retorno de 96% en Difícil y 97% en Fácil y Medio", () => {
   for (const risk of Object.keys(ROAD_RISKS) as RoadRisk[]) {
     let previous = 0;
     for (let step = 1; step <= ROAD_STEPS; step++) {
       const bps = roadMultiplierBps(risk, step);
       assert.ok(bps > previous);
       const expected = bps / 10000 * (ROAD_RISKS[risk] / 100) ** step;
-      assert.ok(expected <= .97 + 1e-12 && expected >= .9699);
+      const target = risk === "hard" ? .96 : .97;
+      assert.ok(expected <= target + 1e-12 && expected >= target - .0001);
       assert.equal(roadPayoutCents(ROAD_BETS[0], risk, step), Math.floor(ROAD_BETS[0] * bps / 10000));
       previous = bps;
     }
   }
   assert.equal(roadPayoutCents(50000, "easy", 1), 57055);
+  assert.equal(ROAD_RISKS.hard, 55);
+  assert.equal(roadPayoutCents(50000, "hard", 1), 87270);
+  assert.equal(roadPayoutCents(50000, "hard", 1, 9700, 60), 80830);
   assert.throws(() => roadMultiplierBps("easy", ROAD_STEPS + 1));
   assert.throws(() => roadPayoutCents(1, "easy", 1));
   assert.equal(roadRoll(() => 99), 99);
