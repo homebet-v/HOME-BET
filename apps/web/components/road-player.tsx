@@ -5,6 +5,7 @@ import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadMultiplierBps, roadPayoutCents, 
 import { advanceHouseRoad, loadHouseRoad, startHouseRoad, type HouseResult } from "@/lib/house-play-actions";
 import { DemoChipPicker } from "./demo-chip-picker";
 import { JokersGameHeader } from "./jokers-game-header";
+import { SkinSoundGlyph } from "./slot-skin-parts";
 import styles from "./road-player.module.css";
 
 const number = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
@@ -15,7 +16,10 @@ const chipAmounts = ROAD_BETS.map(cents => cents / 100);
 export function RoadPlayer({ onExit }: { onExit: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const road = useRef<HTMLDivElement>(null);
+  const chicken = useRef<HTMLImageElement>(null);
+  const previousLane = useRef<{ roundId: string | undefined; lane: number } | null>(null);
   const busyLock = useRef(false);
+  const audio = useRef<AudioContext | null>(null);
   const [session, setSession] = useState<RoadSession | null>(null);
   const [stake, setStake] = useState(ROAD_BETS[0]);
   const [risk, setRisk] = useState<RoadRisk>("easy");
@@ -23,15 +27,41 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   const [error, setError] = useState("");
   const [disconnected, setDisconnected] = useState(false);
   const [rules, setRules] = useState(false);
+  const [sound, setSound] = useState(false);
   const round = session?.round;
   const playing = round?.phase === "playing";
   const lost = round?.phase === "lost";
   const step = round?.step ?? 0;
+  const chickenLane = lost ? step + 1 : step;
   const currentRisk = round?.risk ?? risk;
   const currentStake = round?.wagerCents ?? stake;
   const quote = step > 0 ? roadPayoutCents(currentStake, currentRisk, step) : 0;
   const canCollect = playing && step > 0;
   const displayRisk = playing || round?.phase === "lost" || round?.phase === "cashed" ? currentRisk : risk;
+
+  useEffect(() => () => { void audio.current?.close().catch(() => undefined); }, []);
+
+  function toggleSound() {
+    if (sound) { setSound(false); return; }
+    if (typeof AudioContext === "undefined") return;
+    audio.current ??= new AudioContext();
+    void audio.current.resume().then(() => setSound(true), () => setSound(false));
+  }
+
+  function playRoundSound(phase: "playing" | "lost" | "cashed") {
+    const context = audio.current;
+    if (!sound || context?.state !== "running") return;
+    const tone = context.createOscillator();
+    const gain = context.createGain();
+    const now = context.currentTime;
+    tone.frequency.setValueAtTime(phase === "lost" ? 180 : 520, now);
+    tone.frequency.exponentialRampToValueAtTime(phase === "lost" ? 75 : phase === "cashed" ? 940 : 740, now + .16);
+    gain.gain.setValueAtTime(.045, now);
+    gain.gain.exponentialRampToValueAtTime(.001, now + .2);
+    tone.connect(gain).connect(context.destination);
+    tone.start();
+    tone.stop(now + .21);
+  }
 
   useEffect(() => {
     let active = true;
@@ -58,14 +88,28 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     const element = road.current;
-    const cell = element?.querySelector<HTMLElement>(`[data-lane="${lost ? step + 1 : step}"]`);
+    const cell = element?.querySelector<HTMLElement>(`[data-lane="${chickenLane}"]`);
+    const previous = previousLane.current;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    previousLane.current = { roundId: round?.id, lane: chickenLane };
+    let jump: Animation | undefined;
+    if (previous && previous.roundId === round?.id && chickenLane === previous.lane + 1 && !reducedMotion) {
+      jump = chicken.current?.animate([
+        { transform: "translateX(-50%)" },
+        { transform: "translateX(-50%) translateY(-20px)", offset: .25 },
+        { transform: "translateX(-50%) translateY(-28px)", offset: .5 },
+        { transform: "translateX(-50%) translateY(-20px)", offset: .75 },
+        { transform: "translateX(-50%)" },
+      ], { duration: 340, easing: "linear" });
+    }
     if (element && cell) {
       element.scrollTo({
         left: cell.offsetLeft - (element.clientWidth - cell.offsetWidth) / 2,
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        behavior: reducedMotion ? "instant" : "smooth",
       });
     }
-  }, [step, lost, session === null]);
+    return () => jump?.cancel();
+  }, [chickenLane, round?.id, session === null]);
 
   async function perform(operation: () => Promise<HouseResult<RoadSession>>) {
     if (busyLock.current) return;
@@ -75,6 +119,10 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     try {
       const result = await operation();
       if (!result.ok) throw new Error(result.message);
+      const nextRound = result.state.round;
+      if (nextRound && round?.id === nextRound.id && (round.step !== nextRound.step || round.phase !== nextRound.phase)) {
+        playRoundSound(nextRound.phase);
+      }
       setSession(result.state);
       setDisconnected(false);
     } catch (failure) {
@@ -107,10 +155,10 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
 
   return <div ref={root} className={styles.game}>
     <JokersGameHeader player={root} balance={number.format(session.balance / 100)} demo={false} onBack={onExit}>
-      <button type="button" aria-label="Información del juego" onClick={() => setRules(value => !value)}>i</button>
+      <button type="button" aria-label={sound ? "Silenciar sonido" : "Activar sonido"} aria-pressed={sound} onClick={toggleSound}><SkinSoundGlyph sound={sound} /></button>
+      <button type="button" aria-label="Información del juego" aria-expanded={rules} onClick={() => setRules(value => !value)}>i</button>
     </JokersGameHeader>
     <div className={styles.title}>
-      <h1>Chicken Road 1</h1>
       <span>{step}/{ROAD_STEPS} cruces</span>
     </div>
     {rules && <section className={styles.rules}>
@@ -124,10 +172,11 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
             data-lane={lane} data-cleared={lane > 0 && lane <= step} data-current={lane === step}
             className={lane === 0 ? styles.startLane : styles.lane}>
             <span className={styles.laneReward}>{lane === 0 ? "SALIDA" : `×${multiplier.format(roadMultiplierBps(displayRisk, lane) / 10000)}`}</span>
-            {lane > 0 && lane <= step && <span className={styles.check} aria-hidden="true">✓</span>}
-            {lost && lane === step + 1 && <span className={styles.collision} aria-label="Cruce perdido">🚚</span>}
+            {lane > 0 && <span className={styles.grate} aria-hidden="true" />}
+            {lost && lane === step + 1 && <span className={styles.flame} aria-hidden="true" />}
           </div>)}
-          <div className={styles.chick} data-lost={lost} style={{ left: `calc(var(--lane-width) * ${lost ? step + 1 : step} + var(--lane-width) / 2)` }} aria-hidden="true">🐥</div>
+          <img ref={chicken} src="/images/games/chicken-road-1-chicken.webp" alt="" draggable={false} className={styles.chick}
+            data-lost={lost} style={{ left: `calc(var(--lane-width) * ${chickenLane} + var(--lane-width) / 2)` }} />
         </div>
       </div>
     </div>

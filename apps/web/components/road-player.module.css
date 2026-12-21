@@ -14,8 +14,30 @@
   background: radial-gradient(ellipse at 50% 12%, #426540 0%, #223f30 45%, #101e20 100%);
 }
 .game:fullscreen { max-width: none; }
-.title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.title h1 { font: 900 clamp(1.3rem, 5.8vw, 2.4rem)/1.1 Georgia, serif; color: var(--road-gold); text-shadow: 0 2px 3px #000; }
+.game :global(.jokers-game-header) {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 10px;
+  padding: max(6px, env(safe-area-inset-top)) 0 6px;
+}
+.game :global(.jokers-game-island) > button {
+  font-weight: 700;
+}
+.game :global(.jokers-game-island) > button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  border-color: #dcb2ff;
+  box-shadow: 0 0 6px #a52cff66;
+}
+@media (max-width: 360px) {
+  .game :global(.jokers-game-island) { gap: 3px; }
+  .game :global(.jokers-game-island) > button { width: 28px; height: 28px; }
+}
+.title { display: flex; align-items: center; justify-content: flex-end; }
 .title span { color: #dfecd5; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .rules { padding: .6rem; border: 1px solid #aabf7b55; border-radius: 10px; background: #101c17; font-size: .75rem; line-height: 1.4; }
 .rules p + p { margin-top: .35rem; }
@@ -27,11 +49,12 @@
   overflow: hidden;
   border: 1px solid #e1bb6a88;
   border-radius: 16px;
-  background: linear-gradient(#7bbcd4 0 18%, #bce3ba 18% 22%, #6e9a48 22% 28%, #303b3b 28% 78%, #6a9449 78% 85%, #3e713e 85%);
+  background: linear-gradient(120deg, #283344, #414958 55%, #26323d);
   box-shadow: inset 0 0 24px #0a0d0d85, 0 7px 20px #0005;
 }
 .road {
-  --lane-width: clamp(78px, 22vw, 124px);
+  --lane-width: clamp(98px, 27vw, 155px);
+  --walkway-height: clamp(24px, 8%, 42px);
   position: relative;
   width: 100%;
   overflow-x: auto;
@@ -48,50 +71,125 @@
   width: var(--lane-width);
   height: 100%;
 }
-.lane {
-  background: linear-gradient(180deg, transparent 27%, #555d5c 27% 79%, transparent 79%);
+.track {
+  background-color: #43435a;
 }
-.lane::after {
+.lane::before,
+.startLane::before {
   content: "";
   position: absolute;
-  top: 28%;
-  bottom: 22%;
+  top: 0;
+  bottom: var(--walkway-height);
   right: 0;
-  width: 2px;
-  background: repeating-linear-gradient(#f2e9c2 0 16px, transparent 16px 30px);
-  opacity: .65;
+  width: 3px;
+  background: repeating-linear-gradient(to bottom, #a9adc9 0 18px, transparent 18px 36px);
+  opacity: .8;
+  pointer-events: none;
+}
+.track::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--walkway-height);
+  z-index: 4;
+  pointer-events: none;
+  border-top: 3px solid #171b29;
+  border-bottom: 4px solid #202331;
+  background:
+    linear-gradient(180deg, #a3a6b833 0 2px, transparent 2px 80%, #11152266 80%),
+    repeating-linear-gradient(90deg, #484c5c 0 calc(var(--lane-width) - 2px), #292d3c calc(var(--lane-width) - 2px) var(--lane-width));
+  box-shadow: 0 -2px 4px #17192566, inset 0 -3px 4px #11152155;
 }
 .lane[data-cleared="true"] {
-  background: linear-gradient(180deg, transparent 27%, #486451 27% 79%, transparent 79%);
+  background: linear-gradient(0deg, #43816855, transparent);
 }
 .laneReward {
   position: absolute;
-  top: 9%;
-  padding: .35rem .45rem;
-  border: 1px solid #d6c17c;
-  border-radius: 9px;
-  background: #24364a;
-  color: #fff1b9;
-  font-size: clamp(.65rem, 2.6vw, .95rem);
-  font-weight: 800;
-  box-shadow: 0 3px 5px #0006;
+  top: 18%;
+  display: grid;
+  place-items: center;
+  width: min(76%, 106px);
+  aspect-ratio: 1;
+  padding: 4px;
+  border: 5px solid #303348;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #7689c5, #4b558a 55%, #3e456c);
+  color: #f7f7ff;
+  font-size: clamp(.83rem, 3.6vw, 1.3rem);
+  font-weight: 900;
+  text-shadow: 0 2px 2px #232746;
+  box-shadow: inset 0 0 0 3px #93a0dc69, inset 0 0 0 8px #363e705c, 0 3px 0 #292d40;
   white-space: nowrap;
 }
-.lane[data-cleared="true"] .laneReward { background: #275c35; color: #e3ffbc; }
-.check { position: absolute; top: 39%; color: #b6e49d; font-size: 1.6rem; font-weight: 900; opacity: .8; }
+.startLane .laneReward { font-size: clamp(.7rem, 2.7vw, .95rem); }
+.lane[data-cleared="true"] .laneReward {
+  background: linear-gradient(145deg, #46bb6b, #22834d 60%, #20603a);
+  color: #f0ffe9;
+  box-shadow: inset 0 0 0 3px #6ae899b5, inset 0 0 0 8px #175c395c, 0 3px 0 #292d40;
+}
 .chick {
   position: absolute;
   z-index: 2;
-  top: 55%;
-  font-size: clamp(2.7rem, 11vw, 4.4rem);
-  line-height: 1;
-  transform: translate(-50%, -50%);
-  transition: left 340ms cubic-bezier(.3,.75,.4,1);
+  bottom: var(--walkway-height);
+  display: block;
+  width: clamp(64px, 18.04vw, 102px);
+  max-height: 40%;
+  object-fit: contain;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: left 340ms linear;
   filter: drop-shadow(0 5px 5px #171815ac);
 }
 .chick[data-lost="true"] { opacity: .45; }
-.collision { position: absolute; top: 40%; z-index: 3; font-size: clamp(2.5rem, 11vw, 4rem); animation: truck 320ms ease-out; }
-@keyframes truck { from { transform: translateY(-190%); } to { transform: translateY(0); } }
+.grate {
+  position: absolute;
+  bottom: var(--walkway-height);
+  width: clamp(50px, 14vw, 80px);
+  height: clamp(38px, 18%, 72px);
+  border: 3px solid #596777;
+  border-radius: 50% 50% 4px 4px;
+  background: repeating-linear-gradient(90deg, #141c29 0 5px, #465260 5px 9px);
+  box-shadow: inset 0 2px 4px #0009, 0 0 0 2px #292e40;
+}
+.grate::after {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: -5px;
+  right: -5px;
+  height: 5px;
+  border-radius: 4px 4px 0 0;
+  background: #68718a;
+  box-shadow: inset 0 1px 0 #a5aec34d;
+}
+.flame {
+  position: absolute;
+  z-index: 3;
+  bottom: var(--walkway-height);
+  width: 58%;
+  height: 34%;
+  transform-origin: 50% 100%;
+  background: url("/images/road/flame.svg") center bottom / contain no-repeat;
+  animation: flame-lifecycle 2.2s ease-in-out forwards, flame-glow 2.2s ease-in-out forwards;
+}
+/* One pass: catches small, flares up bigger than it settles, serpentines while it burns,
+   then dies back down to nothing instead of looping forever. */
+@keyframes flame-lifecycle {
+  0% { transform: scale(.15) skewX(0deg); opacity: 0; }
+  10% { transform: scale(.7) skewX(-4deg); opacity: 1; }
+  25% { transform: scale(1.75) skewX(6deg); opacity: 1; }
+  40% { transform: scale(1.25) skewX(10deg); opacity: 1; }
+  55% { transform: scale(1) skewX(2deg); opacity: 1; }
+  70% { transform: scale(.74) skewX(-6deg); opacity: .9; }
+  85% { transform: scale(.38) skewX(3deg); opacity: .5; }
+  100% { transform: scale(.05) skewX(0deg); opacity: 0; }
+}
+@keyframes flame-glow {
+  0% { filter: drop-shadow(0 1px 4px #ff4a1200) brightness(.8); }
+  25% { filter: drop-shadow(0 4px 26px #ff8a1ee6) brightness(1.3); }
+  55% { filter: drop-shadow(0 2px 10px #ff6a1aaa) brightness(1.05); }
+  100% { filter: drop-shadow(0 1px 2px #ff4a1200) brightness(.7); }
+}
 .summary {
   display: flex;
   flex-direction: column;
@@ -137,5 +235,5 @@
 .loading button { border: 1px solid #ffe59d66; border-radius: 8px; padding: .55rem 1rem; }
 @media (prefers-reduced-motion: reduce) {
   .chick { transition: none; }
-  .collision { animation: none; }
+  .flame { animation: none; }
 }
