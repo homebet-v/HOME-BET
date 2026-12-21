@@ -25,7 +25,7 @@ export type RouletteTheme={
  variant?: 'prism';
  voltFinish?: VoltWheelFinish;
 };
-export const voltFoundry = { slug: 'volt-foundry', name: 'Volt Foundry' } as const;
+export const voltFoundry = { slug: 'volt-foundry', name: 'RuvyPlay' } as const;
 const art=(slug:string)=>`/images/roulette/${slug}`;
 const originalThemes:RouletteTheme[]=[
  {slug:'royal-gold',name:'Royal Gold',layout:'classic',wheelStyle:'classic',description:'Oro, nogal y terciopelo. La rueda ocupa el centro de la mesa clásica.',emblem:'♛',accent:'#efcc76',secondary:'#f4d788',surface:'#211009',felt:'#601426',metalLight:'#fff0a7',metalDark:'#683309',woodLight:'#bc783f',woodDark:'#3c180c',artRoot:art('royal-gold'),cover:`${art('royal-gold')}/cover-v3.webp`,coverFormat:'portrait',scene:`${art('royal-gold')}/scene.webp`,spinsMs:4600,voice:'sine',note:440},
