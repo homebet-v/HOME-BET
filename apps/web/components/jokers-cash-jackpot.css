@@ -78,7 +78,7 @@
   .cash-jackpot-tiers small[data-long-amount] { transform: translateY(-50%) scaleX(0.7); }
 }
 
-.slot-player[data-game="jokers-swells-cash"] .cash-jackpot-meter + .slot-board-stage {
+.slot-player:is([data-game="jokers-swells-cash"], [data-game="jokers-swells-winter"]) .cash-jackpot-meter + .slot-board-stage {
   margin-block-start: 20px;
 }
 
@@ -100,14 +100,14 @@
   padding: 6px 0;
 }
 
-.slot-player[data-game="jokers-swells-cash"] .cash-jackpot-layer > .cash-jackpot-board {
+.slot-player:is([data-game="jokers-swells-cash"], [data-game="jokers-swells-winter"]) .cash-jackpot-layer > .cash-jackpot-board {
   max-width: none;
   padding: 12px 10px;
   border-color: #d3a5ff;
   background: linear-gradient(150deg, #37204f, #140b25);
 }
 
-.slot-player[data-game="jokers-swells-cash"] .cash-jackpot-layer > .slot-bonus.cash-jackpot-board {
+.slot-player:is([data-game="jokers-swells-cash"], [data-game="jokers-swells-winter"]) .cash-jackpot-layer > .slot-bonus.cash-jackpot-board {
   display: flex;
   flex-direction: column;
   min-height: min(416px, calc(100dvh - 32px));

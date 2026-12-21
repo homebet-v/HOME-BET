@@ -25,6 +25,7 @@ import {
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const slugPattern = /^[a-z][a-z0-9-]{1,40}$/;
+const cashJackpotGames = new Set(["jokers-swells-cash", "jokers-swells-winter"]);
 const shown = new Set([
   "Apuesta no permitida.",
   "La apuesta de los giros gratis no es válida.",
@@ -192,7 +193,7 @@ export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlot
     const playerId = account.session.profile.id;
     const [state, jackpot] = await Promise.all([
       slotState(account.casino.id, playerId, game.id, account.balanceCents),
-      slug === "jokers-swells-cash" ? readCashJackpot(account.casino.id, playerId, game.id) : undefined,
+      cashJackpotGames.has(slug) ? readCashJackpot(account.casino.id, playerId, game.id) : undefined,
     ]);
     return { ok: true, state: jackpot ? { ...state, jackpot } : state };
   } catch (error) {
@@ -218,7 +219,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
     const view = slotView(game.state, betCents);
     const first = chargeSpin(slug, view, betCents, iceChoice);
     const cashRoundDetail = (round: typeof first.charge.round) =>
-      slug === "jokers-swells-cash" ? { ...round, cashJackpot: isCashJackpotTrigger(round) } : round;
+      cashJackpotGames.has(slug) ? { ...round, cashJackpot: isCashJackpotTrigger(round) } : round;
     const body = {
       target_casino: game.casinoId,
       target_player: playerId,
@@ -256,7 +257,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
       });
     }
     const state = parseHouseSlotView(settled);
-    if (slug === "jokers-swells-cash" && state.lastRound && isCashJackpotTrigger(state.lastRound)) {
+    if (cashJackpotGames.has(slug) && state.lastRound && isCashJackpotTrigger(state.lastRound)) {
       const jackpot = await readCashJackpot(game.casinoId, playerId, game.id, roundId);
       if (jackpot) return { ok: true, state: { ...state, jackpot } };
     }
@@ -266,10 +267,10 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
   }
 }
 
-export async function pickHouseCashJackpotCell(roundId: string, cell: number): Promise<HouseResult<{ balanceCents: number; jackpot: HouseCashJackpotView }>> {
-  if (!uuid.test(roundId) || !Number.isInteger(cell) || cell < 0 || cell >= 15) return fail("No se pudo leer el Jackpot.");
+export async function pickHouseCashJackpotCell(slug: string, roundId: string, cell: number): Promise<HouseResult<{ balanceCents: number; jackpot: HouseCashJackpotView }>> {
+  if (!cashJackpotGames.has(slug) || !uuid.test(roundId) || !Number.isInteger(cell) || cell < 0 || cell >= 15) return fail("No se pudo leer el Jackpot.");
   try {
-    const ready = await playerGame("jokers-swells-cash");
+    const ready = await playerGame(slug);
     if (!ready.ok) return ready;
     const result = await serviceRpc("reveal_jokers_cash_jackpot", {
       target_casino: ready.game.casinoId,

@@ -548,6 +548,21 @@ const jokersGame: SlotGame = {
 const jokersDiceCover = "/images/slots/jokers-2/cover.webp";
 const jokersCashCover = "/images/slots/jokers-swells-cash/cover.webp";
 const jokersHotCover = "/images/slots/jokers-swells-hot/cover.webp";
+const jokersWinterCover = "/images/slots/jokers-swells-winter/cover.webp?v=2";
+const jokersMidnightCover = "/images/slots/jokers-swells-midnight/cover.webp";
+
+const jokersDiceGame: SlotGame = {
+  ...jokersGame,
+  slug: "jokers-2",
+  name: "Jokers Dice",
+  themeSlug: jokersGame.slug,
+  banner: jokersDiceCover,
+  cover: jokersDiceCover,
+  loading: jokersDiceCover,
+  scene: "/images/slots/jokers-2/scene.webp",
+  sprite: "/images/slots/jokers-2/symbols.webp",
+  symbols: ["Seis picas", "Cinco corazones", "Cuatro picas", "Tres tréboles", "Dos diamantes", "Un corazón", "Joker", "Bonus"],
+};
 
 export const jokersSwellsVariants: readonly SlotGame[] = [
   {
@@ -571,20 +586,29 @@ export const jokersSwellsVariants: readonly SlotGame[] = [
     cover: jokersHotCover,
     loading: jokersHotCover,
   },
+  {
+    ...jokersGame,
+    slug: "jokers-swells-winter",
+    name: "Joker's Swells Winter",
+    themeSlug: jokersGame.slug,
+    variantLabel: "Winter",
+    banner: jokersWinterCover,
+    cover: jokersWinterCover,
+    loading: jokersWinterCover,
+    scene: "/images/slots/jokers-swells-cash/scene.png",
+  },
+  {
+    ...jokersDiceGame,
+    slug: "jokers-swells-midnight",
+    name: "Joker's Swells Midnight",
+    variantLabel: "Midnight",
+    banner: jokersMidnightCover,
+    cover: jokersMidnightCover,
+    loading: jokersMidnightCover,
+  },
 ];
 
-export const jokersGames: readonly SlotGame[] = [jokersGame, {
-  ...jokersGame,
-  slug: "jokers-2",
-  name: "Jokers Dice",
-  themeSlug: jokersGame.slug,
-  banner: jokersDiceCover,
-  cover: jokersDiceCover,
-  loading: jokersDiceCover,
-  scene: "/images/slots/jokers-2/scene.webp",
-  sprite: "/images/slots/jokers-2/symbols.webp",
-  symbols: ["Seis picas", "Cinco corazones", "Cuatro picas", "Tres tréboles", "Dos diamantes", "Un corazón", "Joker", "Bonus"],
-}, ...jokersSwellsVariants];
+export const jokersGames: readonly SlotGame[] = [jokersGame, jokersDiceGame, ...jokersSwellsVariants];
 
 export const slotDemoOnlyGames: readonly SlotGame[] = jokersGames;
 

@@ -273,7 +273,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const fastSpin = usesFastReelSpin(game.slug, game.themeSlug);
   const jokersControls = jokers || cloverFest;
   const dice = game.slug === "jokers-2";
-  const cashJackpot = game.slug === "jokers-swells-cash";
+  const cashJackpot = game.slug === "jokers-swells-cash" || game.slug === "jokers-swells-winter";
   const jackpotDemo = cashJackpot && !cash;
   const reelStepHeight = jokers ? 0.666 : 1;
   const centerOnly = game.slug === "golden-sevens";

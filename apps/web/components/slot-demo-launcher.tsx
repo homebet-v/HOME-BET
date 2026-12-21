@@ -28,7 +28,7 @@ export function SlotDemoLauncher({ game, duplicate = false, label = "Probar con 
     },
     spin: (roundId: string, betCents: number, iceChoice?: number) => playHouseSlot(game.slug, roundId, betCents, iceChoice),
     bonus: (roundId: string) => settleHouseSlotBonus(game.slug, roundId),
-    pickJackpot: pickHouseCashJackpotCell,
+    pickJackpot: (roundId: string, cell: number) => pickHouseCashJackpotCell(game.slug, roundId, cell),
   } : undefined, [house, game.slug]);
   const [open, setOpen] = useState(autoOpen);
   const [sounds, setSounds] = useState<GameSoundSet>(emptyGameSounds);

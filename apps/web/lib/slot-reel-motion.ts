@@ -57,8 +57,8 @@ const cashStopIntervalMs = { 1: 520, 2: 380, 3: 260 } as const;
 export const fastReelStepMs = { 1: 7, 2: 5, 3: 4 } as const;
 
 export function staggeredReelStopMs(speed: ReelSpeed, column: number, gameSlug?: string) {
-  const intervals = gameSlug === "jokers-swells-cash" ? cashStopIntervalMs
-    : gameSlug === "jokers-2" ? diceStopIntervalMs : staggeredStopIntervalMs;
+  const intervals = gameSlug === "jokers-swells-cash" || gameSlug === "jokers-swells-winter" ? cashStopIntervalMs
+    : gameSlug === "jokers-2" || gameSlug === "jokers-swells-midnight" ? diceStopIntervalMs : staggeredStopIntervalMs;
   return staggeredFirstStopMs[speed] + intervals[speed] * column;
 }
 

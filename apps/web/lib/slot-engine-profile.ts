@@ -73,7 +73,7 @@ export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug" | "them
   if (game.slug === "buffalo-thunder-ii") return buffaloProfile;
   if (game.engine === "5x5") return editionIIIProfile;
   if (game.engine === "5x3") {
-    if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return game.slug === "jokers-swells-cash" ? jokersCashProfile : jokersProfile;
+    if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return game.slug === "jokers-swells-cash" || game.slug === "jokers-swells-winter" ? jokersCashProfile : jokersProfile;
     if (game.slug !== "olympus-gold-ii") return editionIIProfile;
     return olympusPreview ? {
       ...olympusProfile,
