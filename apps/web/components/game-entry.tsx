@@ -7,6 +7,7 @@ import { slotGameBySlug, type SlotGame } from "@homebet/proveedores/catalog";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
 import { SlotDemoLauncher } from "@/components/slot-demo-launcher";
 import { RouletteDemoLauncher } from "@/components/roulette-demo-launcher";
+import { RoadLauncher } from "@/components/road-launcher";
 import { MinesLauncher } from "@/components/mines-launcher";
 import type { CatalogGame } from "@/lib/game-library";
 
@@ -21,6 +22,7 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
   const player = usePlayerSession();
   const roulette = runtime === "roulette-european" ? rouletteThemeBySlug(slug ?? "") : undefined;
   const mines = runtime === "mines";
+  const road = runtime === "road";
   const slot = runtime === "roulette-european" ? undefined : slotGameBySlug(slug ?? "");
   const revealed = cover?.revealed ?? false;
   const coverButton = useRef<HTMLButtonElement>(null);
@@ -29,7 +31,7 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
     if (revealed) actionContainer.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [revealed]);
   const actionClass = cover ? "house-cover-action min-w-[min(100%,6rem)] max-w-full rounded-lg border px-3 py-2 text-center text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" : undefined;
-  if (!demo && !roulette && !slot && !mines) return null;
+  if (!demo && !roulette && !slot && !mines && !road) return null;
 
   const action = player?.supportBase ? <span className={actionClass ?? "mt-3 block text-center text-xs font-semibold text-slate-200"}>Solo lectura</span>
     : demo ? <SlotDemoLauncher game={demo} duplicate={duplicate} house={Boolean(player?.verified)} label={player?.verified ? "Jugar" : "Probar demo"} className={actionClass} />
@@ -38,6 +40,7 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
     tabIndex={duplicate ? -1 : undefined}
     className={actionClass ?? "mt-3 block rounded-lg border border-white/20 bg-black/40 px-2 py-2 text-center text-[11px] font-semibold text-[color:var(--casino-accent,#facc15)]"}
   >{player ? "Verificar cuenta" : "Ingresar para jugar"}</Link>
+    : road ? <RoadLauncher duplicate={duplicate} className={actionClass} />
     : mines ? <MinesLauncher duplicate={duplicate} className={actionClass} />
     : roulette ? <RouletteDemoLauncher theme={roulette} duplicate={duplicate} house className={actionClass} />
     : slot && <SlotDemoLauncher game={slot} duplicate={duplicate} house label="Jugar" className={actionClass} />;

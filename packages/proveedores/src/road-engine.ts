@@ -1,0 +1,31 @@
+import { randomUint32, uniformIndex, type NextUint32 } from "@homebet/proveedores/game-random";
+
+export const ROAD_STEPS = 12;
+export const ROAD_RTP_BPS = 9700;
+export const ROAD_BETS = [500, 1_000, 2_500, 5_000, 7_500, 10_000, 20_000, 50_000, 100_000].map(chips => chips * 100);
+export const ROAD_RISKS = { easy: 85, medium: 72, hard: 60 } as const;
+export type RoadRisk = keyof typeof ROAD_RISKS;
+export type RoadRound = {
+  id: string;
+  wagerCents: number;
+  risk: RoadRisk;
+  step: number;
+  phase: "playing" | "lost" | "cashed";
+  payoutCents: number;
+};
+export type RoadSession = { balance: number; round: RoadRound | null };
+
+export function roadMultiplierBps(risk: RoadRisk, step: number): number {
+  if (!Object.hasOwn(ROAD_RISKS, risk) || !Number.isInteger(step) || step < 0 || step > ROAD_STEPS) throw new Error("Etapa inválida");
+  if (step === 0) return 0;
+  return Number(BigInt(ROAD_RTP_BPS) * BigInt(100) ** BigInt(step) / BigInt(ROAD_RISKS[risk]) ** BigInt(step));
+}
+
+export function roadPayoutCents(wagerCents: number, risk: RoadRisk, step: number): number {
+  if (!ROAD_BETS.includes(wagerCents)) throw new Error("Apuesta inválida");
+  return Number(BigInt(wagerCents) * BigInt(roadMultiplierBps(risk, step)) / BigInt(10000));
+}
+
+export function roadRoll(nextUint32: NextUint32 = randomUint32): number {
+  return uniformIndex(100, nextUint32);
+}

@@ -4,6 +4,25 @@ import { rollDice, rollSevenUpDown, SEVEN_CHOICES } from "./dice-engine.ts";
 import { dropPlinko, playPlinko, plinkoMultipliers, plinkoSlotProbabilities, PLINKO_MULTIPLIERS, PLINKO_ROWS, PLINKO_RISKS, PLINKO_ROW_OPTIONS } from "./plinko-engine.ts";
 import { canCashOutMines, cashOutMines, minesQuote, minesRoundView, MINES_BOARD_SIZE, MINES_OPTIONS, MINES_HOUSE_BETS, openMinesRound, revealMinesCell, type MineCount } from "./mines-engine.ts";
 import { cardCashOutValue, cardOdds, collectCardRound, openCardRound, predictCard, type CardRound } from "./higher-lower-engine.ts";
+import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadMultiplierBps, roadPayoutCents, roadRoll, type RoadRisk } from "./road-engine.ts";
+
+test("Chicken Road 1 calcula multiplicadores crecientes con retorno de 97% y redondeo hacia abajo", () => {
+  for (const risk of Object.keys(ROAD_RISKS) as RoadRisk[]) {
+    let previous = 0;
+    for (let step = 1; step <= ROAD_STEPS; step++) {
+      const bps = roadMultiplierBps(risk, step);
+      assert.ok(bps > previous);
+      const expected = bps / 10000 * (ROAD_RISKS[risk] / 100) ** step;
+      assert.ok(expected <= .97 + 1e-12 && expected >= .9699);
+      assert.equal(roadPayoutCents(ROAD_BETS[0], risk, step), Math.floor(ROAD_BETS[0] * bps / 10000));
+      previous = bps;
+    }
+  }
+  assert.equal(roadPayoutCents(50000, "easy", 1), 57055);
+  assert.throws(() => roadMultiplierBps("easy", ROAD_STEPS + 1));
+  assert.throws(() => roadPayoutCents(1, "easy", 1));
+  assert.equal(roadRoll(() => 99), 99);
+});
 
 test("Dados resuelve los 36 resultados para ambos rangos y devuelve la ficha con siete", () => {
   for (const choice of ["under", "over"] as const) {

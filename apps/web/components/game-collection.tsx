@@ -7,7 +7,7 @@ import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 
 const featuredSlugs = [
-  "olympus-gold-ii", "clover-fest", "jokers-swells-winter", "jokers-swells-midnight", "buffalo-thunder-ii", "minas", "caravana-solar", "pharaohs-vault", "golden-sevens",
+  "olympus-gold-ii", "clover-fest", "jokers-swells-winter", "jokers-swells-midnight", "cruce-dorado", "buffalo-thunder-ii", "minas", "caravana-solar", "pharaohs-vault", "golden-sevens",
   "diamond-fever", "wild-west-gold", "royal-flush", "dragon-fortune", "guardian-jade", "jungle-riches", "aurora-glacial",
 ];
 
