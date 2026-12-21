@@ -39,7 +39,28 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   const canCollect = playing && step > 0;
   const displayRisk = playing || round?.phase === "lost" || round?.phase === "cashed" ? currentRisk : risk;
 
+  const [roastedRoundId, setRoastedRoundId] = useState<string | null>(null);
+  const roasted = lost && roastedRoundId === round?.id;
+
   useEffect(() => () => { void audio.current?.close().catch(() => undefined); }, []);
+
+  // The flame grows for a beat before it covers the chicken; only swap the sprite once it's hidden.
+  useEffect(() => {
+    if (!lost || !round) return;
+    const roundId = round.id;
+    const timer = window.setTimeout(() => setRoastedRoundId(roundId), 380);
+    return () => window.clearTimeout(timer);
+  }, [lost, round]);
+
+  // Back to the start line on its own, two seconds after the chicken gets roasted.
+  useEffect(() => {
+    if (!lost || !round) return;
+    const roundId = round.id;
+    const timer = window.setTimeout(() => {
+      setSession(current => current && current.round?.id === roundId ? { ...current, round: null } : current);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [lost, round]);
 
   function toggleSound() {
     if (sound) { setSound(false); return; }
@@ -170,13 +191,14 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
         <div className={styles.track}>
           {Array.from({ length: ROAD_STEPS + 1 }, (_, lane) => <div key={lane}
             data-lane={lane} data-cleared={lane > 0 && lane <= step} data-current={lane === step}
+            data-burned={lost && lane === step + 1}
             className={lane === 0 ? styles.startLane : styles.lane}>
-            <span className={styles.laneReward}>{lane === 0 ? "SALIDA" : `×${multiplier.format(roadMultiplierBps(displayRisk, lane) / 10000)}`}</span>
+            <span className={styles.laneReward}><span className={styles.rewardLabel}>{lane === 0 ? "SALIDA" : `×${multiplier.format(roadMultiplierBps(displayRisk, lane) / 10000)}`}</span></span>
             {lane > 0 && <span className={styles.grate} aria-hidden="true" />}
             {lost && lane === step + 1 && <span className={styles.flame} aria-hidden="true" />}
           </div>)}
-          <img ref={chicken} src="/images/games/chicken-road-1-chicken.webp" alt="" draggable={false} className={styles.chick}
-            data-lost={lost} style={{ left: `calc(var(--lane-width) * ${chickenLane} + var(--lane-width) / 2)` }} />
+          <img ref={chicken} src={roasted ? "/images/games/chicken-road-1-roasted.webp" : "/images/games/chicken-road-1-chicken.webp"} alt="" draggable={false} className={styles.chick}
+            data-lost={lost} data-roasted={roasted} style={{ left: `calc(var(--lane-width) * ${chickenLane} + var(--lane-width) / 2)` }} />
         </div>
       </div>
     </div>

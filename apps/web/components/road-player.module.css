@@ -45,6 +45,7 @@
   position: relative;
   flex: 1 1 0;
   min-height: 180px;
+  max-height: 55%;
   display: flex;
   overflow: hidden;
   border: 1px solid #e1bb6a88;
@@ -111,21 +112,53 @@
   width: min(76%, 106px);
   aspect-ratio: 1;
   padding: 4px;
-  border: 5px solid #303348;
-  border-radius: 50%;
-  background: linear-gradient(145deg, #7689c5, #4b558a 55%, #3e456c);
   color: #f7f7ff;
   font-size: clamp(.83rem, 3.6vw, 1.3rem);
   font-weight: 900;
   text-shadow: 0 2px 2px #232746;
-  box-shadow: inset 0 0 0 3px #93a0dc69, inset 0 0 0 8px #363e705c, 0 3px 0 #292d40;
   white-space: nowrap;
+  perspective: 320px;
+  transition: color 400ms ease;
+}
+.rewardLabel { position: relative; z-index: 1; }
+/* Two coin faces turn independently: the pending face flips away as the revealed
+   face flips into view, like a real coin, instead of the color just swapping. */
+.laneReward::before,
+.laneReward::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 5px solid #303348;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  transition: transform 620ms cubic-bezier(.3, .05, .25, 1);
+}
+.laneReward::before {
+  background: linear-gradient(145deg, #7689c5, #4b558a 55%, #3e456c);
+  box-shadow: inset 0 0 0 3px #93a0dc69, inset 0 0 0 8px #363e705c, 0 3px 0 #292d40;
+  transform: rotateY(0deg);
+}
+.laneReward::after {
+  box-shadow: 0 3px 0 #292d40;
+  transform: rotateY(-180deg);
 }
 .startLane .laneReward { font-size: clamp(.7rem, 2.7vw, .95rem); }
-.lane[data-cleared="true"] .laneReward {
+.lane[data-cleared="true"] .laneReward { color: #f0ffe9; }
+.lane[data-cleared="true"] .laneReward::before { transform: rotateY(180deg); }
+.lane[data-cleared="true"] .laneReward::after {
+  transform: rotateY(0deg);
   background: linear-gradient(145deg, #46bb6b, #22834d 60%, #20603a);
-  color: #f0ffe9;
   box-shadow: inset 0 0 0 3px #6ae899b5, inset 0 0 0 8px #175c395c, 0 3px 0 #292d40;
+}
+.lane[data-burned="true"] .laneReward { color: #fff0ee; }
+.lane[data-burned="true"] .laneReward::before { transform: rotateY(180deg); }
+.lane[data-burned="true"] .laneReward::after {
+  transform: rotateY(0deg);
+  background: linear-gradient(145deg, #e8534a, #a71f1f 60%, #6e1414);
+  box-shadow: inset 0 0 0 3px #ff8a7db5, inset 0 0 0 8px #7a1c1c5c, 0 3px 0 #292d40;
+}
+@media (prefers-reduced-motion: reduce) {
+  .laneReward::before, .laneReward::after { transition: none; }
 }
 .chick {
   position: absolute;
@@ -140,7 +173,7 @@
   transition: left 340ms linear;
   filter: drop-shadow(0 5px 5px #171815ac);
 }
-.chick[data-lost="true"] { opacity: .45; }
+.chick[data-roasted="true"] { width: clamp(72px, 20vw, 112px); }
 .grate {
   position: absolute;
   bottom: var(--walkway-height);
@@ -166,8 +199,8 @@
   position: absolute;
   z-index: 3;
   bottom: var(--walkway-height);
-  width: 58%;
-  height: 34%;
+  width: 76%;
+  height: 42%;
   transform-origin: 50% 100%;
   background: url("/images/road/flame.svg") center bottom / contain no-repeat;
   animation: flame-lifecycle 2.2s ease-in-out forwards, flame-glow 2.2s ease-in-out forwards;
