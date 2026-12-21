@@ -22,7 +22,7 @@ import { useGameSlotLayout } from "@/lib/slot-layout-settings";
 import { JokersReelFrame } from "@/components/jokers-reel-frame";
 import { JokersGameHeader } from "@/components/jokers-game-header";
 import { CashJackpotBoard, CashJackpotMeter } from "@/components/jokers-cash-jackpot";
-import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs, usesFastReelSpin } from "@/lib/slot-reel-motion";
+import { blockDropDelayMs, blockDropLastRow, blockDropRevealMs, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs, usesFastReelSpin } from "@/lib/slot-reel-motion";
 import { useSlotSettings } from "@/lib/slot-settings-demo";
 import { SlotChipPicker } from "./slot-chip-picker";
 import { slotChipLabel } from "@/lib/slot-chip-label";
@@ -216,6 +216,40 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
   </div>;
 }
 
+/** No rodillo: la celda anterior queda quieta mientras se espera el resultado. Al llegar el nuevo,
+ * columna por columna el bloque de abajo cae primero y los de arriba se apilan encima de él. */
+function BlockDropReel({ game, column, columns, rows, grid, motion, winningCells, onStop }: {
+  game: SlotGame; column: number; columns: number; rows: number; grid: readonly number[]; motion: ReelMotion | null; winningCells: Set<number>; onStop: (cue: "stop", column: number, roundId: number) => void;
+}) {
+  const waiting = Boolean(motion && !motion.reduced && !motion.to);
+  const dropping = Boolean(motion && !motion.reduced && motion.to);
+  const speed = motion?.speed;
+  const id = motion?.id;
+  useEffect(() => {
+    if (!dropping || !speed || id === undefined) return;
+    const stopAt = blockDropDelayMs(speed, blockDropLastRow, column, rows) + blockDropRevealMs;
+    const timer = window.setTimeout(() => onStop("stop", column, id), stopAt);
+    return () => window.clearTimeout(timer);
+  }, [dropping, speed, id, rows, column, onStop]);
+  const shown = dropping && motion?.to
+    ? Array.from({ length: rows }, (_, row) => motion.to![row * columns + column])
+    : Array.from({ length: rows }, (_, row) => grid[row * columns + column]);
+  return <div className="slot-reel" aria-label={`Rodillo ${column + 1}`}>
+    <div className="slot-reel-track" aria-hidden={!!motion}>
+      {shown.map((symbol, row) => {
+        const index = row * columns + column;
+        return <div key={row} className="slot-reel-step" data-block-wait={waiting || undefined} data-block-drop={dropping || undefined}
+          style={dropping && speed ? { animationDelay: `${blockDropDelayMs(speed, row, column, rows)}ms`, "--block-fall": row + 1 } as CSSProperties : undefined}>
+          <div className={`slot-cell ${!motion && winningCells.has(index) ? "slot-winning" : ""}`}>
+            <SymbolTile game={game} symbol={symbol} />
+            {(!motion || motion.reduced) && symbol >= 6 && <span className="slot-reel-label">{symbol === 6 ? "WILD" : "GIROS"}</span>}
+          </div>
+        </div>;
+      })}
+    </div>
+  </div>;
+}
+
 type HouseSlotApi = {
   load: () => Promise<{ ok: true; state: HouseSlotView } | { ok: false; message: string }>;
   spin: (roundId: string, betCents: number, iceChoice?: number) => Promise<{ ok: true; state: HouseSlotView } | { ok: false; message: string }>;
@@ -313,15 +347,16 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     if (!reelMotion?.to || !finishSpin.current) return;
     // Start the fallback once the reels are mounted so rendering time cannot cut the spin short.
     const lastColumn = columnCount - 1;
-    const target = fastSpin ? staggeredReelStopMs(reelMotion.speed, lastColumn, game.slug) : reelDuration(reelMotion, lastColumn, columnCount);
+    const target = buffalo ? blockDropDelayMs(reelMotion.speed, blockDropLastRow, lastColumn, engine.rows) + blockDropRevealMs
+      : fastSpin ? staggeredReelStopMs(reelMotion.speed, lastColumn, game.slug) : reelDuration(reelMotion, lastColumn, columnCount);
     const travel = reelTravel({ live: true, compact: true, rows: engine.rows, column: lastColumn, cycleRows: game.symbols.length });
-    const duration = !fastSpin && reelMotion.compact && reelMotion.live
+    const duration = !fastSpin && !buffalo && reelMotion.compact && reelMotion.live
       ? mobileLiveLanding(reelMotion.speed, target, 0, travel).duration : target;
     const delay = reelMotion.reduced ? 100 : duration + 50;
     const fallback = setTimeout(finishSpin.current, delay);
     timer.current = fallback;
     return () => clearTimeout(fallback);
-  }, [columnCount, engine.rows, game.symbols.length, fastSpin, game.slug, reelMotion]);
+  }, [columnCount, engine.rows, game.symbols.length, fastSpin, buffalo, game.slug, reelMotion]);
 
   useEffect(() => {
     let alive = true;
@@ -743,7 +778,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             {!assetsLoaded && <span aria-hidden="true" className="tabular-nums">{loadPercent}%</span>}
           </div>
           {!assetsLoaded && <div
-            className="h-2.5 overflow-hidden rounded-full border border-white/30 bg-black/65"
+            className="relative h-2.5 overflow-hidden rounded-full border border-white/30 bg-black/65"
             role="progressbar"
             aria-label="Carga del juego"
             aria-valuenow={loadPercent}
@@ -755,6 +790,18 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
                 background: `linear-gradient(90deg, ${visual.accent}, ${visual.secondary})`,
               }}
             />
+            {buffalo && <img src={game.icon} alt="" aria-hidden="true"
+              className="buffalo-loading-icon absolute top-1/2 size-5 -translate-y-1/2 rounded-full border border-white/40 bg-black/70 object-contain p-0.5 transition-[left] duration-200 ease-out motion-reduce:transition-none"
+              style={{ left: `calc(${loadPercent}% - 10px)` }} />}
+          </div>}
+          {buffalo && assetsLoaded && !loadError && !houseError && <div
+            className="relative h-2.5 overflow-hidden rounded-full border border-white/30 bg-black/65"
+            role="status"
+            aria-label="Consultando saldo"
+          >
+            <div aria-hidden="true" className="buffalo-loading-sweep absolute inset-y-0 w-1/3 rounded-full"
+              style={{ background: `linear-gradient(90deg, transparent, ${visual.accent}aa, transparent)` }} />
+            <img src={game.icon} alt="" aria-hidden="true" className="buffalo-loading-icon buffalo-loading-icon-roam absolute top-1/2 size-5 -translate-y-1/2 rounded-full border border-white/40 bg-black/70 object-contain p-0.5" />
           </div>}
           {(loadError || houseError) && (
             <div className="mt-4 space-y-3">
@@ -858,6 +905,8 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         </section>}
         {cashJackpot && <CashJackpotMeter betCents={activeBet} format={chips} />}
         <div className={visual.integratedTitle ? "slot-board slot-board-stage slot-board-lowered" : "slot-board slot-board-stage"} style={{ position: "relative", isolation: "isolate" }}>
+        {buffalo && <img src="/images/slots/buffalo-thunder/logo-transparent.webp" alt="" aria-hidden="true"
+          className="pointer-events-none absolute bottom-full left-1/2 w-[78%] max-w-[300px] max-h-[18dvh] -translate-x-1/2 pb-2 object-contain" />}
         {jokers ? <JokersReelFrame /> : null}
         <div data-reel-glow={fastSpin && spinning && !reelMotion?.reduced || undefined} style={fastSpin && spinning ? {
           "--jokers-spin-mask": `linear-gradient(to right, ${Array.from({ length: columnCount + 1 }, (_, edge) => {
@@ -871,7 +920,9 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           <div className="slot-frame-corners" aria-hidden="true">{[0, 1, 2, 3].map((corner) => <span key={corner}>{theme.emblem}</span>)}</div>
           <div className={`slot-reels rounded-[20px] border bg-[#070a13]/85 p-2.5 sm:p-4 ${spinning ? "is-spinning" : ""}`} aria-label={`Rodillos: ${engine.rows} filas y ${engine.columns} columnas`} aria-busy={spinning}>
             <div ref={board} data-quick-auto={quickAuto || undefined} className="slot-reel-window grid gap-2 sm:gap-3" style={{ gridTemplateColumns: `repeat(${engine.columns}, minmax(0, 1fr))` }}>
-            {Array.from({ length: engine.columns }, (_, column) => <SlotReel key={!spinning && session.lastRound?.cascade ? `${session.lastRound.id}:${column}` : column} cascadeFall={!spinning ? session.lastRound?.cascade?.fallRows : undefined} game={game} column={column} columns={engine.columns} rows={engine.rows} grid={shownGrid} motion={column === frozen ? null : reelMotion} winningCells={winningCells} onStop={onReelStop} />)}
+            {Array.from({ length: engine.columns }, (_, column) => buffalo
+              ? <BlockDropReel key={column} game={game} column={column} columns={engine.columns} rows={engine.rows} grid={shownGrid} motion={column === frozen ? null : reelMotion} winningCells={winningCells} onStop={onReelStop} />
+              : <SlotReel key={!spinning && session.lastRound?.cascade ? `${session.lastRound.id}:${column}` : column} cascadeFall={!spinning ? session.lastRound?.cascade?.fallRows : undefined} game={game} column={column} columns={engine.columns} rows={engine.rows} grid={shownGrid} motion={column === frozen ? null : reelMotion} winningCells={winningCells} onStop={onReelStop} />)}
             {!spinning && session.lastRound?.gearStart && <div key={session.lastRound.id} className="clockwork-turn" aria-hidden="true">
               {[0,1,3,4].map(cell => <div key={cell}><SymbolTile game={game} symbol={session.lastRound!.gearStart![cell]} /></div>)}
             </div>}

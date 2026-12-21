@@ -13,6 +13,21 @@ export function usesFastReelSpin(slug: string, themeSlug?: string) {
   return (themeSlug ?? slug) === "bufon-de-onix" || slug === "clover-fest";
 }
 
+export function usesBlockDrop(slug: string) {
+  return slug === "buffalo-thunder-ii";
+}
+
+// No rodillo: columna por columna, el bloque de abajo cae y se asienta primero, y los de
+// arriba van apilándose encima de él hasta llenar la columna.
+const blockDropStepMs = { 1: 115, 2: 68, 3: 33 } as const;
+export const blockDropRevealMs = 320;
+// El último bloque en caer dentro de una columna es siempre el de arriba (fila 0).
+export const blockDropLastRow = 0;
+
+export function blockDropDelayMs(speed: ReelSpeed, row: number, column: number, rows: number) {
+  return (column * rows + (rows - 1 - row)) * blockDropStepMs[speed];
+}
+
 export function reelTravel(input: { live: boolean; compact: boolean; rows: number; column: number; cycleRows: number }) {
   if (!input.compact) return input.live ? input.cycleRows + input.rows + input.column : 18 + input.column * 6;
   // The result starts beyond the last row visible during the waiting loop.

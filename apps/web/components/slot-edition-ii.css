@@ -104,7 +104,7 @@
 .slot-player[data-engine="5x3"] .slot-balance-strip { margin-inline: 8px; }
 .slot-player[data-engine="5x3"] .slot-game-title { width: calc(100% - 12px); margin-inline: 6px; }
 .slot-player[data-engine="5x3"] .slot-board-stage { margin-top: clamp(0px, calc((100dvh - 560px) * 0.3), 72px); margin-bottom: 14px; }
-.slot-player[data-game-theme="bufon-de-onix"] .slot-board-stage {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="buffalo-thunder-ii"]) .slot-board-stage {
   margin-top: clamp(12px, calc(50dvh - min(30vw, 136px) - 86px), min(280px, max(24px, calc(100dvh - 500px))));
 }
 .slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-game-header {
@@ -366,6 +366,28 @@
   box-shadow: 0 0 6px #4ade8066;
 }
 
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-game-island {
+  border-color: #fb923c;
+  background: linear-gradient(180deg, #3a1f12, #1c0f0a);
+  box-shadow: 0 0 12px #fb923c55, 0 3px 8px #0009;
+}
+
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-game-balance small {
+  color: #ffd9b3;
+}
+
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-game-island > button {
+  border-color: #fb923c;
+  background: linear-gradient(180deg, #7c3a12, #3a1607);
+  color: #fff1dd;
+}
+
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-game-island > button:hover,
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-game-island > .slot-lumen-header-button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: #a3480f;
+  box-shadow: 0 0 6px #fb923c66;
+}
+
 .slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]):fullscreen {
   overflow: auto;
   overscroll-behavior: contain;
@@ -388,6 +410,14 @@
   --jokers-control-shadow: 0 3px 8px #05190db3;
 }
 
+.slot-player[data-game="buffalo-thunder-ii"] {
+  --jokers-control-edge: #fb923c;
+  --jokers-control-face: radial-gradient(circle at 50% 32%, #7c3a12, #2b140a 72%);
+  --jokers-control-ink: #ffd9a0;
+  --jokers-control-glow: inset 0 0 13px #fb923c42;
+  --jokers-control-shadow: 0 3px 8px #1c0f0ab3;
+}
+
 .jokers-control-art {
   position: absolute;
   inset: 0;
@@ -395,19 +425,19 @@
   filter: drop-shadow(0 2px 3px #150820b3);
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .jokers-control-art::before,
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .jokers-control-art::after {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::before,
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::after {
   content: "";
   position: absolute;
   mask: var(--jokers-control-mask) center / contain no-repeat;
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .jokers-control-art::before {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::before {
   inset: 0;
   background: var(--jokers-control-edge);
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .jokers-control-art::after {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::after {
   inset: 1px;
   background: var(--jokers-control-face);
   box-shadow: var(--jokers-control-glow);
@@ -481,6 +511,14 @@
 .slot-player[data-game="clover-fest"] .jokers-speed-arrows > [data-lit]::before { background: var(--jokers-control-ink); }
 .slot-player[data-game="clover-fest"] :is(.jokers-spin-button, .jokers-speed-button, .slot-auto-action):focus-visible {
   outline: 2px solid #ffdf83;
+  outline-offset: 3px;
+}
+
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-speed-arrows > span::before { background: #8a5a36; }
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-speed-arrows > [data-lit] { filter: drop-shadow(0 0 3px #fb923c80); }
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-speed-arrows > [data-lit]::before { background: var(--jokers-control-ink); }
+.slot-player[data-game="buffalo-thunder-ii"] .jokers-speed-button:focus-visible {
+  outline: 2px solid #ffd9a0;
   outline-offset: 3px;
 }
 
@@ -1022,6 +1060,17 @@
   background: linear-gradient(160deg, #baff64, #22d800 27%, #076b05 53%, #38f909 79%, #baff64);
 }
 
+.slot-player[data-game="buffalo-thunder-ii"].slot-lumen-skin .slot-themed-frame {
+  position: relative;
+  z-index: 1;
+  padding: 2px 0;
+  border: 2px solid #fb923c;
+  border-radius: 1.2% / 50%;
+  overflow: hidden;
+  background: linear-gradient(160deg, #ffd9a0, #7c3a12 27%, #2b140a 53%, #a3480f 79%, #ffc988);
+  box-shadow: 0 5px 16px #1c0f0ab3, 0 0 12px #fb923c38;
+}
+
 .slot-player[data-game="bufon-de-onix"] {
   --jokers-inner-glow: url("/images/slots/jokers-swells-cash/reel-dividers.svg?v=colors1#pink");
   --jokers-edge-glow: url("/images/slots/jokers-swells-cash/reel-edges-pink.svg");
@@ -1198,14 +1247,14 @@
   padding-block: 0;
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .slot-reel .slot-cell {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .slot-reel .slot-cell {
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .slot-reel .slot-winning {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .slot-reel .slot-winning {
   background: radial-gradient(ellipse at center, #ffc7674d, transparent 70%);
 }
 
@@ -1363,6 +1412,35 @@
   }
 }
 
+/* Buffalo Thunder II no gira: el resultado anterior queda en pausa y, al llegar el nuevo,
+   columna por columna el bloque de abajo cae y se asienta primero, y los de arriba se apilan
+   encima de él hasta llenar la columna. */
+.slot-player[data-game="buffalo-thunder-ii"] .slot-reel-step[data-block-wait] {
+  animation: slot-block-wait 1.1s ease-in-out infinite;
+}
+
+@keyframes slot-block-wait {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .5; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-player[data-game="buffalo-thunder-ii"] .slot-reel-step[data-block-drop] {
+    transform-origin: center bottom;
+    animation: slot-block-drop 320ms linear both;
+  }
+
+  /* Cae desde arriba del tablero (una altura de celda por cada fila por encima de la suya),
+     acelerando por su propio peso, se aplasta contra el piso al llegar y recupera la forma. */
+  @keyframes slot-block-drop {
+    0% { transform: translateY(calc(-100% * var(--block-fall, 1))) scaleY(1.2); opacity: 0; animation-timing-function: cubic-bezier(.55, 0, .85, .35); }
+    55% { opacity: 1; }
+    70% { transform: translateY(0) scaleY(.78); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+    86% { transform: translateY(0) scaleY(1.08); }
+    100% { transform: translateY(0) scaleY(1); }
+  }
+}
+
 .olympus-wheel {
   position: absolute;
   inset: 0;
@@ -1409,4 +1487,20 @@
   .olympus-wheel-result { animation: olympus-wheel-reveal 120ms var(--wheel-duration) both; }
   @keyframes olympus-wheel-spin { from { transform: rotate(0); } }
   @keyframes olympus-wheel-reveal { from { visibility: hidden; opacity: 0; } to { visibility: visible; opacity: 1; } }
+}
+
+/* Barra de carga de Buffalo Thunder II: el búfalo recorre la barra en vez de un texto plano. */
+.buffalo-loading-icon { left: 50%; }
+.buffalo-loading-sweep { left: 35%; }
+@media (prefers-reduced-motion: no-preference) {
+  .buffalo-loading-icon-roam { animation: buffalo-loading-icon-roam 1.3s ease-in-out infinite; }
+  .buffalo-loading-sweep { animation: buffalo-loading-sweep 1.3s ease-in-out infinite; }
+  @keyframes buffalo-loading-icon-roam {
+    0%, 100% { left: 0; transform: translate(0, -50%); }
+    50% { left: 100%; transform: translate(-100%, -50%); }
+  }
+  @keyframes buffalo-loading-sweep {
+    0% { left: -33%; }
+    100% { left: 100%; }
+  }
 }

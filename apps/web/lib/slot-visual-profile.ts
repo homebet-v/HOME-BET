@@ -38,19 +38,20 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
     integratedTitle,
     button: `${directory}/button.webp`,
-    speedButton: sourceSlug === "bufon-de-onix" || game.slug === "clover-fest" ? `${identityDirectory("bufon-de-onix")}/speed-button.webp` : undefined,
+    speedButton: sourceSlug === "bufon-de-onix" || game.slug === "clover-fest" || game.slug === "buffalo-thunder-ii" ? `${identityDirectory("bufon-de-onix")}/speed-button.webp` : undefined,
     spin: `${directory}/spin.webp`,
     chip: `${game.slug === "clover-fest" ? identityDirectory("bufon-de-onix") : directory}/chip.webp`,
   };
 }
 
 export function slotStartupImages(game: SlotGame, visual: ReturnType<typeof slotVisualProfile>) {
-  if (visual.speedButton && game.slug !== "clover-fest") return [...new Set([visual.scene, game.sprite, visual.chip, visual.speedButton])];
+  if (visual.speedButton && game.slug !== "clover-fest" && game.slug !== "buffalo-thunder-ii") return [...new Set([visual.scene, game.sprite, visual.chip, visual.speedButton])];
   const prizeImages = visual.prizeCard ? [visual.prizeCard] : visual.prizeBadges;
   return [...new Set([
     visual.scene, game.sprite, game.banner, visual.button, visual.spin,
     visual.chip, visual.title, ...prizeImages, ...(visual.speedButton ? [visual.speedButton] : []),
     ...(game.slug === "clover-fest" ? ["/images/slots/clover-fest/paytable-card.webp?v=2"] : []),
+    ...(game.slug === "buffalo-thunder-ii" ? [game.icon, "/images/slots/buffalo-thunder/logo-transparent.webp"] : []),
     ...(visual.paytableLogo ? [visual.paytableLogo] : []),
   ])];
 }
