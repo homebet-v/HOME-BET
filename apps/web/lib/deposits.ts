@@ -1,6 +1,6 @@
 import type { WalletMovement } from "./wallet";
 
-export type DepositBonus = { id: string; casinoId: string; name: string; kind: "fixed" | "percentage"; amount: number; minimumCents: number; maximumCents: number | null; capCents: number; startsAt: string; endsAt: string };
+export type DepositBonus = { id: string; casinoId: string; name: string; kind: "fixed" | "percentage"; amount: number; minimumCents: number; maximumCents: number | null; capCents: number; startsAt: string | null; endsAt: string | null };
 export type DepositRequest = { id: string; casinoId: string; playerId: string; requestedCents: number; receiptUrl: string; bonus: DepositBonus | null; createdAt: string; status: "pending" | "reviewing" | "accepted" | "rejected"; claimedBy: string | null; confirmedCents: number | null; bonusCents: number; reviewedAt: string | null; reason: string };
 export const depositStatusLabels = { pending: "Pendiente", reviewing: "En revisión", accepted: "Pagado", rejected: "Rechazada" };
 const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
@@ -17,8 +17,10 @@ export function depositBonusCents(request: DepositRequest, confirmedCents: numbe
   if (!rule) return 0;
   if (rule.casinoId !== request.casinoId) throw new Error("El bono no corresponde a esta casa.");
   if (!positive(rule.amount) || !positive(rule.minimumCents) || !positive(rule.capCents) || (rule.maximumCents !== null && (!positive(rule.maximumCents) || rule.maximumCents < rule.minimumCents)) || (rule.kind === "percentage" && rule.amount > 10000)) throw new Error("La configuración del bono no es válida.");
-  const submitted = Date.parse(request.createdAt), start = Date.parse(rule.startsAt), end = Date.parse(rule.endsAt);
-  if (![submitted, start, end].every(Number.isFinite) || start >= end || submitted < start || submitted >= end) throw new Error("El bono no estaba vigente al solicitar la carga.");
+  const submitted = Date.parse(request.createdAt);
+  const start = rule.startsAt === null ? -Infinity : Date.parse(rule.startsAt);
+  const end = rule.endsAt === null ? Infinity : Date.parse(rule.endsAt);
+  if (!Number.isFinite(submitted) || !(start < end && submitted >= start && submitted < end)) throw new Error("El bono no estaba vigente al solicitar la carga.");
   if (confirmedCents < rule.minimumCents || (rule.maximumCents !== null && confirmedCents > rule.maximumCents)) throw new Error("El monto no cumple las condiciones del bono seleccionado.");
   // Para porcentajes, amount es el porcentaje expresado en centésimas (20% = 2000).
   const reward = rule.kind === "fixed" ? rule.amount : Number(BigInt(confirmedCents) * BigInt(rule.amount) / BigInt(10000));

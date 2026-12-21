@@ -82,18 +82,18 @@ export async function houseDeposits(slug: string) {
 
 type DatabaseBonus = {
   id: string; casino_id: string; name: string; kind: DepositBonus["kind"]; amount: number;
-  minimum_cents: number; maximum_cents: number | null; cap_cents: number; starts_at: string; ends_at: string;
+  minimum_cents: number; maximum_cents: number | null; cap_cents: number; starts_at: string | null; ends_at: string | null; enabled: boolean;
   card_design?: unknown; card_image_path?: string | null; card_version?: string | null; terms_text?: string;
 };
 
 export async function houseBonuses(casinoId: string, auth: { token: string }) {
   const rows = await supabaseRequest<DatabaseBonus[]>(
-    `/rest/v1/deposit_bonuses?select=*&casino_id=eq.${casinoId}&order=starts_at.desc`, auth,
+    `/rest/v1/deposit_bonuses?select=*&casino_id=eq.${casinoId}&deleted_at=is.null&order=starts_at.desc.nullslast,name.asc`, auth,
   );
   return rows.map((row) => ({
     id: row.id, casinoId: row.casino_id, name: row.name, kind: row.kind, amount: row.amount,
     minimumCents: row.minimum_cents, maximumCents: row.maximum_cents, capCents: row.cap_cents,
-    startsAt: row.starts_at, endsAt: row.ends_at,
+    startsAt: row.starts_at, endsAt: row.ends_at, enabled: row.enabled,
     card: normalizeBonusCard(row.card_design), cardVersion: row.card_version ?? null,
     imagePath: bonusArtworkPath(casinoId, row.id, row.card_image_path ?? null),
     terms: row.terms_text ?? "",

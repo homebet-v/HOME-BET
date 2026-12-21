@@ -35,7 +35,7 @@ export async function saveDepositBonusCard(data: FormData) {
   }
 
   const { casino, session } = account;
-  const path = `/rest/v1/deposit_bonuses?id=eq.${bonusId}&casino_id=eq.${casino.id}`;
+  const path = `/rest/v1/deposit_bonuses?id=eq.${bonusId}&casino_id=eq.${casino.id}&deleted_at=is.null`;
   const stale = { ok: false as const, message: "Esta tarjeta se actualizó en otra sesión. Recargá la página antes de volver a guardar." };
   try {
     const design = normalizeBonusCard(JSON.parse(designValue));

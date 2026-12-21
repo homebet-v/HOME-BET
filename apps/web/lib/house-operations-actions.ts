@@ -520,9 +520,15 @@ export async function resolveDeposit(id: string, decision: "reviewing" | "accept
   }
 }
 
-export async function createDepositBonus(form: FormData) {
+function refreshBonuses(slug: string) {
+  revalidatePath(`/s/admin/${slug}/bonos`);
+  revalidatePath(`/s/casa/${slug}/bonos`);
+  revalidatePath(`/s/casa/${slug}/cargar`);
+}
+
+export async function saveDepositBonus(form: FormData, id?: string) {
   const account = await adminAccount();
-  if (account?.casino.status !== "active") return "No tenés acceso a esta casa.";
+  if (account?.casino.status !== "active" || (id !== undefined && !uuid.test(id))) return "No tenés acceso a este bono.";
   try {
     const name = String(form.get("name") ?? "").trim();
     const kind = String(form.get("kind"));
@@ -534,15 +540,48 @@ export async function createDepositBonus(form: FormData) {
     const date = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
     const starts = String(form.get("start") ?? "");
     const ends = String(form.get("end") ?? "");
-    if (!name || !["fixed", "percentage"].includes(kind) || !date.test(starts) || !date.test(ends) || starts >= ends)
-      return "Revisá el tipo y la vigencia del bono.";
-    await supabaseRequest("/rest/v1/deposit_bonuses", account.session.auth, {
-      casino_id: account.casino.id, name, kind, amount, minimum_cents: minimum, maximum_cents: maximum, cap_cents: cap,
-      starts_at: `${starts}:00-03:00`, ends_at: `${ends}:00-03:00`,
-    });
-    revalidatePath(`/s/admin/${account.casino.slug}/bonos`);
+    if (!name || name.length > 70 || !["fixed", "percentage"].includes(kind)
+      || (kind === "percentage" && amount > 10000) || (maximum !== null && maximum < minimum)
+      || cap > 100000000 || (starts && !date.test(starts)) || (ends && !date.test(ends))
+      || (starts && ends && starts >= ends)) return "Revisá los importes y la vigencia del bono.";
+    const rules = {
+      name, kind, amount, minimum_cents: minimum, maximum_cents: maximum, cap_cents: cap,
+      starts_at: starts ? `${starts}:00-03:00` : null,
+      ends_at: ends ? `${ends}:00-03:00` : null,
+    };
+    if (id) {
+      const [saved] = await supabaseRequest<{ id: string }[]>(
+        `/rest/v1/deposit_bonuses?id=eq.${id}&casino_id=eq.${account.casino.id}&deleted_at=is.null&select=id`,
+        account.session.auth, rules, "PATCH", { Prefer: "return=representation" },
+      );
+      if (!saved) return "El bono ya no está disponible.";
+    } else {
+      await supabaseRequest("/rest/v1/deposit_bonuses", account.session.auth, {
+        casino_id: account.casino.id, ...rules, enabled: form.get("enabled") === "on",
+      });
+    }
+    refreshBonuses(account.casino.slug);
     return "Bono guardado.";
   } catch {
     return "No se pudo guardar el bono. Revisá los montos y las fechas.";
+  }
+}
+
+export async function changeDepositBonusStatus(id: string, action: "activate" | "deactivate" | "delete") {
+  const account = await adminAccount();
+  if (account?.casino.status !== "active" || !uuid.test(id) || !["activate", "deactivate", "delete"].includes(action)) {
+    return { ok: false, message: "No tenés acceso a este bono." };
+  }
+  try {
+    const [saved] = await supabaseRequest<{ id: string }[]>(
+      `/rest/v1/deposit_bonuses?id=eq.${id}&casino_id=eq.${account.casino.id}&deleted_at=is.null&select=id`,
+      account.session.auth, action === "delete" ? { enabled: false, deleted_at: new Date().toISOString() } : { enabled: action === "activate" },
+      "PATCH", { Prefer: "return=representation" },
+    );
+    if (!saved) return { ok: false, message: "El bono ya no está disponible." };
+    refreshBonuses(account.casino.slug);
+    return { ok: true, message: action === "delete" ? "Bono eliminado." : action === "activate" ? "Bono activado." : "Bono desactivado." };
+  } catch {
+    return { ok: false, message: "No se pudo actualizar el bono." };
   }
 }

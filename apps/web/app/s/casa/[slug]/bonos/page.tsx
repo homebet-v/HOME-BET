@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { BonusCardArtwork } from "@/components/bonus-card-artwork";
-import { BonusCardInfo } from "@/components/bonus-card-info";
+import { BonusFlipCard } from "@/components/bonus-flip-card";
 import { HouseGate } from "@/components/house-gate";
 import { HouseBonusesSkeleton } from "@/components/house-skeletons";
 import { NavIcon } from "@/components/nav-icon";
@@ -21,11 +20,9 @@ export default function BonusesPage({ params }: { params: Promise<{ slug: string
       {!player ? <Link href="/cuenta" className={button}>Ingresá para ver tus bonos</Link>
         : player.base ? <p className="text-sm text-slate-300">Los bonos se consultan desde la cuenta del jugador.</p>
         : bonuses.length ? <ul className="grid gap-3">
-          {bonuses.map((bonus) => <li key={bonus.id} className="overflow-hidden rounded-xl border border-indigo-400/30"
-            style={{ backgroundColor: bonus.card.cardColor }}>
-            <BonusCardArtwork design={bonus.card} imageUrl={bonus.imageUrl} bonusName={bonus.name}
-              href={player.session.profile.verified_at ? `/cargar?bono=${encodeURIComponent(bonus.id)}` : portalPath("/verificacion", player.base)}
-              info={<BonusCardInfo bonus={bonus} />} />
+          {bonuses.map((bonus) => <li key={bonus.id}>
+            <BonusFlipCard bonus={bonus}
+              href={player.session.profile.verified_at ? `/cargar?bono=${encodeURIComponent(bonus.id)}` : portalPath("/verificacion", player.base)} />
           </li>)}
         </ul> : <p className="text-sm text-slate-300">Por ahora no hay bonos de carga disponibles.</p>}
     </section>;

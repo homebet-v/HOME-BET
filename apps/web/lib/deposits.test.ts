@@ -54,3 +54,11 @@ test("parseo exacto de montos, sin separadores de miles ni redondeos ambiguos", 
   assert.equal(parseDepositAmount("15000.01"), 1500001);
   for (const value of ["15.000", "15,000", "-1", "0", "NaN", "Infinity", "1e4", "", "9007199254740991"]) assert.throws(() => parseDepositAmount(value));
 });
+test("el bono admite vigencia abierta, con solo inicio o solo fin", () => {
+  const bonus = request.bonus!;
+  assert.equal(depositBonusCents({ ...request, bonus: { ...bonus, startsAt: null, endsAt: null } }, 1500000), 200000);
+  assert.equal(depositBonusCents({ ...request, bonus: { ...bonus, startsAt: null } }, 1500000), 200000);
+  assert.equal(depositBonusCents({ ...request, bonus: { ...bonus, endsAt: null } }, 1500000), 200000);
+  assert.throws(() => depositBonusCents({ ...request, bonus: { ...bonus, startsAt: null }, createdAt: bonus.endsAt! }, 1500000));
+  assert.throws(() => depositBonusCents({ ...request, bonus: { ...bonus, endsAt: null }, createdAt: "2026-10-01T00:00:00Z" }, 1500000));
+});

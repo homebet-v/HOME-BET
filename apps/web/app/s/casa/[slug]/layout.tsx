@@ -60,8 +60,8 @@ async function CasaContent({ house, player, account: accountPromise, children }:
   return (
     <PlayerSessionProvider key={support || house.slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
       {!support && <GameAssetCache />}
-      {player && !support && <PlayerDepositNotices key={player.session.profile.id} />}
-      {player && !support && <PlayerPresence key={player.session.profile.id} />}
+      {player && !support && <PlayerDepositNotices key={`deposit-notices-${player.session.profile.id}`} />}
+      {player && !support && <PlayerPresence key={`presence-${player.session.profile.id}`} />}
       <HouseFrame appearance={appearance}>
         {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">
           <PlayerSupportExpiry expiresAt={player.expiresAt} />
