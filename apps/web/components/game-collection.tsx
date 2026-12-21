@@ -31,6 +31,11 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
     return game ? [game] : [];
   });
   featured.unshift(...demoTiles.filter(game => !featuredSlugs.includes(game.slug)));
+  const roadIndex = featured.findIndex(game => game.slug === "cruce-dorado");
+  if (roadIndex >= 0) {
+    const [road] = featured.splice(roadIndex, 1);
+    featured.splice(1, 0, road);
+  }
   function tile(game: CollectionGame, section: string) {
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);
