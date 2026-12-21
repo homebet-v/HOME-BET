@@ -235,6 +235,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const engine = useMemo(() => slotEngineProfile(game, iceChoice, olympusPreview), [game, iceChoice, olympusPreview]);
   const jokers = themeSlug === "bufon-de-onix";
   const cloverFest = game.slug === "clover-fest";
+  const buffalo = game.slug === "buffalo-thunder-ii";
   const fastSpin = usesFastReelSpin(game.slug, game.themeSlug);
   const jokersControls = jokers || cloverFest;
   const dice = game.slug === "jokers-2";
@@ -304,7 +305,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const [jackpot, setJackpot] = useState<{ betCents: number; tiles: CashJackpotTier[] } | HouseCashJackpotView | null>(null);
   const [volume, setVolume] = useState(60);
   const [sound, setSound] = useState(false);
-  const { play: playCue, arm: armSound } = useSlotAudio(theme, sound, volume, sounds);
+  const { play: playCue, arm: armSound, stopWin } = useSlotAudio(theme, sound, volume, sounds);
 
   useSlotViewport(player, ready, controlLayout, sound, autoOpen, rulesOpen, engine.columns / (engine.rows * reelStepHeight));
 
@@ -363,6 +364,15 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     }, Math.max(1200, 2000 / speed));
     return () => clearTimeout(task);
   }, [linePreviewRound, speed]);
+  useEffect(() => {
+    const round = session.lastRound;
+    if (prizeReadyRound === null || round?.id !== prizeReadyRound) return;
+    if (jackpot || round.kind === "bonus" || round.kind === "free-spins" || round.payoutCents <= 0 || round.wins.length === 0) return;
+    // Play the win cue exactly when the prize card's counter starts, and cut it when the counter stops.
+    playCue("win");
+    const task = setTimeout(stopWin, (autoRemaining ? 350 : 1400) / speed);
+    return () => clearTimeout(task);
+  }, [prizeReadyRound, session.lastRound, jackpot, autoRemaining, speed, playCue, stopWin]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); if (bonusTimer.current) clearTimeout(bonusTimer.current); auto.current.remaining = 0; finishSpin.current = null; }, []);
   const stopAuto = useCallback((reason?: string) => {
     auto.current.remaining = 0;
@@ -438,7 +448,8 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             playCue("bonus");
             stopAuto();
           } else if (round.kind === "bonus" || round.kind === "free-spins") playCue("bonus");
-          else if (round.payoutCents > 0) playCue("win");
+          // Lines in play get the prize card; sync the win cue to when its counter starts/stops instead.
+          else if (round.payoutCents > 0 && round.wins.length === 0) playCue("win");
           setMessage(round.kind === "free-spins" ? "¡Cinco giros gratis! Conservan la apuesta que los activó." : round.kind === "bonus" ? `¡${theme.bonus.title}! Elegí una opción para descubrir tu premio.` : round.payoutCents ? `¡Ganaste ${chips(round.payoutCents)} fichas!` : round.isFree ? `Giro gratis terminado. Quedan ${next.freeSpins}.` : "");
           if (auto.current.remaining > 0) {
             auto.current.remaining--;
@@ -511,7 +522,8 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
           playCue("bonus");
           stopAuto();
         } else if (round.kind === "bonus" || round.kind === "free-spins") playCue("bonus");
-        else if (round.payoutCents > 0) playCue("win");
+        // Lines in play get the prize card; sync the win cue to when its counter starts/stops instead.
+        else if (round.payoutCents > 0 && round.wins.length === 0) playCue("win");
         if (round.wheel) setMessage(`Rueda del Olimpo · ×${round.wheel.multiplier} en la línea ${round.wheel.line + 1} · ${chips(round.payoutCents)} fichas en total.`);
         else if (round.cascade) setMessage(`Ofrenda del Olimpo · ${chips(round.payoutCents)} fichas en total${round.cascade.payoutCents ? ` · +${chips(round.cascade.payoutCents)} por la caída` : ""}.`);
         else setMessage(round.kind === "free-spins" ? "¡Cinco giros gratis! Conservan la apuesta que los activó." : round.kind === "bonus" ? `¡${theme.bonus.title}! Elegí una opción para descubrir tu premio.` : round.payoutCents ? `¡Ganaste ${chips(round.payoutCents)} fichas!` : round.isFree ? `Giro gratis terminado. Quedan ${next.freeSpins}.` : "");
@@ -688,7 +700,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const betIndex = Math.max(0, availableBets.indexOf(activeBet));
   const quickLeft = availableBets[betIndex > 0 ? betIndex - 1 : 1];
   const quickRight = availableBets[betIndex < availableBets.length - 1 ? (betIndex === 0 ? 2 : betIndex + 1) : betIndex - 2];
-  const gameTitle = jokers || cloverFest ? <h1 className="sr-only">{game.name}</h1>
+  const gameTitle = jokers || cloverFest || buffalo ? <h1 className="sr-only">{game.name}</h1>
     : <SlotGameTitle game={game} theme={theme} art={titleArt} />;
   const noticeClass = jokers ? "jokers-game-status" : "slot-grid-notice";
   const roundNotices = <>
@@ -710,13 +722,13 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const headerControls = <>
     {isPolished && <><button type="button" className="slot-lumen-header-button" aria-label={sound ? "Silenciar sonido" : "Activar sonido"} aria-pressed={sound} onClick={() => { const next = !sound; armSound(next); setSound(next); }}><SkinSoundGlyph sound={sound} /></button>
       <button type="button" className="slot-lumen-header-button" aria-label="Abrir reglas y premios" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)}>i</button></>}
-    {!jokersControls && onExit && <button type="button" aria-label="Salir del juego" onClick={leaveGame} className={buttonClass}>×</button>}
+    {!jokersControls && !buffalo && onExit && <button type="button" aria-label="Salir del juego" onClick={leaveGame} className={buttonClass}>×</button>}
   </>;
 
   return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-game-theme={themeSlug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface, "--slot-reel-step-height": reelStepHeight } as CSSProperties}>
     <img src={sceneArt} alt="" className="slot-scene-image pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25" />
     <div className="slot-scene-shade pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#070a13]/10 via-[#070a13]/65 to-[#070a13]" />
-    {jokersControls ? <JokersGameHeader player={player} balance={headerBalance === null ? "—" : chips(headerBalance)} demo={!cash} onBack={onExit ? leaveGame : undefined}>
+    {jokersControls || buffalo ? <JokersGameHeader player={player} balance={headerBalance === null ? "—" : chips(headerBalance)} demo={!cash} onBack={onExit ? leaveGame : undefined}>
       {headerControls}
     </JokersGameHeader> : (!visual.integratedTitle || !ready) && <header className="slot-theme-header flex items-center justify-between gap-3 border-b border-white/10 bg-black/25 px-4 py-3">
       <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-[0.25em] text-amber-200">{isPolished ? `${slotProviderName}${engine.columns === 5 ? ` · ${engine.edition} · ${engine.columns}×${engine.rows}` : ""}` : `${slotProviderName} · 3 × 3`}</p></div>
@@ -783,7 +795,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             </tbody>
           </table>
         </div> : <>
-          {!jokersControls && balanceStrip}
+          {!jokersControls && !buffalo && balanceStrip}
           {gameTitle}
         </>}
         {pilot && <div>
@@ -872,7 +884,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         </div>
           {!jokers && roundNotices}
           {wheelRound?.wheel && <OlympusWheel multiplier={wheelRound.wheel.multiplier} speed={speed} />}
-          {!jackpot && wins.length > 0 && prizeReadyRound === session.lastRound?.id && dismissedPrizeRound !== session.lastRound?.id && !betOpen && <div className={visual.prizeCard ? "slot-prize-overlay has-illustrated-card" : "slot-prize-overlay"}><SlotPrizeCard onDismiss={() => { setDismissedPrizeRound(session.lastRound!.id); spinButton.current?.focus({ preventScroll: true }); }} art={visual.prizeCard} badge={prizeBadges[session.lastRound!.payoutCents >= session.lastRound!.betCents * 20 ? 2 : session.lastRound!.payoutCents >= session.lastRound!.betCents * 5 ? 1 : 0]} key={session.lastRound!.id} game={game} theme={theme} amount={session.lastRound!.payoutCents} format={chips} duration={(autoRemaining ? 350 : 1400) / speed} unit={cash ? "fichas" : "fichas demo"}>
+          {!jackpot && wins.length > 0 && prizeReadyRound === session.lastRound?.id && dismissedPrizeRound !== session.lastRound?.id && !betOpen && <div className={visual.prizeCard ? "slot-prize-overlay has-illustrated-card" : "slot-prize-overlay"}><SlotPrizeCard onDismiss={() => { setDismissedPrizeRound(session.lastRound!.id); stopWin(); spinButton.current?.focus({ preventScroll: true }); }} art={visual.prizeCard} badge={prizeBadges[session.lastRound!.payoutCents >= session.lastRound!.betCents * 20 ? 2 : session.lastRound!.payoutCents >= session.lastRound!.betCents * 5 ? 1 : 0]} key={session.lastRound!.id} game={game} theme={theme} amount={session.lastRound!.payoutCents} format={chips} duration={(autoRemaining ? 350 : 1400) / speed} unit={cash ? "fichas" : "fichas demo"}>
           {jokers ? wins.map(win => <p key={win.line}>
             <strong>Línea {win.line + 1} · {win.count} × {game.symbols[win.symbol]}</strong>
             <small>{chips(session.lastRound!.betCents)} × {win.multiplier} = {chips(session.lastRound!.betCents * win.multiplier)} fichas
@@ -892,7 +904,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         </div>
 
 
-        {isPolished && !visual.integratedTitle && !jokers && !cloverFest && <SkinRoundMetrics bet={activeBet} payout={session.lastRound?.payoutCents ?? 0} spinning={spinning} lines={centerOnly ? 1 : PAYLINES.length} cluster={clusters} format={chips} />}
+        {isPolished && !visual.integratedTitle && !jokers && !cloverFest && !buffalo && <SkinRoundMetrics bet={activeBet} payout={session.lastRound?.payoutCents ?? 0} spinning={spinning} lines={centerOnly ? 1 : PAYLINES.length} cluster={clusters} format={chips} />}
         {autoOpen && !autoRemaining && <form ref={autoForm} className="slot-settings-panel slot-auto-panel grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs" onSubmit={(event) => { event.preventDefault(); startAuto(); }}>
           {isPolished && <>
             <button type="button" className="slot-settings-close" aria-label="Cerrar configuración de autojuego" onClick={() => setAutoOpen(false)}>×</button>

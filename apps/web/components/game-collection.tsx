@@ -7,8 +7,8 @@ import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 
 const featuredSlugs = [
-  "olympus-gold-ii", "clover-fest", "taller-de-cometas", "caravana-solar", "cherry-fortune", "golden-sevens",
-  "diamond-fever", "buffalo-thunder", "pharaohs-vault", "wild-west-gold", "royal-flush",
+  "olympus-gold-ii", "clover-fest", "buffalo-thunder-ii", "caravana-solar", "pharaohs-vault", "golden-sevens",
+  "diamond-fever", "wild-west-gold", "royal-flush",
 ];
 
 const categories = [{ id: "all", label: "Todos" }, { id: "slots", label: "Slots" }, { id: "roulette", label: "Ruleta" }, { id: "cards", label: "Cartas" }, { id: "instant", label: "Instantáneos" }];

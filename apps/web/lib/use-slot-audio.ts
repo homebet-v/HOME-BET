@@ -71,6 +71,15 @@ export function useSlotAudio(theme: SlotTheme, enabled: boolean, volume = 60, cl
 
   useEffect(() => { arm(enabled, volume); }, [enabled, volume, arm]);
 
+  const stopWin = useCallback(() => {
+    if (win.current) {
+      win.current.onended = null;
+      win.current.pause();
+      win.current.currentTime = 0;
+    }
+    if (audible.current) syncMusic(true, level.current);
+  }, [syncMusic]);
+
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) {
@@ -152,5 +161,5 @@ export function useSlotAudio(theme: SlotTheme, enabled: boolean, volume = 60, cl
     } catch { /* Sound never affects the round. */ }
   }, [theme, syncMusic]);
 
-  return { play, arm };
+  return { play, arm, stopWin };
 }
