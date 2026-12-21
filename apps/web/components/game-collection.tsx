@@ -8,10 +8,9 @@ import { providers } from "@/lib/game-library";
 
 const featuredSlugs = [
   "olympus-gold-ii", "clover-fest", "buffalo-thunder-ii", "caravana-solar", "pharaohs-vault", "golden-sevens",
-  "diamond-fever", "wild-west-gold", "royal-flush",
+  "diamond-fever", "wild-west-gold", "royal-flush", "dragon-fortune", "guardian-jade", "jungle-riches", "aurora-glacial",
 ];
 
-const categories = [{ id: "all", label: "Todos" }, { id: "slots", label: "Slots" }, { id: "roulette", label: "Ruleta" }, { id: "cards", label: "Cartas" }, { id: "instant", label: "Instantáneos" }];
 type CollectionGame = Omit<CatalogGame, "status" | "version"> & { demo?: SlotGame };
 
 export function GameCollection({ games, featuredDemos, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; featuredDemos: readonly SlotGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
@@ -20,16 +19,12 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
     borderInlineStart: "2px solid var(--kairo-violet, #961aff)",
     paddingInlineStart: ".55rem",
   } : undefined;
-  const [category, setCategory] = useState("all");
   const [activeCover, setActiveCover] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
   const demoTiles: CollectionGame[] = featuredDemos.map((game) => ({
     slug: game.slug, name: game.name, providerSlug: game.providerSlug,
     coverImage: game.cover, artStyle: game.artStyle, demo: game,
   }));
-  const filtered = games.filter((game) => category === "all" || game.category === category);
-  const favoriteGames = [...demoTiles, ...games.filter((game) => !demoTiles.some(({ slug }) => slug === game.slug))]
-    .filter((game) => favorites.includes(game.slug));
   const gamesBySlug = new Map<string, CollectionGame>([...games, ...demoTiles].map(game => [game.slug, game]));
   const featured: CollectionGame[] = featuredSlugs.flatMap(slug => {
     const game = gamesBySlug.get(slug);
@@ -62,21 +57,7 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
     </article>;
   }
   return <div className="house-game-collection space-y-7 p-4 sm:p-5">
-    {favoriteGames.length > 0 && <section>
-      <div className="mb-3 flex items-center gap-2">
-        <h3 className="text-sm font-semibold" style={headingStyle}>Tus favoritos</h3>
-        <span className="text-[10px] text-[color:var(--lobby-muted)]">{favoriteGames.length}</span>
-      </div>
-      <div className="kairo-home-game-grid grid grid-cols-2 gap-3">
-        {favoriteGames.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "favorites")}</div>)}
-      </div>
-    </section>}
-    {featured.length > 0 && <section><h3 className="mb-3 text-sm font-semibold" style={headingStyle}>Destacados de la casa</h3><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{featured.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "featured")}</div>)}</div></section>}
-    <section><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold" style={headingStyle}>Explorá los juegos</h3><span className="text-[10px] text-[color:var(--lobby-muted)]">{filtered.length} disponibles</span></div><div className="house-category-strip mb-4 flex flex-wrap gap-2" aria-label="Categorías">{categories.filter((item) => item.id === "all" || games.some((game) => game.category === item.id)).map((item) => <button type="button" key={item.id} aria-pressed={category === item.id} onClick={() => setCategory(item.id)} className="rounded-lg border px-3 py-2 text-[11px] transition" style={{ ...(borderStyle ?? { borderColor: category === item.id ? accent : "#ffffff20" }), background: "var(--house-filter-bg, #000000)", color: category === item.id ? accent : "var(--lobby-muted)" }}>{item.label}</button>)}</div><div className="space-y-6">{categories.filter((item) => item.id !== "all" && (category === "all" || category === item.id)).map((item) => {
-      const matchingGames = filtered.filter((game) => game.category === item.id);
-      const categoryGames = category === "roulette" ? matchingGames : matchingGames.slice(0, 10);
-      if (!categoryGames.length) return null;
-      return <section key={item.id} aria-label={item.label}><div className="mb-3 flex items-center justify-between"><h4 className="text-sm font-semibold">{item.label}</h4><span className="text-[10px] text-[color:var(--lobby-muted)]">{categoryGames.length} juegos</span></div><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{categoryGames.map((game) => <div key={game.slug} className="min-w-0">{tile(game, item.id)}</div>)}</div><a href="/juegos" className="mt-3 inline-block text-xs font-semibold hover:underline" style={{ color: accent }}>Ver todos en Juegos →</a></section>;
-    })}</div>{!filtered.length && <p className="py-6 text-xs text-[color:var(--lobby-muted)]">No hay juegos disponibles para esta selección.</p>}</section>
+    {featured.length > 0 ? <section><h3 className="mb-3 text-sm font-semibold" style={headingStyle}>Destacados de la casa</h3><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{featured.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "featured")}</div>)}</div></section>
+      : <p className="py-6 text-xs text-[color:var(--lobby-muted)]">No hay juegos destacados para esta selección.</p>}
   </div>;
 }
