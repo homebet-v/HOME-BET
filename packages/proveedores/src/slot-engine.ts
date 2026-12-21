@@ -147,13 +147,13 @@ export function newSession(balanceCents = 1000000): SlotSession {
   if (!safe(balanceCents)) throw new Error("Saldo demo inválido.");
   return { balanceCents, freeSpins: 0, featureBetCents: 0, featureRtpBps: 9600, pendingBonus: null, lastRound: null, rounds: 0, totalBetCents: 0, totalPaidCents: 0 };
 }
-export function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, mechanic?: SlotMechanic, iceChoice = 0): SlotSession {
+export function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, mechanic?: SlotMechanic, iceChoice = 0, allowedBets: readonly number[] = BETS): SlotSession {
   if (session.pendingBonus) throw new Error("Elegí un cofre para terminar el bono antes de girar.");
   validateRtp(rtpBps);
-  if (!BETS.some((bet) => bet === requestedBetCents)) throw new Error("Apuesta no permitida.");
+  if (!safe(requestedBetCents) || requestedBetCents === 0 || !allowedBets.includes(requestedBetCents)) throw new Error("Apuesta no permitida.");
   if (!Number.isInteger(session.freeSpins) || session.freeSpins < 0 || session.freeSpins > FREE_SPINS_AWARD || ![session.balanceCents, session.rounds, session.totalBetCents, session.totalPaidCents].every(safe)) throw new Error("La sesión demo no es válida.");
   const isFree = session.freeSpins > 0;
-  if (isFree && !BETS.some((value) => value === session.featureBetCents)) throw new Error("La apuesta de los giros gratis no es válida.");
+  if (isFree && (!safe(session.featureBetCents) || session.featureBetCents === 0 || !allowedBets.includes(session.featureBetCents))) throw new Error("La apuesta de los giros gratis no es válida.");
   const bet = isFree ? session.featureBetCents : requestedBetCents;
   const rtp = isFree ? session.featureRtpBps : rtpBps;
   validateRtp(rtp);

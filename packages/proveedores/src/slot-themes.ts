@@ -38,6 +38,10 @@ export const slotThemes: Readonly<Record<string, SlotTheme>> = {
   ...slotBatch02Themes,
   ...slotBatch03Themes,
   ...slotBatch04Themes,
+  "clover-fest": {
+    ...slotBatch02Themes["emerald-fortune"],
+    bonus: { item: "Joker", title: "El secreto del Joker", symbol: 6 },
+  },
 };
 
 export const defaultSlotTheme = slotThemes["jardin-de-luces"];

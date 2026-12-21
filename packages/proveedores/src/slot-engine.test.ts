@@ -68,6 +68,20 @@ test("apuestas válidas, saldo insuficiente y cinco líneas con wild", () => {
   assert.equal(evaluateGrid([0, 6, 0, 1, 2, 3, 4, 5, 1])[0].multiplier, 1);
   assert.throws(() => evaluateGrid([1, 2]));
 });
+test("el motor 3x3 admite las fichas de Fest y conserva la apuesta en giros gratis", () => {
+  const allowedBets = [50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 7_500_000, 10_000_000];
+  const initial = newSession(10_000_000);
+  for (const bet of allowedBets) {
+    const next = spin(initial, bet, 9600, firstTicket(TICKET_COUNT - 1), undefined, 0, allowedBets);
+    assert.equal(next.balanceCents, initial.balanceCents - bet);
+  }
+  assert.throws(() => spin(initial, BETS[0], 9600, seeded(), undefined, 0, allowedBets));
+  assert.throws(() => spin(initial, allowedBets[1], 9600, seeded()));
+  const free = spin(initial, allowedBets[1], 9600, firstTicket(normalTickets), undefined, 0, allowedBets);
+  const next = spin(free, allowedBets[0], 9600, firstTicket(0), undefined, 0, allowedBets);
+  assert.equal(next.lastRound!.betCents, allowedBets[1]);
+  assert.equal(next.totalBetCents, free.totalBetCents);
+});
 test("100.000 rondas pagadas: contabilidad e independencia de los giros de animación", () => {
   let session = newSession(1000000000000);
   const initial = session.balanceCents;

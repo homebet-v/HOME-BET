@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs } from "./slot-reel-motion.ts";
+import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs, usesFastReelSpin } from "./slot-reel-motion.ts";
 
 const rows = 3;
 const cycleRows = 8;
@@ -89,5 +89,16 @@ test("Jokers Dice conserva el giro rápido y distingue la pausa entre paradas", 
     const stops = Array.from({ length: 5 }, (_, column) => staggeredReelStopMs(speed, column, "jokers-2"));
     assert.equal(stops[0], staggeredReelStopMs(speed, 0));
     assert.deepEqual(stops.slice(1).map((stop, index) => stop - stops[index]), Array(4).fill(intervals[speed]));
+  }
+});
+
+test("Clover Fest usa la misma animación rápida de Jokers en sus tres rodillos", () => {
+  assert.equal(usesFastReelSpin("clover-fest"), true);
+  assert.equal(usesFastReelSpin("jokers-2", "bufon-de-onix"), true);
+  assert.equal(usesFastReelSpin("emerald-fortune"), false);
+  for (const speed of [1, 2, 3] as const) {
+    for (let column = 0; column < 3; column++) {
+      assert.equal(staggeredReelStopMs(speed, column, "clover-fest"), staggeredReelStopMs(speed, column, "bufon-de-onix"));
+    }
   }
 });

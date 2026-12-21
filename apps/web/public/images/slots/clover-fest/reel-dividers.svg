@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <style>
+    #glow, #glow:target ~ #rails { display: none; }
+    #glow:target { display: inline; }
+    @media (prefers-reduced-motion: reduce) { #glow:target { display: none; } }
+  </style>
+  <defs>
+    <path id="left" vector-effect="non-scaling-stroke" d="M34.15 0C34.15 3 33.33 20 33.33 50C33.33 80 34.15 97 34.15 100"/>
+    <path id="right" vector-effect="non-scaling-stroke" d="M65.85 0C65.85 3 66.67 20 66.67 50C66.67 80 65.85 97 65.85 100"/>
+    <g id="dividers"><use href="#left"/><use href="#right"/></g>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d6ad58"/>
+      <stop offset=".28" stop-color="#92652b"/>
+      <stop offset=".53" stop-color="#e9c77a"/>
+      <stop offset=".76" stop-color="#99713b"/>
+      <stop offset="1" stop-color="#d6ad58"/>
+    </linearGradient>
+    <filter id="soft-halo" filterUnits="userSpaceOnUse" x="-9" y="-32" width="18" height="64">
+      <feGaussianBlur stdDeviation=".55 1.35"/>
+    </filter>
+    <radialGradient id="bloom">
+      <stop stop-color="#fff"/>
+      <stop offset=".18" stop-color="var(--light, #f8e5b8)"/>
+      <stop offset=".4" stop-color="var(--mid, #e4ba68)"/>
+      <stop offset=".7" stop-color="var(--outer, #c49346)" stop-opacity=".55"/>
+      <stop offset="1" stop-color="var(--outer, #b48640)" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="filament" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="var(--mid, #e4ba68)" stop-opacity="0"/>
+      <stop offset=".12" stop-color="var(--light, #f8e5b8)" stop-opacity=".65"/>
+      <stop offset=".28" stop-color="var(--light, #fff0cd)"/>
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset=".72" stop-color="var(--light, #fff0cd)"/>
+      <stop offset=".88" stop-color="var(--light, #f8e5b8)" stop-opacity=".65"/>
+      <stop offset="1" stop-color="var(--mid, #e4ba68)" stop-opacity="0"/>
+    </linearGradient>
+    <g id="flare" fill="url(#bloom)">
+      <path filter="url(#soft-halo)" fill="url(#bloom)" opacity=".78" d="M0 -24 Q.65 -6 4.2 0 Q.65 6 0 24 Q-.65 6 -4.2 0 Q-.65 -6 0 -24Z"/>
+      <g id="spark-ray">
+        <path d="M-5 0 Q-.65 -.09 0 -1.6 Q.65 -.09 5 0 Q.65 .09 0 1.6 Q-.65 .09 -5 0Z"/>
+        <path fill="#ffffec" d="M-2.1 0 Q-.3 -.07 0 -.8 Q.3 -.07 2.1 0 Q.3 .07 0 .8 Q-.3 .07 -2.1 0Z"/>
+      </g>
+      <use href="#spark-ray" transform="translate(0 -2.2) scale(.84 .85)"/>
+      <use href="#spark-ray" transform="translate(0 2.2) scale(.88 .85)"/>
+      <use href="#spark-ray" transform="translate(0 -4.2) scale(.57 .65)" opacity=".85"/>
+      <use href="#spark-ray" transform="translate(0 4.2) scale(.62 .65)" opacity=".85"/>
+      <path fill="url(#filament)" d="M0 -16.5 Q.08 -10 .32 -4 Q.5 0 .32 4 Q.08 10 0 16.5 Q-.08 10 -.32 4 Q-.5 0 -.32 -4 Q-.08 -10 0 -16.5Z"/>
+    </g>
+    <g id="flare-phase-0">
+      <use href="#flare"/>
+      <animate attributeName="opacity" values="0;1;1" keyTimes="0;.16;1" dur="2.55s" begin="0s" repeatCount="indefinite"/>
+    </g>
+    <g id="flare-phase-1">
+      <use href="#flare"/>
+      <animate attributeName="opacity" values="0;1;1" keyTimes="0;.16;1" dur="2.55s" begin="-1.275s" repeatCount="indefinite"/>
+    </g>
+  </defs>
+  <g id="glow">
+    <use href="#flare-phase-0"><animateMotion dur="2.55s" repeatCount="indefinite"><mpath href="#left"/></animateMotion></use>
+    <use href="#flare-phase-1"><animateMotion dur="2.55s" begin="-1.275s" repeatCount="indefinite"><mpath href="#left"/></animateMotion></use>
+    <use href="#flare-phase-0"><animateMotion dur="2.55s" repeatCount="indefinite"><mpath href="#right"/></animateMotion></use>
+    <use href="#flare-phase-1"><animateMotion dur="2.55s" begin="-1.275s" repeatCount="indefinite"><mpath href="#right"/></animateMotion></use>
+  </g>
+  <g id="rails" fill="none" stroke-linecap="butt">
+    <use href="#dividers" stroke="#64441e" stroke-width="9.66"/>
+    <use href="#dividers" stroke="url(#metal)" stroke-width="5.67"/>
+    <use href="#dividers" stroke="#f2d99b" stroke-width="1.68"/>
+  </g>
+</svg>

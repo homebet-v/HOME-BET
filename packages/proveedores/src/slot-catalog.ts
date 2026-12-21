@@ -502,9 +502,27 @@ export const slotGames: readonly SlotGame[] = [
   ...slotBatch04Games
 ];
 
+export const cloverFestGame: SlotGame = {
+  slug: "clover-fest",
+  name: "Joker's Swells Fest",
+  tagline: "Tréboles de la suerte y monedas doradas.",
+  accent: "#4ade80",
+  engine: "3x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  banner: "/images/slots/clover-fest/cover.png?v=3",
+  cover: "/images/slots/clover-fest/cover.png?v=3",
+  loading: "/images/slots/clover-fest/cover.png?v=3",
+  scene: "/images/slots/clover-fest/scene.png",
+  sprite: "/images/slots/clover-fest/symbols-transparent.webp?v=3",
+  icon: "/images/slots/emerald-fortune/icon.webp",
+  symbols: ["Gema azul", "Esmeralda", "Diamante rojo", "Botas", "Malabares", "Laúd", "Joker WILD", "Corona Bonus de giros gratis"],
+};
+
 export const slotEditionIIGames: readonly SlotGame[] = slotGames.map(createSlotEditionII);
 export const slotEditionIIIGames: readonly SlotGame[] = slotGames.map(createSlotEditionIII);
-export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames];
+export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame];
 
 const jokersGame: SlotGame = {
   slug: "bufon-de-onix",

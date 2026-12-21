@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
-import { jokersGames } from "@homebet/proveedores/catalog";
+import { cloverFestGame, jokersGames } from "@homebet/proveedores/catalog";
 import { GameCollection } from "@/components/game-collection";
 import { HouseFrame } from "@/components/house-frame";
 import { usePlayerSession } from "@/components/player-session";
@@ -90,7 +90,7 @@ export function CasinoLobby({ appearance, games, preview = false, framed = true 
   const [providerFilter, setProviderFilter] = useState<string | null>(null);
   const visibleGames = games.filter((game) => !providerFilter || game.providerSlug === providerFilter);
   const featuredDemos = appearance.palette === "kairo"
-    ? jokersGames.filter((game) => !game.variantLabel || games.some(({ slug }) => slug === game.slug))
+    ? [...jokersGames.filter((game) => !game.variantLabel || games.some(({ slug }) => slug === game.slug)), cloverFestGame]
     : [];
   const availableProviders = providers.filter((provider) => featuredDemos.some((game) => game.providerSlug === provider.slug) ||
     games.some((game) => game.providerSlug === provider.slug));

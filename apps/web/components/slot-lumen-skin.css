@@ -11,6 +11,63 @@
 .slot-lumen-skin .slot-play-area { max-width: 430px; padding: 2px 16px 4px; }
 .slot-lumen-skin .slot-play-area > * { margin-top: 0; margin-bottom: 6px; }
 .slot-lumen-skin .slot-play-area > :last-child { margin-bottom: 0; }
+.slot-player.slot-lumen-skin[data-game="clover-fest"] {
+  container-type: inline-size;
+}
+.slot-lumen-skin[data-game="clover-fest"] > .slot-scene-shade {
+  background: linear-gradient(180deg, #000b 0%, #0009 25%, #0003 40%, transparent 50%);
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-play-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  translate: 0 var(--clover-group-offset, 0px);
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-play-area::before,
+.slot-lumen-skin[data-game="clover-fest"] .slot-play-area::after {
+  content: "";
+  flex-shrink: 0;
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-play-area::before {
+  flex: 0 1 0px;
+}
+.slot-player.slot-lumen-skin[data-game="clover-fest"] .slot-board-stage {
+  width: 96.5cqi;
+  max-width: none;
+  flex-shrink: 0;
+  align-self: center;
+  margin-inline: 0;
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-control-dock.slot-control-dock-theme {
+  translate: 0 var(--clover-controls-offset, 0px);
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-reel-window {
+  container-type: inline-size;
+  --clover-row-height: calc((0.82 * (0.82 * var(--slot-board-size, 100cqi) - 10px) - 16.8px) / 3);
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-reel {
+  aspect-ratio: auto;
+  height: calc(3 * var(--clover-row-height));
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-reel-step {
+  aspect-ratio: auto;
+  height: var(--clover-row-height);
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-reel .slot-symbol {
+  inset: 50% auto auto 50%;
+  width: auto;
+  height: 94%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.slot-lumen-skin[data-game="clover-fest"] .slot-grid-notice {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  z-index: 1;
+  margin: 8px 0 0;
+}
 .slot-lumen-skin .slot-balance-strip.slot-stats-panel { grid-template-columns: 1.15fr 0.9fr; gap: 18%; padding: 0; max-width: none; }
 .slot-lumen-skin .slot-stats-panel .slot-bet-stat { display: none; }
 .slot-lumen-skin .slot-stats-panel > div { position: relative; min-height: 40px; padding: 4px 7px 4px 31px; border: 1px solid color-mix(in srgb, var(--slot-accent) 50%, transparent); border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--slot-accent) 14%, var(--slot-surface)), color-mix(in srgb, var(--slot-surface) 75%, #02050c)); box-shadow: inset 0 0 8px color-mix(in srgb, var(--slot-accent) 15%, transparent), 0 0 5px color-mix(in srgb, var(--slot-accent) 12%, transparent); text-align: left; }

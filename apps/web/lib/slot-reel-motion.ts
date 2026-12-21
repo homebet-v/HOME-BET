@@ -9,6 +9,10 @@ export const mobileCruiseStepMs = { 1: 42, 2: 29, 3: 18 } as const;
 
 export type ReelSpeed = keyof typeof spinTargetMs;
 
+export function usesFastReelSpin(slug: string, themeSlug?: string) {
+  return (themeSlug ?? slug) === "bufon-de-onix" || slug === "clover-fest";
+}
+
 export function reelTravel(input: { live: boolean; compact: boolean; rows: number; column: number; cycleRows: number }) {
   if (!input.compact) return input.live ? input.cycleRows + input.rows + input.column : 18 + input.column * 6;
   // The result starts beyond the last row visible during the waiting loop.

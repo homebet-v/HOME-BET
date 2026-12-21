@@ -18,7 +18,7 @@ function badgesFor(slug: string) {
 
 /** Per-game artwork only; never changes bets, probabilities or payouts. */
 export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "themeSlug" | "scene">, theme: Pick<SlotTheme, "motif" | "secondary" | "surface">) {
-  const sourceSlug = game.themeSlug ?? game.slug;
+  const sourceSlug = game.slug === "clover-fest" ? "emerald-fortune" : game.themeSlug ?? game.slug;
   const coral = sourceSlug === coralSlug;
   const directory = identityDirectory(sourceSlug);
   const integratedTitle = game.slug === "olympus-gold-ii";
@@ -32,23 +32,26 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
       : sourceSlug === "bufon-de-onix" ? `${directory}/win-card.webp` : undefined,
     paytableLogo: game.slug === "jokers-swells-cash" ? "/images/slots/jokers-swells-cash/paytable-logo.webp"
       : game.slug === "jokers-2" ? "/images/slots/jokers-2/paytable-logo.webp"
+      : game.slug === "clover-fest" ? "/images/slots/clover-fest/paytable-logo.webp"
       : sourceSlug === "bufon-de-onix" ? `${directory}/paytable-logo-transparent.webp` : undefined,
     scene: game.scene ?? (remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`),
     title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
     integratedTitle,
     button: `${directory}/button.webp`,
-    speedButton: sourceSlug === "bufon-de-onix" ? `${directory}/speed-button.webp` : undefined,
+    speedButton: sourceSlug === "bufon-de-onix" || game.slug === "clover-fest" ? `${identityDirectory("bufon-de-onix")}/speed-button.webp` : undefined,
     spin: `${directory}/spin.webp`,
-    chip: `${directory}/chip.webp`,
+    chip: `${game.slug === "clover-fest" ? identityDirectory("bufon-de-onix") : directory}/chip.webp`,
   };
 }
 
 export function slotStartupImages(game: SlotGame, visual: ReturnType<typeof slotVisualProfile>) {
-  if (visual.speedButton) return [...new Set([visual.scene, game.sprite, visual.chip, visual.speedButton])];
+  if (visual.speedButton && game.slug !== "clover-fest") return [...new Set([visual.scene, game.sprite, visual.chip, visual.speedButton])];
   const prizeImages = visual.prizeCard ? [visual.prizeCard] : visual.prizeBadges;
   return [...new Set([
     visual.scene, game.sprite, game.banner, visual.button, visual.spin,
-    visual.chip, visual.title, ...prizeImages,
+    visual.chip, visual.title, ...prizeImages, ...(visual.speedButton ? [visual.speedButton] : []),
+    ...(game.slug === "clover-fest" ? ["/images/slots/clover-fest/paytable-card.webp?v=2"] : []),
+    ...(visual.paytableLogo ? [visual.paytableLogo] : []),
   ])];
 }
 

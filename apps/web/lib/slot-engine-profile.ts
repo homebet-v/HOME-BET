@@ -19,6 +19,12 @@ const editionIIProfile = {
   rules: "25 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo avanza a la misma fila o a una vecina. Cada línea paga la mejor combinación una sola vez; los premios de distintas líneas se suman. Los multiplicadores se aplican a la apuesta total, sin dividirla entre 25.",
 };
 const jokersBets = [500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 75_000, 100_000].map(chips => chips * 100);
+const festProfile = {
+  ...classicProfile,
+  bets: jokersBets,
+  spin: (session: classic.SlotSession, bet: number, rtp: number) =>
+    classic.spin(session, bet, rtp, classic.secureRandomInt, undefined, 0, jokersBets),
+};
 const jokersProfile = {
   ...editionIIProfile,
   bets: jokersBets,
@@ -57,6 +63,7 @@ export const pilotMechanics = {
   "aurora-glacial": { kind: "ice", rules: "En cada giro gratis elegí un rodillo de hielo. Sus tres símbolos quedan fijos mientras giran los otros dos." },
 } as const;
 export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug" | "themeSlug">, iceChoice = 0, olympusPreview = false) {
+  if (game.slug === "clover-fest") return festProfile;
   if (game.engine === "5x5") return editionIIIProfile;
   if (game.engine === "5x3") {
     if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return game.slug === "jokers-swells-cash" ? jokersCashProfile : jokersProfile;
