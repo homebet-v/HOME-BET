@@ -23,12 +23,14 @@ async function ReadSlug({
 export function HouseGate({
   params,
   children,
+  fallback = <DataSkeleton tone="admin" />,
 }: {
   params: Promise<{ slug: string }>;
   children: (slug: string) => ReactNode | Promise<ReactNode>;
+  fallback?: ReactNode;
 }) {
   return (
-    <Suspense fallback={<DataSkeleton tone="admin" />}>
+    <Suspense fallback={fallback}>
       <ReadSlug params={params}>{children}</ReadSlug>
     </Suspense>
   );

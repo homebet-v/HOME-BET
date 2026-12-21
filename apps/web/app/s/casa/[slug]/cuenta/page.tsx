@@ -1,4 +1,5 @@
 import { HouseGate } from "@/components/house-gate";
+import { HouseProfileSkeleton } from "@/components/house-skeletons";
 import { MissingHouse } from "@/components/missing-house";
 import { PlayerLogin, PlayerProfile } from "@/components/player-profile";
 import { defaultAppearance, palettes } from "@/lib/appearance";
@@ -11,7 +12,7 @@ import { depositStatusLabels, type DepositRequest } from "@/lib/deposits";
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
 export default function AccountPage({ params }: { params: Promise<{ slug: string }> }) {
-  return <HouseGate params={params}>{async (slug) => {
+  return <HouseGate params={params} fallback={<HouseProfileSkeleton />}>{async (slug) => {
     const house = await casinoBySlug(slug);
     if (!house) return <MissingHouse slug={slug} />;
     if (house.status === "suspended") return <p className="p-4 text-sm text-slate-400">Esta casa está suspendida.</p>;

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HouseGate } from "@/components/house-gate";
+import { HouseWithdrawalSkeleton } from "@/components/house-skeletons";
 import { PlayerLogin } from "@/components/player-profile";
 import { WithdrawalRequest } from "@/components/withdrawal-request";
 import { defaultAppearance } from "@/lib/appearance";
@@ -17,7 +18,7 @@ function payoutLines(row: WithdrawalPayoutData) {
 }
 
 export default function WithdrawalsPage({ params }: { params: Promise<{ slug: string }> }) {
-  return <HouseGate params={params}>{async (slug) => {
+  return <HouseGate params={params} fallback={<HouseWithdrawalSkeleton />}>{async (slug) => {
     const player = await portalPlayer(slug);
     if (!player) return <PlayerLogin appearance={defaultAppearance(slug)} lead="Entrá con tu CI para pedir el retiro de tus premios." />;
     const account = await portalAccount(slug);

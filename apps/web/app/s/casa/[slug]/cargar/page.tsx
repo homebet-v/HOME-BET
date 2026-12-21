@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DepositWizard } from "@/components/deposit-wizard";
 import { HouseGate } from "@/components/house-gate";
+import { HouseDepositSkeleton } from "@/components/house-skeletons";
 import type { HouseDepositAccount } from "@/lib/deposit-account";
 import { submitDeposit } from "@/lib/house-operations-actions";
 import { houseBonuses } from "@/lib/house-operations";
@@ -12,7 +13,7 @@ export default function LoadPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ bono?: string | string[] }>;
 }) {
-  return <HouseGate params={params}>{async (slug) => {
+  return <HouseGate params={params} fallback={<HouseDepositSkeleton />}>{async (slug) => {
     const account = await portalAccount(slug);
     if (!account) return <Link className="inline-block p-4 underline" href={portalPath("/cuenta", (await portalPlayer(slug))?.base)}>Ingresá con una cuenta verificada para solicitar una carga</Link>;
     const { auth } = account.session;

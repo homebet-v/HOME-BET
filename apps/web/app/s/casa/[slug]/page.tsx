@@ -1,6 +1,7 @@
 import { CasinoLobby } from "@/components/casino-lobby";
 import { defaultAppearance } from "@/lib/appearance";
 import { HouseGate } from "@/components/house-gate";
+import { HouseHomeSkeleton } from "@/components/house-skeletons";
 import { MissingHouse } from "@/components/missing-house";
 import { houseLobbyBanners } from "@/lib/house-lobby-banners";
 import { casinoBySlug, publicHouseCatalog } from "@/lib/platform";
@@ -19,5 +20,5 @@ async function Lobby({ slug }: { slug: string }) {
 }
 
 export default function CasaHomePage({ params }: { params: Promise<{ slug: string }> }) {
-  return <HouseGate params={params}>{(slug) => <Lobby slug={slug} />}</HouseGate>;
+  return <HouseGate params={params} fallback={<HouseHomeSkeleton />}>{(slug) => <Lobby slug={slug} />}</HouseGate>;
 }

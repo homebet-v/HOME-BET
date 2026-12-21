@@ -1,5 +1,6 @@
 import { GameCatalog } from "@/components/game-catalog";
 import { HouseGate } from "@/components/house-gate";
+import { HouseGamesSkeleton } from "@/components/house-skeletons";
 import { MissingHouse } from "@/components/missing-house";
 import { casinoBySlug, publicHouseCatalog } from "@/lib/platform";
 
@@ -15,5 +16,5 @@ async function Games({ slug }: { slug: string }) {
 }
 
 export default function CasaGamesPage({ params }: { params: Promise<{ slug: string }> }) {
-  return <HouseGate params={params}>{(slug) => <Games slug={slug} />}</HouseGate>;
+  return <HouseGate params={params} fallback={<HouseGamesSkeleton />}>{(slug) => <Games slug={slug} />}</HouseGate>;
 }
