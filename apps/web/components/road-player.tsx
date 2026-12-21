@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadMultiplierBps, roadPayoutCents, type RoadRisk, type RoadSession } from "@homebet/proveedores/road-engine";
 import { advanceHouseRoad, loadHouseRoad, startHouseRoad, type HouseResult } from "@/lib/house-play-actions";
-import { DemoChipPicker } from "./demo-chip-picker";
 import { JokersGameHeader } from "./jokers-game-header";
 import { SkinSoundGlyph } from "./slot-skin-parts";
 import styles from "./road-player.module.css";
@@ -11,7 +10,6 @@ import styles from "./road-player.module.css";
 const number = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 const multiplier = new Intl.NumberFormat("es-PY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const riskLabels: Record<RoadRisk, string> = { easy: "Fácil", medium: "Medio", hard: "Difícil" };
-const chipAmounts = ROAD_BETS.map(cents => cents / 100);
 
 export function RoadPlayer({ onExit }: { onExit: () => void }) {
   const root = useRef<HTMLDivElement>(null);
@@ -28,15 +26,19 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   const [disconnected, setDisconnected] = useState(false);
   const [rules, setRules] = useState(false);
   const [sound, setSound] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const round = session?.round;
   const playing = round?.phase === "playing";
   const lost = round?.phase === "lost";
+  const settled = Boolean(round && round.phase !== "playing");
   const step = round?.step ?? 0;
   const chickenLane = lost ? step + 1 : step;
   const currentRisk = round?.risk ?? risk;
   const currentStake = round?.wagerCents ?? stake;
   const quote = step > 0 ? roadPayoutCents(currentStake, currentRisk, step) : 0;
   const canCollect = playing && step > 0;
+  const stakeIndex = ROAD_BETS.indexOf(stake);
+  const stakeDisabled = Boolean(playing) || busy || disconnected || settled || resetting;
   const displayRisk = playing || round?.phase === "lost" || round?.phase === "cashed" ? currentRisk : risk;
 
   const [roastedRoundId, setRoastedRoundId] = useState<string | null>(null);
@@ -52,15 +54,21 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     return () => window.clearTimeout(timer);
   }, [lost, round]);
 
-  // Back to the start line on its own, two seconds after the chicken gets roasted.
   useEffect(() => {
-    if (!lost || !round) return;
-    const roundId = round.id;
-    const timer = window.setTimeout(() => {
-      setSession(current => current && current.round?.id === roundId ? { ...current, round: null } : current);
-    }, 2000);
+    if (!settled) return;
+    const timer = window.setTimeout(() => setResetting(true), lost ? 2200 : 1500);
     return () => window.clearTimeout(timer);
-  }, [lost, round]);
+  }, [settled, lost, round?.id]);
+
+  useEffect(() => {
+    if (!resetting) return;
+    const reset = window.setTimeout(() => {
+      setSession(current => current && current.round?.phase !== "playing" ? { ...current, round: null } : current);
+      road.current?.scrollTo({ left: 0, behavior: "instant" });
+    }, 200);
+    const reveal = window.setTimeout(() => setResetting(false), 900);
+    return () => { window.clearTimeout(reset); window.clearTimeout(reveal); };
+  }, [resetting]);
 
   function toggleSound() {
     if (sound) { setSound(false); return; }
@@ -114,26 +122,29 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     previousLane.current = { roundId: round?.id, lane: chickenLane };
     let jump: Animation | undefined;
-    if (previous && previous.roundId === round?.id && chickenLane === previous.lane + 1 && !reducedMotion) {
+    if (previous && (previous.roundId === round?.id || previous.lane === 0) && chickenLane === previous.lane + 1 && !reducedMotion) {
       jump = chicken.current?.animate([
         { transform: "translateX(-50%)" },
-        { transform: "translateX(-50%) translateY(-20px)", offset: .25 },
-        { transform: "translateX(-50%) translateY(-28px)", offset: .5 },
-        { transform: "translateX(-50%) translateY(-20px)", offset: .75 },
+        { transform: "translateX(-50%) scale(1.12, .84)", offset: .14, easing: "ease-out" },
+        { transform: "translateX(-50%) translateY(-12px) rotate(5deg) scale(.92, 1.11)", offset: .25, easing: "ease-out" },
+        { transform: "translateX(-50%) translateY(-33px) rotate(3deg)", offset: .49, easing: "ease-in" },
+        { transform: "translateX(-50%) translateY(-11px) rotate(-3deg) scale(.95, 1.06)", offset: .72, easing: "ease-in" },
+        { transform: "translateX(-50%) scale(1.16, .79)", offset: .83, easing: "ease-out" },
+        { transform: "translateX(-50%) scale(.98, 1.03)", offset: .94 },
         { transform: "translateX(-50%)" },
-      ], { duration: 340, easing: "linear" });
+      ], { duration: 470, easing: "linear" });
     }
     if (element && cell) {
       element.scrollTo({
         left: cell.offsetLeft - (element.clientWidth - cell.offsetWidth) / 2,
-        behavior: reducedMotion ? "instant" : "smooth",
+        behavior: reducedMotion || chickenLane === 0 ? "instant" : "smooth",
       });
     }
     return () => jump?.cancel();
   }, [chickenLane, round?.id, session === null]);
 
   async function perform(operation: () => Promise<HouseResult<RoadSession>>) {
-    if (busyLock.current) return;
+    if (busyLock.current || resetting || settled) return;
     busyLock.current = true;
     setBusy(true);
     setError("");
@@ -141,7 +152,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
       const result = await operation();
       if (!result.ok) throw new Error(result.message);
       const nextRound = result.state.round;
-      if (nextRound && round?.id === nextRound.id && (round.step !== nextRound.step || round.phase !== nextRound.phase)) {
+      if (nextRound && (round?.id !== nextRound.id || round.step !== nextRound.step || round.phase !== nextRound.phase)) {
         playRoundSound(nextRound.phase);
       }
       setSession(result.state);
@@ -174,7 +185,12 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     <button type="button" onClick={onExit}>Volver</button>
   </div>;
 
-  return <div ref={root} className={styles.game}>
+  return <div ref={root} className={styles.game} data-resetting={resetting}>
+    {resetting && <div className={styles.returnScreen} role="status">
+      <img src="/images/games/chicken-road-1-chicken.webp" alt="" />
+      <strong>Volviendo a la salida…</strong>
+      <div className={styles.returnProgress} aria-hidden="true"><span /></div>
+    </div>}
     <JokersGameHeader player={root} balance={number.format(session.balance / 100)} demo={false} onBack={onExit}>
       <button type="button" aria-label={sound ? "Silenciar sonido" : "Activar sonido"} aria-pressed={sound} onClick={toggleSound}><SkinSoundGlyph sound={sound} /></button>
       <button type="button" aria-label="Información del juego" aria-expanded={rules} onClick={() => setRules(value => !value)}>i</button>
@@ -202,26 +218,40 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
         </div>
       </div>
     </div>
-    <div className={styles.summary} aria-live="polite">
-      {round?.phase === "lost" ? <><span>Fin de la ronda</span><strong className={styles.loss}>Apuesta perdida</strong></>
-        : round?.phase === "cashed" ? <><span>Cobrado</span><strong>{number.format(round.payoutCents / 100)} fichas</strong></>
-        : <><span>{playing ? "Cobro disponible" : "Próximo cruce"}</span><strong>{playing ? number.format(quote / 100) + " fichas" : `×${multiplier.format(roadMultiplierBps(risk, 1) / 10000)}`}</strong></>}
-    </div>
     <div className={styles.controls}>
       <div className={styles.risks} role="group" aria-label="Dificultad">
-        {(Object.keys(ROAD_RISKS) as RoadRisk[]).map(value => <button key={value} type="button" disabled={Boolean(playing) || busy || disconnected}
+        {(Object.keys(ROAD_RISKS) as RoadRisk[]).map(value => <button key={value} type="button" disabled={stakeDisabled}
           aria-pressed={(playing ? currentRisk : risk) === value} onClick={() => setRisk(value)}>{riskLabels[value]}</button>)}
       </div>
-      <DemoChipPicker options={chipAmounts} value={(playing ? currentStake : stake) / 100} balance={session.balance / 100}
-        disabled={Boolean(playing) || busy || disconnected} onChange={value => setStake(value * 100)} unit="fichas" />
+      <div className={styles.stakeControl}>
+        <button type="button" aria-label="Reducir apuesta" disabled={stakeDisabled || stakeIndex <= 0}
+          onClick={() => setStake(ROAD_BETS[stakeIndex - 1])}>−</button>
+        <label className={styles.stakeValue}>
+          <span>Apuesta</span>
+          <select aria-label="Apuesta en fichas" value={playing ? currentStake : stake} disabled={stakeDisabled}
+            onChange={event => setStake(Number(event.target.value))}>
+            {ROAD_BETS.map(amount => <option key={amount} value={amount} disabled={amount > session.balance && amount !== (playing ? currentStake : stake)}>{number.format(amount / 100)}</option>)}
+          </select>
+        </label>
+        <button type="button" aria-label="Aumentar apuesta" disabled={stakeDisabled || stakeIndex >= ROAD_BETS.length - 1 || ROAD_BETS[stakeIndex + 1] > session.balance}
+          onClick={() => setStake(ROAD_BETS[stakeIndex + 1])}>+</button>
+      </div>
+      <div className={styles.summary} aria-live="polite">
+        {round?.phase === "lost" ? <><span>Fin de la ronda</span><strong className={styles.loss}>Apuesta perdida</strong></>
+          : round?.phase === "cashed" ? <><span>Cobrado</span><strong>{number.format(round.payoutCents / 100)} fichas</strong></>
+          : <><span>Ganancia disponible</span><strong>{number.format(playing ? quote / 100 : 0)} fichas</strong></>}
+      </div>
       {error && <p className={styles.error} role="status">{error}</p>}
-      {disconnected ? <button type="button" className={styles.advance} disabled={busy} onClick={() => void perform(loadHouseRoad)}>Reconectar</button>
-        : playing && round ? <div className={styles.buttons}>
-          <button type="button" className={styles.collect} disabled={!canCollect || busy} onClick={() => void perform(() => advanceHouseRoad(round.id, step, true))}>Cobrar</button>
-          <button type="button" className={styles.advance} disabled={busy} onClick={() => void perform(() => advanceHouseRoad(round.id, step, false))}>{busy ? "Cruzando…" : "Avanzar"}</button>
-        </div> : <button type="button" className={styles.advance} disabled={busy || stake > session.balance} onClick={start}>
-          {busy ? "Preparando…" : "Iniciar cruce"}
-        </button>}
+      {disconnected ? <button type="button" className={styles.advance} disabled={busy || settled || resetting} onClick={() => void perform(loadHouseRoad)}>Reconectar</button>
+        : <div className={styles.buttons}>
+          <button type="button" className={styles.collect} disabled={!canCollect || busy} onClick={() => { if (round) void perform(() => advanceHouseRoad(round.id, step, true)); }}>
+            Cobrar <small>{number.format(playing ? quote / 100 : 0)}</small>
+          </button>
+          <button type="button" className={styles.advance} aria-busy={busy} disabled={busy || settled || resetting || (!playing && stake > session.balance)}
+            onClick={() => { if (playing && round) void perform(() => advanceHouseRoad(round.id, step, false)); else start(); }}>
+            {busy ? "Cruzando…" : "Avanzar"} <span aria-hidden="true">➜</span>
+          </button>
+        </div>}
     </div>
   </div>;
 }

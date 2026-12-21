@@ -8,7 +8,7 @@ import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, 
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
 import { canCashOutMines, cashOutMines, MINES_BOARD_SIZE, MINES_HOUSE_BETS, MINES_OPTIONS, minesRoundView, openMinesRound, revealMinesCell, type MineCount, type MinesRound, type MinesSessionView } from "@homebet/proveedores/mines-engine";
 import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadRoll, type RoadRisk, type RoadSession } from "@homebet/proveedores/road-engine";
-import { authenticatedUser, playerAccount, recentPlayerId } from "./platform";
+import { authenticatedUser, playerAccount, playerHouseSession, recentPlayerId } from "./platform";
 import { supabaseRequest } from "./supabase";
 import { slotEngineProfile } from "./slot-engine-profile";
 import {
@@ -498,12 +498,14 @@ export async function playHouseRoulette(slug: string, roundId: string, bets: rea
   }
 }
 
-async function roadOperation(operation: "load" | "start" | "advance" | "collect", roundId: string | null,
+async function roadOperation(operation: "load" | "start_advance" | "advance" | "collect", roundId: string | null,
   expectedStep: number | null, wagerCents: number | null, risk: RoadRisk | null): Promise<HouseResult<RoadSession>> {
   try {
-    const ready = await playerGame("cruce-dorado");
-    if (!ready.ok) return ready;
-    const { account, game } = ready;
+    const house = await surfaceSlug();
+    if (!house) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const [account, game] = await Promise.all([playerHouseSession(house), publishedGame(house, "cruce-dorado")]);
+    if (!account?.session.profile.verified_at) return fail("Ingresá con tu cuenta verificada para jugar.");
+    if (!game || game.casinoId !== account.casino.id) return fail("Este juego no está habilitado en la casa.");
     const state = await serviceRpc("apply_house_road_round", {
       target_casino: account.casino.id,
       target_player: account.session.profile.id,
@@ -514,7 +516,7 @@ async function roadOperation(operation: "load" | "start" | "advance" | "collect"
       expected_step: expectedStep,
       wager_cents: wagerCents,
       risk_level: risk,
-      roll: operation === "advance" ? roadRoll() : null,
+      roll: operation === "advance" || operation === "start_advance" ? roadRoll() : null,
     }) as RoadSession;
     return { ok: true, state };
   } catch (error) {
@@ -528,7 +530,7 @@ export async function loadHouseRoad(): Promise<HouseResult<RoadSession>> {
 
 export async function startHouseRoad(roundId: string, wagerCents: number, risk: RoadRisk): Promise<HouseResult<RoadSession>> {
   if (!uuid.test(roundId) || !ROAD_BETS.includes(wagerCents) || !Object.hasOwn(ROAD_RISKS, risk)) return fail("Apuesta no permitida.");
-  return roadOperation("start", roundId, null, wagerCents, risk);
+  return roadOperation("start_advance", roundId, null, wagerCents, risk);
 }
 
 export async function advanceHouseRoad(roundId: string, step: number, collect: boolean): Promise<HouseResult<RoadSession>> {
