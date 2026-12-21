@@ -17,7 +17,7 @@
   padding: .16rem .45rem;
   border: 1px solid #bd9254;
   border-radius: .58rem;
-  background: linear-gradient(#183b2b, #091f16);
+  background: var(--demo-chip-picker-background, linear-gradient(#183b2b, #091f16));
   color: #fff0cb;
   font: 700 .78rem / 1.15 Georgia, serif;
   cursor: pointer;
@@ -46,7 +46,7 @@
   overflow: auto;
   border: 1px solid #d6ae68;
   border-radius: .9rem;
-  background: radial-gradient(ellipse at top, #22503a, #0b2319 72%);
+  background: var(--demo-chip-dialog-background, radial-gradient(ellipse at top, #22503a, #0b2319 72%));
   box-shadow: 0 14px 50px #000b, inset 0 0 0 2px #d1a05b30;
   color: #fff0cb;
 }

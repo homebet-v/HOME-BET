@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
+import "./jokers-game-header.css";
 
 export function JokersGameHeader({ player, balance, demo, onBack, children }: {
   player: RefObject<HTMLDivElement | null>;

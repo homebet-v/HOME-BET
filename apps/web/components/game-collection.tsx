@@ -31,6 +31,7 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
     return game ? [game] : [];
   });
   featured.unshift(...demoTiles.filter(game => !featuredSlugs.includes(game.slug)));
+  const mines = games.filter((game) => game.category === "mines" && game.runtime === "mines");
   function tile(game: CollectionGame, section: string) {
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);
@@ -58,6 +59,7 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
   }
   return <div className="house-game-collection space-y-7 p-4 sm:p-5">
     {featured.length > 0 ? <section><h3 className="mb-3 text-sm font-semibold" style={headingStyle}>Destacados de la casa</h3><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{featured.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "featured")}</div>)}</div></section>
-      : <p className="py-6 text-xs text-[color:var(--lobby-muted)]">No hay juegos destacados para esta selección.</p>}
+      : mines.length === 0 && <p className="py-6 text-xs text-[color:var(--lobby-muted)]">No hay juegos destacados para esta selección.</p>}
+    {mines.length > 0 && <section><h3 className="mb-3 text-sm font-semibold" style={headingStyle}>Minas</h3><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{mines.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "mines")}</div>)}</div></section>}
   </div>;
 }

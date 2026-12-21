@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { rollDice, rollSevenUpDown, SEVEN_CHOICES } from "./dice-engine.ts";
 import { dropPlinko, playPlinko, plinkoMultipliers, plinkoSlotProbabilities, PLINKO_MULTIPLIERS, PLINKO_ROWS, PLINKO_RISKS, PLINKO_ROW_OPTIONS } from "./plinko-engine.ts";
-import { canCashOutMines, cashOutMines, minesQuote, MINES_BOARD_SIZE, MINES_OPTIONS, openMinesRound, revealMinesCell, type MineCount } from "./mines-engine.ts";
+import { canCashOutMines, cashOutMines, minesQuote, minesRoundView, MINES_BOARD_SIZE, MINES_OPTIONS, MINES_HOUSE_BETS, openMinesRound, revealMinesCell, type MineCount } from "./mines-engine.ts";
 import { cardCashOutValue, cardOdds, collectCardRound, openCardRound, predictCard, type CardRound } from "./higher-lower-engine.ts";
 
 test("Dados resuelve los 36 resultados para ambos rangos y devuelve la ficha con siete", () => {
@@ -92,6 +92,30 @@ test("Minas paga la apuesta máxima sin perder precisión", () => {
   for (let cell = 8; cell < MINES_BOARD_SIZE; cell++) round = revealMinesCell(round, cell);
   assert.equal(round.phase, "cashed");
   assert.equal(round.payoutCents, Number(10_000_000n * 9_700n * 1_081_575n / 10_000n));
+});
+
+test("Minas oculta las posiciones durante la ronda y conserva el cálculo entero del cobro de la casa", () => {
+  for (const count of MINES_OPTIONS) {
+    for (const wager of MINES_HOUSE_BETS) {
+      let round = openMinesRound(wager, count, () => 0);
+      assert.equal(minesRoundView("round", round).mines, null);
+      for (let cell = count; cell < MINES_BOARD_SIZE; cell++) {
+        round = revealMinesCell(round, cell);
+        const view = minesRoundView("round", round);
+        const gems = round.gems.length;
+        let possible = 1n, surviving = 1n;
+        for (let i = 0; i < count; i++) {
+          possible *= BigInt(MINES_BOARD_SIZE - i);
+          surviving *= BigInt(MINES_BOARD_SIZE - gems - i);
+        }
+        const payout = BigInt(wager) * (9700n * possible / surviving) / 10000n;
+        assert.equal(view.quote.payoutCents, Number(payout));
+        assert.equal(view.mineCount, count);
+        if (round.phase === "playing") assert.equal(view.mines, null);
+        else assert.deepEqual(view.mines, round.mines);
+      }
+    }
+  }
 });
 
 test("Mayor o menor usa un mazo único y conserva el progreso en un empate", () => {

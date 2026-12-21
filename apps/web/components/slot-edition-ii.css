@@ -121,63 +121,6 @@
   background: linear-gradient(180deg, #13091efa, #1e0c2fe8);
 }
 
-.jokers-game-island {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(4px, 1.3vw, 8px);
-  max-width: 100%;
-  padding: 3px 4px;
-  border: 1px solid #a52cff;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #381158, #1e0a33);
-  box-shadow: 0 0 12px #961aff66, 0 3px 8px #0009;
-}
-
-.jokers-game-brand {
-  width: clamp(64px, 17vw, 100px);
-  min-width: 0;
-  height: 28px;
-  object-fit: contain;
-}
-
-.jokers-game-balance {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #fff5ff;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-
-.jokers-game-balance svg {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: #f7ca69;
-}
-
-.jokers-game-balance small {
-  display: block;
-  margin-bottom: 2px;
-  color: #e6b9fb;
-  font-size: 8px;
-  text-transform: uppercase;
-}
-
-.jokers-game-balance strong { font-size: clamp(13px, 3.1vw, 17px); }
-
-.jokers-game-island > button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: clamp(32px, 9vw, 36px);
-  height: clamp(32px, 9vw, 36px);
-  border-radius: 50%;
-}
-
-.jokers-game-island > button,
 .jokers-auto-counts label > span,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > button,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-auto-start,
@@ -194,7 +137,6 @@
   font-weight: 700;
 }
 
-.jokers-game-island > button:hover,
 .jokers-auto-counts label:hover > span,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > button:hover,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-auto-start:hover,
@@ -207,12 +149,10 @@
   box-shadow: inset 0 0 8px #edbbff55, 0 0 8px #a52cff66;
 }
 
-.jokers-game-island > button:focus-visible,
 .jokers-auto-counts input:focus-visible + span,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-bonus-prize > button:focus-visible,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-auto-start:focus-visible,
 .slot-player[data-game-theme="bufon-de-onix"] .slot-edition-rule-tabs > button:focus-visible { outline: 2px solid #ffe197; outline-offset: 2px; }
-.jokers-game-island > button svg { width: 19px; height: 19px; }
 
 .jokers-auto-counts > legend {
   margin: 0 auto 6px;
@@ -333,12 +273,6 @@
   box-shadow: 0 0 6px #a52cff66;
 }
 
-.jokers-game-notice {
-  flex-basis: 100%;
-  color: #ffd6e5;
-  font-size: 12px;
-  text-align: center;
-}
 
 .slot-player[data-game="clover-fest"] .jokers-game-header {
   background: transparent;

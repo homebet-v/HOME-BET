@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
-  canCashOutMines, cashOutMines, minesQuote, MINES_BOARD_SIZE, MINES_CASHOUT_INTERVAL, MINES_OPTIONS, openMinesRound, revealMinesCell,
-  type MineCount, type MinesRound,
+  cashOutMines, MINES_BOARD_SIZE, MINES_CASHOUT_INTERVAL, MINES_HOUSE_BETS, MINES_OPTIONS, minesRoundView, openMinesRound, revealMinesCell,
+  type MineCount, type MinesRound, type MinesRoundView, type MinesSessionView,
 } from "@homebet/proveedores/mines-engine";
 import { DEMO_CHIP_AMOUNTS, DemoChipPicker } from "./demo-chip-picker";
+import { JokersGameHeader } from "./jokers-game-header";
+import { collectHouseMines, loadHouseMines, revealHouseMines, startHouseMines, type HouseResult } from "@/lib/house-play-actions";
 import styles from "./mines-demo.module.css";
 
 const STARTING_BALANCE = 50_000_000;
@@ -17,13 +19,13 @@ const multiplier = new Intl.NumberFormat("es-PY", { minimumFractionDigits: 2, ma
 const percent = new Intl.NumberFormat("es-PY", { style: "percent", maximumFractionDigits: 1 });
 const mineLabels = { 3: "Bajo", 5: "Medio", 8: "Alto" };
 
-type Session = { balance: number; round: MinesRound | null; history: readonly MinesRound[] };
+type Session = MinesSessionView;
 
 function newSession(): Session {
   return { balance: STARTING_BALANCE, round: null, history: [] };
 }
 
-function settleRound(session: Session, round: MinesRound): Session {
+function settleRound(session: Session, round: MinesRoundView): Session {
   if (round.phase === "playing") return { ...session, round };
   return {
     round,
@@ -32,17 +34,17 @@ function settleRound(session: Session, round: MinesRound): Session {
   };
 }
 
-function cellAppearance(round: MinesRound | null, cell: number) {
+function cellAppearance(round: MinesRoundView | null, cell: number) {
   if (!round) return "sealed";
   if (round.gems.includes(cell)) return "gem";
   if (round.phase === "playing") return "sealed";
   if (round.hit === cell) return "hit";
-  return round.mines.includes(cell) ? "mine" : "safe";
+  return round.mines?.includes(cell) ? "mine" : "safe";
 }
 
 const cellLabels = { sealed: "cerrada", gem: "gema encontrada", hit: "mina activada", mine: "mina", safe: "gema sin recoger" };
 
-function RoundAlert({ round }: { round: MinesRound }) {
+function RoundAlert({ round, unit }: { round: MinesRoundView; unit: string }) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(false), 2_300);
@@ -51,21 +53,28 @@ function RoundAlert({ round }: { round: MinesRound }) {
 
   if (!visible) return null;
   const won = round.phase === "cashed";
-  const completed = round.gems.length + round.mines.length === MINES_BOARD_SIZE;
+  const completed = round.gems.length + round.mineCount === MINES_BOARD_SIZE;
   return (
     <div className={styles.roundAlert} data-outcome={won ? "win" : "loss"}>
       <i aria-hidden="true" />
       <strong>{won ? (completed ? "¡Bóveda completa!" : "¡Cobro confirmado!") : "Encontraste una mina"}</strong>
       {won ? (
-        <><span>Cobraste {credits.format(round.payoutCents / 100)} cr.</span>
-          <b>Neto {signed.format((round.payoutCents - round.wagerCents) / 100)} cr.</b></>
-      ) : <span>Perdiste {credits.format(round.wagerCents / 100)} cr. en esta ronda.</span>}
+        <><span>Cobraste {credits.format(round.payoutCents / 100)} {unit}</span>
+          <b>Neto {signed.format((round.payoutCents - round.wagerCents) / 100)} {unit}</b></>
+      ) : <span>Perdiste {credits.format(round.wagerCents / 100)} {unit} en esta ronda.</span>}
     </div>
   );
 }
 
-export function MinesDemo() {
-  const [session, setSession] = useState(newSession);
+export function MinesDemo({ onExit, house = false, initialSession }: { onExit?: () => void; house?: boolean; initialSession?: MinesSessionView } = {}) {
+  const router = useRouter();
+  const player = useRef<HTMLDivElement>(null);
+  const [session, setSession] = useState<Session>(() => initialSession ?? (house ? { balance: 0, round: null, history: [] } : newSession()));
+  const demoRound = useRef<MinesRound | null>(null);
+  const [ready, setReady] = useState(!house || !!initialSession);
+  const [busy, setBusy] = useState(house && !initialSession);
+  const [error, setError] = useState("");
+  const requestLock = useRef(house && !initialSession);
   const [stake, setStake] = useState(MIN_WAGER_CENTS);
   const [mineCount, setMineCount] = useState<MineCount>(MINES_OPTIONS[0]);
   const [sound, setSound] = useState(false);
@@ -75,14 +84,27 @@ export function MinesDemo() {
   const action = useRef<HTMLButtonElement>(null);
   const { balance, round, history } = session;
   const playing = round?.phase === "playing";
-  const quote = round ? minesQuote(round) : null;
+  const quote = round?.quote ?? null;
   const found = round?.gems.length ?? 0;
-  const affordable = stake <= balance;
-  const activeMineCount = round?.mines.length ?? mineCount;
-  const canCollect = !!round && canCashOutMines(round);
+  const affordable = ready && stake <= balance;
+  const activeMineCount = round?.mineCount ?? mineCount;
+  const canCollect = round?.canCollect ?? false;
+  const unit = house ? "fichas" : "cr.";
   const untilCollect = Math.min(MINES_CASHOUT_INTERVAL - found % MINES_CASHOUT_INTERVAL, MINES_BOARD_SIZE - activeMineCount - found);
 
   useEffect(() => () => { void audio.current?.close().catch(() => undefined); }, []);
+  useEffect(() => {
+    if (!house || initialSession) return;
+    let alive = true;
+    void loadHouseMines().then(result => {
+      if (!alive) return;
+      if (result.ok) { setSession(result.state); setReady(true); }
+      else setError(result.message);
+    }).catch(() => { if (alive) setError("No se pudo consultar el saldo."); }).finally(() => {
+      if (alive) { requestLock.current = false; setBusy(false); }
+    });
+    return () => { alive = false; };
+  }, [house, initialSession]);
   useEffect(() => {
     const focused = document.activeElement;
     if (playing && focused === action.current) {
@@ -117,26 +139,61 @@ export function MinesDemo() {
     tone.stop(now + duration + 0.01);
   }
 
+  async function requestHouse(operation: () => Promise<HouseResult<MinesSessionView>>, withSound = false) {
+    if (requestLock.current) return;
+    requestLock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await operation();
+      if (!result.ok) throw new Error(result.message);
+      setSession(result.state);
+      setReady(true);
+      if (withSound && result.state.round) playSound(result.state.round.phase === "playing" ? "gem" : result.state.round.phase);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo cerrar la jugada.");
+      try {
+        const confirmed = await loadHouseMines();
+        if (!confirmed.ok) throw new Error(confirmed.message);
+        setSession(confirmed.state);
+        setReady(true);
+      } catch { setReady(false); }
+    } finally {
+      requestLock.current = false;
+      setBusy(false);
+    }
+  }
+
   function begin() {
-    if (playing || !affordable) return;
+    if (playing || !affordable || busy) return;
+    const id = crypto.randomUUID();
+    if (house) { void requestHouse(() => startHouseMines(id, stake, mineCount)); return; }
+    if (demoRound.current?.phase === "playing") return;
     const next = openMinesRound(stake, mineCount);
+    demoRound.current = next;
     setSession((current) => current.round?.phase === "playing" || stake > current.balance
       ? current
-      : { ...current, balance: current.balance - stake, round: next });
+      : { ...current, balance: current.balance - stake, round: minesRoundView(id, next) });
   }
 
   function reveal(cell: number) {
-    if (!round || !playing || round.gems.includes(cell)) return;
-    const next = revealMinesCell(round, cell);
+    if (!round || !playing || round.gems.includes(cell) || busy || !ready) return;
+    if (house) { void requestHouse(() => revealHouseMines(round.id, cell), true); return; }
+    if (!demoRound.current) return;
+    const next = revealMinesCell(demoRound.current, cell);
+    demoRound.current = next;
     playSound(next.phase === "playing" ? "gem" : next.phase);
-    setSession((current) => current.round === round ? settleRound(current, next) : current);
+    setSession((current) => current.round?.id === round.id && current.round.phase === "playing" ? settleRound(current, minesRoundView(round.id, next)) : current);
   }
 
   function collect() {
-    if (!round || !canCollect) return;
-    const next = cashOutMines(round);
+    if (!round || !canCollect || busy || !ready) return;
+    if (house) { void requestHouse(() => collectHouseMines(round.id), true); return; }
+    if (!demoRound.current) return;
+    const next = cashOutMines(demoRound.current);
+    demoRound.current = next;
     playSound("cashed");
-    setSession((current) => current.round === round ? settleRound(current, next) : current);
+    setSession((current) => current.round?.id === round.id && current.round.phase === "playing" ? settleRound(current, minesRoundView(round.id, next)) : current);
   }
 
   function chooseMines(count: MineCount) {
@@ -145,7 +202,8 @@ export function MinesDemo() {
   }
 
   function reset() {
-    if (playing) return;
+    if (playing || house) return;
+    demoRound.current = null;
     setSession(newSession());
     setStake(MIN_WAGER_CENTS);
     setMineCount(MINES_OPTIONS[0]);
@@ -153,10 +211,8 @@ export function MinesDemo() {
   }
 
   return (
-    <div className={styles.game} data-mobile-demo>
-      <header className={styles.hud}>
-        <Link href="/juegos" className={styles.back}><span aria-hidden="true">‹</span> Taller</Link>
-        <div className={styles.balance}><span>Saldo de práctica</span><strong>{credits.format(balance / 100)} <small>cr.</small></strong></div>
+    <div ref={player} className={styles.game} data-mobile-demo data-house-window={onExit ? true : undefined}>
+      <JokersGameHeader player={player} balance={ready ? credits.format(balance / 100) : "—"} demo={!house} onBack={onExit ?? (() => router.push("/juegos"))}>
         <button type="button" aria-expanded={panel === "rules"} aria-controls="mines-rules" aria-label="Cómo se juega"
           onClick={() => setPanel(panel === "rules" ? null : "rules")}><span className={styles.infoIcon} aria-hidden="true">i</span></button>
         <button type="button" aria-pressed={sound} aria-label="Sonido" onClick={toggleSound}>
@@ -164,12 +220,12 @@ export function MinesDemo() {
         </button>
         <button type="button" aria-expanded={panel === "history"} aria-controls="mines-history" aria-label="Historial de rondas"
           onClick={() => setPanel(panel === "history" ? null : "history")}><span className={styles.historyIcon} aria-hidden="true" /></button>
-      </header>
+      </JokersGameHeader>
 
       <section id="mines-rules" className={styles.popover} hidden={panel !== "rules"}>
         <h2>Cómo se juega</h2>
         <ol>
-          <li>Elegí cuántas minas esconder y cuántos créditos apostar.</li>
+          <li>Elegí cuántas minas esconder y cuántas {house ? "fichas" : "fichas de práctica"} apostar.</li>
           <li>Abrí casillas. Cada gema aumenta el cobro. Una mina termina la ronda y perdés la apuesta.</li>
           <li>Podés cobrar al encontrar 5, 10, 15 o 20 gemas. Si encontrás todas las gemas del tablero, la bóveda paga automáticamente.</li>
         </ol>
@@ -183,9 +239,9 @@ export function MinesDemo() {
             <tbody>{history.map((entry, index) => {
               const net = entry.payoutCents - entry.wagerCents;
               return <tr key={index}>
-                <td>{entry.mines.length}</td><td>{entry.gems.length}</td>
-                <td>{credits.format(entry.wagerCents / 100)} cr.</td>
-                <td data-net={Math.sign(net)}>{signed.format(net / 100)} cr.</td>
+                <td>{entry.mineCount}</td><td>{entry.gems.length}</td>
+                <td>{credits.format(entry.wagerCents / 100)} {unit}</td>
+                <td data-net={Math.sign(net)}>{signed.format(net / 100)} {unit}</td>
               </tr>;
             })}</tbody>
           </table>
@@ -193,11 +249,10 @@ export function MinesDemo() {
       </section>
 
       <div className={styles.title}>
-        <h1><span>Bóveda</span> <span>de Jade</span></h1>
         <span className={styles.divider} aria-hidden="true"><i /></span>
       </div>
       <div className={styles.alertLayer} role="status" aria-atomic="true">
-        {round && !playing && <RoundAlert round={round} />}
+        {round && !playing && <RoundAlert key={round.id} round={round} unit={unit} />}
       </div>
 
       <div className={styles.layout}>
@@ -209,7 +264,7 @@ export function MinesDemo() {
           <div ref={grid} className={styles.grid} role="group" aria-label="Casillas de la bóveda">
             {Array.from({ length: MINES_BOARD_SIZE }, (_, cell) => {
               const appearance = cellAppearance(round, cell);
-              const open = playing && appearance === "sealed";
+              const open = ready && !busy && playing && appearance === "sealed";
               return (
                 <button key={cell} type="button" className={styles.cell} data-cell={appearance}
                   aria-label={`Casilla ${cell + 1}, ${cellLabels[appearance]}`}
@@ -230,7 +285,7 @@ export function MinesDemo() {
 
         <section className={styles.console} aria-label="Controles de Minas">
           <div className={styles.settings} hidden={playing}>
-            <fieldset disabled={playing}>
+            <fieldset disabled={playing || busy || !ready}>
               <legend>Minas ocultas</legend>
               <div className={styles.mineChoices}>
                 {MINES_OPTIONS.map((count) => (
@@ -240,28 +295,30 @@ export function MinesDemo() {
                 ))}
               </div>
             </fieldset>
-            <DemoChipPicker options={DEMO_CHIP_AMOUNTS} value={stake / 100} balance={balance / 100} disabled={!!playing}
+            <DemoChipPicker options={house ? MINES_HOUSE_BETS.map(amount => amount / 100) : DEMO_CHIP_AMOUNTS} value={stake / 100} balance={balance / 100} disabled={!!playing || busy || !ready} unit={house ? "fichas" : "créditos"}
               onChange={(amount) => setStake(amount * 100)} />
           </div>
           {playing && quote && (
             <div className={styles.payout} data-ready={canCollect}>
-              <div><span>Cobro disponible</span><strong>{canCollect ? credits.format(quote.payoutCents / 100) : "—"} <small>cr.</small></strong></div>
+              <div><span>Cobro disponible</span><strong>{canCollect ? credits.format(quote.payoutCents / 100) : "—"} <small>{unit}</small></strong></div>
               <div className={styles.rate}><strong>{canCollect ? `${multiplier.format(quote.multiplier)}×` : "—"}</strong>
                 <span>{percent.format(quote.nextSafeProbability)} de hallar gema</span></div>
             </div>
           )}
           {playing ? (
-            <button ref={action} type="button" className={styles.primary} aria-disabled={!canCollect} onClick={collect}>
-              {canCollect && quote ? `Cobrar ${credits.format(quote.payoutCents / 100)} cr.` : "Cobrar"}
+            <button ref={action} type="button" className={styles.primary} aria-disabled={!ready || busy || !canCollect} onClick={collect}>
+              {busy ? "Minando…" : canCollect && quote ? `Cobrar ${credits.format(quote.payoutCents / 100)} ${unit}` : "Cobrar"}
             </button>
           ) : (
-            <button ref={action} type="button" className={styles.primary} aria-disabled={!affordable} onClick={begin}>
-              {round ? "Abrir otra bóveda" : "Abrir bóveda"}
+            <button ref={action} type="button" className={styles.primary} aria-disabled={!affordable || busy} onClick={begin}>
+              {busy ? (ready ? "Minando…" : "Consultando saldo…") : round ? "Abrir otra mina" : "Abrir mina"}
             </button>
           )}
           <div className={styles.footer}>
-            {!playing && !affordable && <p role="status">{balance < MIN_WAGER_CENTS ? "Reiniciá la demo para recuperar el saldo." : "Elegí una apuesta más baja para seguir."}</p>}
-            <button type="button" disabled={playing} onClick={reset}>↻ Reiniciar demo</button>
+            {error && <p role="alert">{error}</p>}
+            {!playing && ready && !affordable && <p role="status">{balance < MIN_WAGER_CENTS ? (house ? "No tenés fichas suficientes. Cargá saldo para seguir." : "Reiniciá la demo para recuperar el saldo.") : "Elegí una apuesta más baja para seguir."}</p>}
+            {house && !ready && !busy && <button type="button" onClick={() => void requestHouse(loadHouseMines)}>Volver a consultar saldo</button>}
+            {!house && <button type="button" disabled={playing} onClick={reset}>↻ Reiniciar demo</button>}
           </div>
         </section>
       </div>

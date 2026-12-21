@@ -6,7 +6,7 @@ import { GameEntry } from "@/components/game-entry";
 import { NavIcon } from "@/components/nav-icon";
 import { providers, type CatalogGame } from "@/lib/game-library";
 
-const categoryNames = { slots: "Slots", roulette: "Ruleta", cards: "Cartas", instant: "Instantáneos" };
+const categoryNames = { slots: "Slots", roulette: "Ruleta", cards: "Cartas", instant: "Instantáneos", mines: "Minas" };
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function FilterRibbon({ label, options, value, onChange }: { label: string; options: string[][]; value: string; onChange: (value: string) => void }) {

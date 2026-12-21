@@ -25,6 +25,12 @@ const festProfile = {
   spin: (session: classic.SlotSession, bet: number, rtp: number) =>
     classic.spin(session, bet, rtp, classic.secureRandomInt, undefined, 0, jokersBets),
 };
+const buffaloProfile = {
+  ...editionIIProfile,
+  bets: jokersBets,
+  spin: (session: classic.SlotSession, bet: number, rtp: number) =>
+    editionII.spin(session, bet, rtp, wideRandomInt, jokersBets),
+};
 const jokersProfile = {
   ...editionIIProfile,
   bets: jokersBets,
@@ -64,6 +70,7 @@ export const pilotMechanics = {
 } as const;
 export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug" | "themeSlug">, iceChoice = 0, olympusPreview = false) {
   if (game.slug === "clover-fest") return festProfile;
+  if (game.slug === "buffalo-thunder-ii") return buffaloProfile;
   if (game.engine === "5x5") return editionIIIProfile;
   if (game.engine === "5x3") {
     if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return game.slug === "jokers-swells-cash" ? jokersCashProfile : jokersProfile;

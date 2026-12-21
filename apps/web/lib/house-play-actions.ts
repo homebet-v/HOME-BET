@@ -6,6 +6,7 @@ import { slotDemoOnlyGames, slotGameBySlug } from "@homebet/proveedores/catalog"
 import { isCashJackpotTrigger } from "@homebet/proveedores/jokers-cash-jackpot";
 import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
+import { canCashOutMines, cashOutMines, MINES_BOARD_SIZE, MINES_HOUSE_BETS, MINES_OPTIONS, minesRoundView, openMinesRound, revealMinesCell, type MineCount, type MinesRound, type MinesSessionView } from "@homebet/proveedores/mines-engine";
 import { authenticatedUser, playerAccount, recentPlayerId } from "./platform";
 import { supabaseRequest } from "./supabase";
 import { slotEngineProfile } from "./slot-engine-profile";
@@ -39,6 +40,8 @@ const shown = new Set([
   "Completá el Jackpot antes de volver a girar.",
   "No hay un Jackpot para revelar.",
   "No se pudo leer el Jackpot.",
+  "No hay una ronda de Minas activa.",
+  "El cobro todavía no está disponible.",
   "Este juego no está habilitado en la casa.",
   "Ingresá con tu cuenta verificada para jugar.",
 ]);
@@ -305,6 +308,145 @@ export async function settleHouseSlotBonus(slug: string, roundId: string): Promi
   } catch (error) {
     return fail(shownError(error));
   }
+}
+
+type MinesRoundRow = { round_id: string; revision: number; state: MinesRound };
+// History only needs the last 8 settled rounds, but the window stays wider so a round that
+// just settled (and the rare stale/replayed request) are still found without a second read.
+const minesHistoryWindow = 15;
+
+function minesSessionView(rows: readonly MinesRoundRow[], balance: number, completedId?: string): MinesSessionView {
+  const current = rows.find(row => row.state.phase === "playing") ?? rows.find(row => row.round_id === completedId);
+  return {
+    balance,
+    round: current ? minesRoundView(current.round_id, current.state) : null,
+    history: rows.filter(row => row.state.phase !== "playing").slice(0, 8).map(row => minesRoundView(row.round_id, row.state)),
+  };
+}
+
+async function minesSession(casinoId: string, playerId: string, gameId: string, balance: number, completedId?: string): Promise<MinesSessionView> {
+  const rows = await supabaseRequest<MinesRoundRow[]>(
+    `/rest/v1/player_mines_rounds?select=round_id,revision,state&casino_id=eq.${casinoId}&player_id=eq.${playerId}&game_id=eq.${gameId}&order=created_at.desc&limit=${minesHistoryWindow}`,
+    "service",
+  );
+  return minesSessionView(rows, balance, completedId);
+}
+
+// Writes the round and hands back the fresh view without re-reading the table: the RPC already
+// returns the authoritative balance, and every other round in `priorRows` is untouched by this write.
+async function storeMinesRound(casinoId: string, playerId: string, gameId: string, versionId: string | null, roundId: string, revision: number | null, state: MinesRound, priorRows: readonly MinesRoundRow[]): Promise<MinesSessionView> {
+  const result = await serviceRpc("apply_house_mines_round", {
+    target_casino: casinoId, target_player: playerId, target_game: gameId, target_version: versionId,
+    target_round: roundId, expected_revision: revision, next_state: state,
+  });
+  const balance = whole(result);
+  if (balance === null || balance < 0) throw new Error("No se pudo leer el saldo.");
+  const rows = [{ round_id: roundId, revision: (revision ?? -1) + 1, state },
+    ...priorRows.filter(row => row.round_id !== roundId)];
+  return minesSessionView(rows, balance, roundId);
+}
+
+type MinesGame = { casinoId: string; id: string; versionId: string | null; rows: readonly MinesRoundRow[] };
+
+async function publishedMinesGame(house: string, playerId: string): Promise<MinesGame | null> {
+  type PublishedLink = {
+    casino_id: string;
+    games: { id: string; game_versions: { id: string; published_at: string | null }[]; player_mines_rounds?: MinesRoundRow[] };
+  };
+  const query = new URLSearchParams({
+    select: `casino_id,casinos!inner(slug,profiles!profiles_casino_id_fkey!inner(id)),games!inner(id,game_versions(id,published_at),player_mines_rounds(round_id,revision,state))`,
+    "casinos.slug": `eq.${house}`,
+    "games.slug": "eq.minas",
+    "games.status": "eq.published",
+    "casinos.status": "eq.active",
+    "casinos.profiles.id": `eq.${playerId}`,
+    "casinos.profiles.role": "eq.player",
+    "casinos.profiles.verified_at": "not.is.null",
+    "games.player_mines_rounds.player_id": `eq.${playerId}`,
+    "games.player_mines_rounds.order": "created_at.desc",
+    "games.player_mines_rounds.limit": String(minesHistoryWindow),
+    enabled: "eq.true",
+    limit: "1",
+  });
+  const [link] = await supabaseRequest<PublishedLink[]>(`/rest/v1/casino_games?${query}`, "service");
+  if (!link || !uuid.test(link.games.id)) return null;
+  const version = link.games.game_versions.filter((item) => item.published_at && uuid.test(item.id)).sort((left, right) => (right.published_at ?? "").localeCompare(left.published_at ?? ""))[0];
+  return version ? { casinoId: link.casino_id, id: link.games.id, versionId: version.id, rows: link.games.player_mines_rounds ?? [] } : null;
+}
+
+export async function loadHouseMines(): Promise<HouseResult<MinesSessionView>> {
+  try {
+    const ready = await playerGame("minas");
+    if (!ready.ok) return ready;
+    const { account, game } = ready;
+    return { ok: true, state: await minesSession(account.casino.id, account.session.profile.id, game.id, account.balanceCents) };
+  } catch (error) {
+    return fail(shownError(error));
+  }
+}
+
+export async function startHouseMines(roundId: string, wagerCents: number, count: MineCount): Promise<HouseResult<MinesSessionView>> {
+  if (!uuid.test(roundId) || !MINES_HOUSE_BETS.includes(wagerCents) || !MINES_OPTIONS.includes(count)) return fail("Apuesta no permitida.");
+  try {
+    const [house, hint] = await Promise.all([surfaceSlug(), recentPlayerId()]);
+    if (!house) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const [identity, prepared] = await Promise.all([authenticatedUser(), hint ? publishedMinesGame(house, hint) : null]);
+    if (!identity) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const playerId = identity.user.id;
+    const game = hint === playerId ? prepared : await publishedMinesGame(house, playerId);
+    if (!game) return fail("Este juego no está habilitado en la casa.");
+    const state = openMinesRound(wagerCents, count);
+    return { ok: true, state: await storeMinesRound(game.casinoId, playerId, game.id, game.versionId, roundId, null, state, game.rows) };
+  } catch (error) {
+    return fail(shownError(error));
+  }
+}
+
+async function advanceHouseMines(roundId: string, cell: number | null): Promise<HouseResult<MinesSessionView>> {
+  if (!uuid.test(roundId) || (cell !== null && (!Number.isInteger(cell) || cell < 0 || cell >= MINES_BOARD_SIZE))) return fail("Apuesta no permitida.");
+  try {
+    const [house, hint] = await Promise.all([surfaceSlug(), recentPlayerId()]);
+    if (!house) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const [identity, prepared] = await Promise.all([authenticatedUser(), hint ? publishedMinesGame(house, hint) : null]);
+    if (!identity) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const playerId = identity.user.id;
+    const game = hint === playerId ? prepared : await publishedMinesGame(house, playerId);
+    if (!game) return fail("Este juego no está habilitado en la casa.");
+    let row = game.rows.find(item => item.round_id === roundId);
+    if (!row) {
+      // Not among the recent rounds fetched above (a stale or replayed request): fall back to a direct read.
+      const [fallback] = await supabaseRequest<MinesRoundRow[]>(
+        `/rest/v1/player_mines_rounds?select=round_id,revision,state&round_id=eq.${roundId}&casino_id=eq.${game.casinoId}&player_id=eq.${playerId}&limit=1`,
+        "service",
+      );
+      row = fallback;
+    }
+    if (!row) return fail("No hay una ronda de Minas activa.");
+    if (row.state.phase !== "playing") {
+      const account = await playerAccount(house);
+      if (!account) return fail("Ingresá con tu cuenta verificada para jugar.");
+      return { ok: true, state: minesSessionView(game.rows, account.balanceCents, roundId) };
+    }
+    if (cell === null && !canCashOutMines(row.state)) return fail("El cobro todavía no está disponible.");
+    const next = cell === null ? cashOutMines(row.state) : revealMinesCell(row.state, cell);
+    if (next === row.state) {
+      const account = await playerAccount(house);
+      if (!account) return fail("Ingresá con tu cuenta verificada para jugar.");
+      return { ok: true, state: minesSessionView(game.rows, account.balanceCents, roundId) };
+    }
+    return { ok: true, state: await storeMinesRound(game.casinoId, playerId, game.id, null, roundId, row.revision, next, game.rows) };
+  } catch (error) {
+    return fail(shownError(error));
+  }
+}
+
+export async function revealHouseMines(roundId: string, cell: number): Promise<HouseResult<MinesSessionView>> {
+  if (!Number.isInteger(cell)) return fail("Apuesta no permitida.");
+  return advanceHouseMines(roundId, cell);
+}
+
+export async function collectHouseMines(roundId: string): Promise<HouseResult<MinesSessionView>> {
+  return advanceHouseMines(roundId, null);
 }
 
 export async function loadHouseRoulette(slug: string): Promise<HouseResult<{ balanceCents: number }>> {

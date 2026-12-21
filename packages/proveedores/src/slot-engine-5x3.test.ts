@@ -97,6 +97,19 @@ test("features no duplican cobros ni apuestas; gratuitos conservan apuesta y RTP
   const pending=spin(newSession(),BETS[2],9600,first(normalEnd()+FEATURE_TICKETS));assert.equal(pending.lastRound!.kind,"bonus");assert.equal(pending.lastRound!.grid.filter(s=>s===6).length,3);assert.throws(()=>spin(pending,BETS[2],9600));
   const settled=settleBonus(pending);assert.equal(settled.balanceCents,pending.balanceCents+pending.pendingBonus!.rewardCents);assert.throws(()=>settleBonus(settled));
 });
+test("Buffalo admite las apuestas de Jokers y conserva los giros gratis iniciados con apuestas anteriores", () => {
+  const stakes = [50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 7_500_000, 10_000_000];
+  const initial = newSession(10_000_000);
+  for (const stake of stakes) {
+    const next = spin(initial, stake, 9600, first(TICKET_COUNT - 1), stakes);
+    assert.equal(next.balanceCents, initial.balanceCents - stake);
+  }
+  assert.throws(() => spin(initial, BETS[0], 9600, seeded(), stakes));
+  const oldFreeSpins = spin(initial, BETS[1], 9600, first(normalEnd()));
+  const next = spin(oldFreeSpins, stakes[0], 9600, first(0), stakes);
+  assert.equal(next.lastRound!.betCents, BETS[1]);
+  assert.equal(next.totalBetCents, oldFreeSpins.totalBetCents);
+});
 test("20.000 rondas: balance entero, pérdidas sin líneas y errores sin débito", () => {
   let session=newSession(100000000000);const start=session.balanceCents,rng=seeded(16864);
   for(let i=0;i<20000;i++){

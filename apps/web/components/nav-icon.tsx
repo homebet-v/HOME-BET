@@ -6,6 +6,7 @@ const icons: Record<string, ReactNode> = {
   "/category/roulette": <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 3v5m0 8v5M3 12h5m8 0h5M5.6 5.6l3.6 3.6m5.6 5.6 3.6 3.6m0-12.8-3.6 3.6m-5.6 5.6-3.6 3.6" /></>,
   "/category/cards": <><path d="m7 5-3 1a2 2 0 0 0-1.3 2.5L6 19a2 2 0 0 0 2.5 1.3l3-1" /><rect x="9" y="3" width="12" height="17" rx="2" /><path d="m15 8-3 4 3 4 3-4-3-4Z" /></>,
   "/category/instant": <path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z" />,
+  "/category/mines": <><path d="m3 9 4-5h10l4 5-9 12Z"/><path d="M3 9h18M7 4l5 17 5-17"/></>,
   "/inicio": <><path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z" /><path d="M9 20v-7h6v7" /></>,
   "/cargar": <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M4 9h16m-5.5 5.5h3M8 12v5m-2.5-2.5h5" /></>,
   "/casa-retiros": <><rect x="3" y="9.5" width="18" height="11" rx="2.2" /><path d="M3 13.2h18" /><circle cx="16.5" cy="16.2" r="1.2" /><path d="M12 9.5V3.2M9.2 5.6 12 2.8l2.8 2.8" /></>,

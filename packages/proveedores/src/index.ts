@@ -12,7 +12,7 @@ export type GameDraft = {
 export const gameDrafts: readonly GameDraft[] = [
   { slug: "dados", name: "Dados", version: "0.3.0" },
   { slug: "plinko", name: "Plinko", version: "0.1.0" },
-  { slug: "minas", name: "Bóveda de Jade", version: "0.1.0" },
+  { slug: "minas", name: "Minas de Cristal", version: "1.0.0" },
   { slug: "mayor-menor", name: "Cámara Carmesí", version: "0.1.0" },
 ];
 

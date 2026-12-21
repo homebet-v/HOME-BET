@@ -4,6 +4,7 @@ export const MINES_BOARD_SIZE = 25;
 export const MINES_OPTIONS = [3, 5, 8] as const;
 export const MAX_MINES_WAGER_CENTS = 10_000_000;
 export const MINES_CASHOUT_INTERVAL = 5;
+export const MINES_HOUSE_BETS = [500, 1_000, 2_500, 5_000, 7_500, 10_000, 20_000, 50_000, 100_000].map(chips => chips * 100);
 export type MineCount = typeof MINES_OPTIONS[number];
 
 export type MinesRound = {
@@ -71,3 +72,29 @@ export function revealMinesCell(round: MinesRound, cell: number): MinesRound {
   const opened = { ...round, gems: [...round.gems, cell] };
   return opened.gems.length + opened.mines.length === MINES_BOARD_SIZE ? cashOutMines(opened) : opened;
 }
+
+export type MinesRoundView = Omit<MinesRound, "mines"> & {
+  id: string;
+  mineCount: number;
+  mines: readonly number[] | null;
+  quote: ReturnType<typeof minesQuote>;
+  canCollect: boolean;
+};
+
+/** Positions remain private until the round has finished. */
+export function minesRoundView(id: string, round: MinesRound): MinesRoundView {
+  return {
+    id,
+    wagerCents: round.wagerCents,
+    gems: round.gems,
+    phase: round.phase,
+    hit: round.hit,
+    payoutCents: round.payoutCents,
+    mineCount: round.mines.length,
+    mines: round.phase === "playing" ? null : round.mines,
+    quote: minesQuote(round),
+    canCollect: canCashOutMines(round),
+  };
+}
+
+export type MinesSessionView = { balance: number; round: MinesRoundView | null; history: readonly MinesRoundView[] };

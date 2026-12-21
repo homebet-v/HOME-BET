@@ -2,21 +2,14 @@
 
 import { useId, useRef } from "react";
 import { chipLabel } from "@homebet/proveedores/chip-label";
+import { demoChipArt } from "@/lib/demo-chip-assets";
 import styles from "./demo-chip-picker.module.css";
 
 export const DEMO_CHIP_AMOUNTS = [500, 1_000, 2_500, 5_000, 7_500, 10_000, 20_000, 50_000, 100_000] as const;
 
 const credits = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
-const chipArt = [
-  "/images/slots/guardian-jade/identity-v3/chip.webp",
-  "/images/roulette/royal-gold/chip-0-v2.webp",
-  "/images/roulette/royal-gold/chip-1-v2.webp",
-  "/images/roulette/royal-gold/chip-2-v2.webp",
-  "/images/roulette/royal-gold/chip-3-v2.webp",
-];
-
 function StakeChip({ amount, index }: { amount: number; index: number }) {
-  const art = chipArt[Math.max(0, index) % chipArt.length];
+  const art = demoChipArt[Math.max(0, index) % demoChipArt.length];
   return (
     <span className={styles.stakeChip} aria-hidden="true" style={{ backgroundImage: `url("${art}")` }}>
       {chipLabel(Math.round(amount * 100)).toUpperCase()}
@@ -24,13 +17,14 @@ function StakeChip({ amount, index }: { amount: number; index: number }) {
   );
 }
 
-export function DemoChipPicker({ options, quickOptions, value, balance, disabled, onChange }: {
+export function DemoChipPicker({ options, quickOptions, value, balance, disabled, onChange, unit = "créditos" }: {
   options: readonly number[];
   quickOptions?: readonly number[];
   value: number;
   balance: number;
   disabled: boolean;
   onChange: (amount: number) => void;
+  unit?: "créditos" | "fichas";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
@@ -39,9 +33,9 @@ export function DemoChipPicker({ options, quickOptions, value, balance, disabled
 
   return (
     <div className={styles.stakes} data-quick={!!visible}>
-      <span className={styles.stakeTitle}>Créditos por jugada</span>
+      <span className={styles.stakeTitle}>{unit === "fichas" ? "Fichas" : "Créditos"} por jugada</span>
       <button type="button" className={styles.stakePicker} disabled={disabled} aria-haspopup="dialog"
-        aria-label={`Cambiar ficha, apuesta actual de ${credits.format(value)} créditos`}
+        aria-label={`Cambiar ficha, apuesta actual de ${credits.format(value)} ${unit}`}
         onClick={() => {
           dialog.current?.showModal();
           dialog.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]:not(:disabled)')?.focus();
@@ -53,7 +47,7 @@ export function DemoChipPicker({ options, quickOptions, value, balance, disabled
         <div className={styles.quickChips} role="group" aria-label="Fichas de acceso rápido">
           {visible.map((amount) => (
             <button key={amount} type="button" disabled={disabled || amount > balance}
-              aria-label={`${credits.format(amount)} créditos`} aria-pressed={amount === value}
+              aria-label={`${credits.format(amount)} ${unit}`} aria-pressed={amount === value}
               onClick={() => onChange(amount)}>
               <StakeChip amount={amount} index={options.indexOf(amount)} />
             </button>
@@ -69,7 +63,7 @@ export function DemoChipPicker({ options, quickOptions, value, balance, disabled
         <div className={styles.chipGrid}>
           {options.map((amount, index) => (
             <button key={amount} type="button" disabled={disabled || amount > balance} aria-pressed={value === amount}
-              aria-label={`${credits.format(amount)} créditos`} onClick={() => {
+              aria-label={`${credits.format(amount)} ${unit}`} onClick={() => {
                 onChange(amount);
                 dialog.current?.close();
               }}>

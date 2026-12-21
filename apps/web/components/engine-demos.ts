@@ -19,7 +19,7 @@ export const engineDemos = {
   },
   mines: {
     engine: "Minas",
-    title: "Bóveda de Jade",
+    title: "Minas de Cristal",
     href: "/juegos/minas",
     summary: "Abrí la bóveda, encontrá gemas y elegí cuándo cobrar.",
   },
