@@ -36,3 +36,7 @@ export function rollSevenUpDown(choice: SevenChoice, nextUint32: NextUint32 = ra
   const round = throwDice(nextUint32);
   return { ...round, multiplier: choice === winningChoice(round.total) ? SEVEN_MULTIPLIERS[choice] : 0 };
 }
+
+export const DICE_HOUSE_BETS = [500, 1_000, 2_500, 5_000, 7_500, 10_000, 20_000, 50_000, 100_000].map(chips => chips * 100);
+export type HouseDiceRound = { id: string; wagerCents: number; choice: SevenChoice; result: DiceRound; payoutCents: number };
+export type HouseDiceSession = { balanceCents: number; history: HouseDiceRound[] };

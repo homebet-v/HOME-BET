@@ -457,3 +457,161 @@
   --line: #78494c;
   --display: Georgia, serif;
 }
+
+.demo[data-house-window], .demo:fullscreen {
+  align-self: stretch;
+  width: min(100%, 34.5rem);
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto minmax(0, .65fr);
+  gap: clamp(4px, 1dvh, 10px);
+  padding: clamp(5px, 1.1dvh, 10px) clamp(.45rem, 1.8vw, .85rem);
+  border-radius: 0;
+  overflow: hidden;
+}
+.demo:fullscreen { width: 100%; padding-inline: max(.5rem, calc((100vw - 34.5rem) / 2)); }
+.demo[data-house-window] :global(.jokers-game-header) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: max(2px, env(safe-area-inset-top)) 0 2px;
+  z-index: 10;
+}
+.demo[data-house-window] :global(.jokers-game-island) { gap: clamp(3px, 1vw, 6px); }
+.demo[data-house-window] :global(.jokers-game-brand) { width: clamp(49px, 15vw, 83px); }
+.demo[data-house-window] :global(.jokers-game-island) > button {
+  width: clamp(27px, 7.6vw, 36px);
+  height: clamp(27px, 7.6vw, 36px);
+}
+.demo[data-house-window] .stage {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: clamp(3px, .7dvh, 8px);
+}
+.demo[data-house-window] .diceTray { width: 100%; max-height: 100%; align-self: end; }
+.demo[data-house-window] .dieSeat { --die-size: clamp(2.5rem, min(14vw, 12dvh), 5rem); }
+.demo[data-house-window] .controls { align-self: end; gap: clamp(4px, .9dvh, 9px); padding: clamp(6px, 1.2dvh, 12px); }
+.demo[data-house-window] .play { min-height: clamp(2.55rem, 8dvh, 3.65rem); font-size: clamp(1rem, 4.5vw, 1.8rem); }
+.demo[data-house-window] .choices button { min-height: clamp(2.25rem, 6.5dvh, 3rem); }
+.demo[data-house-window] .popover { max-height: 65%; overflow-y: auto; z-index: 11; }
+
+.demo[data-house-window] .controls {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 5px 2px 8px;
+  gap: clamp(7px, 1.5dvh, 12px);
+}
+.demo[data-house-window] .controls fieldset {
+  padding: 0;
+  background: none;
+}
+.demo[data-house-window] .choices {
+  gap: clamp(5px, 1.6vw, 10px);
+}
+.demo[data-house-window] .choices button {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  min-height: clamp(3.25rem, 9dvh, 4.65rem);
+  padding: .36rem .24rem;
+  border: 1px solid #bb995e;
+  border-radius: 11px;
+  background: linear-gradient(160deg, #174839, #09271f 70%);
+  box-shadow: inset 0 1px 0 #d8edbb30, 0 3px 0 #061b14, 0 5px 9px #0005;
+  font-size: clamp(14px, 4.2vw, 23px);
+}
+.demo[data-house-window] .choices button small {
+  margin: 0;
+  font-size: .88em;
+  color: #f6d88d;
+}
+.demo[data-house-window] .choices button:nth-child(2) {
+  background: linear-gradient(165deg, #806021, #473315);
+  border-color: #f0cc77;
+  color: #fff5cf;
+}
+.demo[data-house-window] .choices button[aria-pressed="true"] {
+  border-color: #9af0b7;
+  background: linear-gradient(145deg, #248c59, #0c4c36);
+  box-shadow: inset 0 0 10px #9affba55, 0 0 10px #39dd8060, 0 3px 0 #072c20;
+}
+.demo[data-house-window] .choices button:nth-child(2)[aria-pressed="true"] {
+  border-color: #fff0b2;
+  background: linear-gradient(145deg, #cfa848, #79531b);
+  box-shadow: inset 0 0 12px #fff0a45c, 0 0 12px #ffcd696b, 0 3px 0 #35230c;
+}
+.stakeControl {
+  display: grid;
+  grid-template-columns: clamp(38px, 12vw, 56px) minmax(0, 1fr) clamp(38px, 12vw, 56px);
+  align-items: center;
+  gap: 9px;
+  width: min(86%, 360px);
+  margin-inline: auto;
+}
+.stakeControl > button {
+  min-height: 42px;
+  border: 1px solid #d6b879;
+  border-radius: 10px;
+  background: linear-gradient(#285442, #0c2d23);
+  color: #fff0c2;
+  font-size: 1.55rem;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 #f8e7a839, 0 3px 0 #061710;
+}
+.stakeValue {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid #ad9259;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #122f25, #081b15);
+  box-shadow: inset 0 2px 6px #0006;
+}
+.stakeAmount { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+.stakeAmount img { width: 28px; height: 28px; object-fit: contain; }
+.stakeAmount select {
+  max-width: 100%;
+  min-width: 0;
+  background: #10281f;
+  color: #ffebac;
+  font-size: clamp(1.1rem, 5vw, 1.5rem);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.stakeValue > span { font-size: .63rem; letter-spacing: .13em; text-transform: uppercase; color: #d7c59c; }
+.demo[data-house-window] .readout {
+  width: min(95%, 24rem);
+  padding: .4rem;
+  border-color: #e0bc73;
+  background: linear-gradient(145deg, #173e2d, #0a2119);
+  box-shadow: inset 0 0 8px #d3aa5e40, 0 0 12px #deb66b35;
+}
+.demo[data-house-window] .readout strong { font-size: 1.28rem; }
+.demo[data-house-window] .readout [data-outcome] { font-weight: 700; }
+.demo[data-house-window] .play {
+  margin: 0;
+  justify-self: center;
+  width: min(72%, 22rem);
+  min-height: clamp(3rem, 8.5dvh, 4rem);
+  border: 3px double #f9d47b;
+  border-radius: 13px;
+  background: radial-gradient(ellipse at top, #5bd48266, transparent 70%), linear-gradient(#1b985d, #08663d 60%, #064128);
+  color: #fff0bb;
+  text-shadow: 0 2px 3px #052518;
+  box-shadow: inset 0 1px 1px #f6e2a9a0, inset 0 0 8px #84d89245, 0 3px 0 #092d1e, 0 6px 10px #0006;
+}
+.demo[data-house-window] .controls button:enabled:active:not([aria-disabled="true"]) {
+  transform: translateY(2px);
+  filter: brightness(.95);
+}
+@media (max-height: 620px) {
+  .demo[data-house-window] { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, .15fr); }
+}

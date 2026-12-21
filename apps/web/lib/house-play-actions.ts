@@ -7,6 +7,7 @@ import { isCashJackpotTrigger } from "@homebet/proveedores/jokers-cash-jackpot";
 import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
 import { canCashOutMines, cashOutMines, MINES_BOARD_SIZE, MINES_HOUSE_BETS, MINES_OPTIONS, minesRoundView, openMinesRound, revealMinesCell, type MineCount, type MinesRound, type MinesSessionView } from "@homebet/proveedores/mines-engine";
+import { DICE_HOUSE_BETS, rollSevenUpDown, SEVEN_CHOICES, type SevenChoice, type HouseDiceRound, type HouseDiceSession } from "@homebet/proveedores/dice-engine";
 import { ROAD_BETS, ROAD_RISKS, ROAD_STEPS, roadRoll, type RoadRisk, type RoadSession } from "@homebet/proveedores/road-engine";
 import { authenticatedUser, playerAccount, playerHouseSession, recentPlayerId } from "./platform";
 import { supabaseRequest } from "./supabase";
@@ -538,4 +539,41 @@ export async function advanceHouseRoad(roundId: string, step: number, collect: b
     return fail("Apuesta no permitida.");
   }
   return roadOperation(collect ? "collect" : "advance", roundId, step, null, null);
+}
+
+export async function loadHouseDice(): Promise<HouseResult<HouseDiceSession>> {
+  try {
+    const ready = await playerGame("salon-esmeralda");
+    if (!ready.ok) return ready;
+    const { account, game } = ready;
+    const rows = await supabaseRequest<{ id: string; bet_cents: number; payout_cents: number; detail: Pick<HouseDiceRound, "result" | "choice"> }[]>(
+      `/rest/v1/game_rounds?casino_id=eq.${account.casino.id}&player_id=eq.${account.session.profile.id}&game_id=eq.${game.id}&status=eq.settled&select=id,bet_cents,payout_cents,detail&order=created_at.desc&limit=8`,
+      "service",
+    );
+    return { ok: true, state: { balanceCents: account.balanceCents, history: rows.map(row => ({
+      id: row.id, wagerCents: row.bet_cents, payoutCents: row.payout_cents, ...row.detail,
+    })) } };
+  } catch (error) {
+    return fail(shownError(error));
+  }
+}
+
+export async function playHouseDice(roundId: string, wagerCents: number, choice: SevenChoice): Promise<HouseResult<{ balanceCents: number; round: HouseDiceRound }>> {
+  if (!uuid.test(roundId) || !DICE_HOUSE_BETS.includes(wagerCents) || !SEVEN_CHOICES.includes(choice)) return fail("Apuesta no permitida.");
+  try {
+    const house = await surfaceSlug();
+    if (!house) return fail("Ingresá con tu cuenta verificada para jugar.");
+    const [account, game] = await Promise.all([playerHouseSession(house), publishedGame(house, "salon-esmeralda")]);
+    if (!account?.session.profile.verified_at) return fail("Ingresá con tu cuenta verificada para jugar.");
+    if (!game || game.casinoId !== account.casino.id) return fail("Este juego no está habilitado en la casa.");
+    const result = rollSevenUpDown(choice);
+    const state = await serviceRpc("settle_house_dice", {
+      target_casino: account.casino.id, target_player: account.session.profile.id, target_game: game.id,
+      target_version: game.versionId, target_round: roundId, wager_cents: wagerCents, prediction: choice,
+      first_die: result.dice[0], second_die: result.dice[1],
+    }) as { balanceCents: number; round: HouseDiceRound };
+    return { ok: true, state };
+  } catch (error) {
+    return fail(shownError(error));
+  }
 }

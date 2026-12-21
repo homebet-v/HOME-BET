@@ -1,7 +1,7 @@
 export const engineDemos = {
   dice: {
     engine: "Dados",
-    title: "Salón Esmeralda",
+    title: "Emerald7",
     href: "/juegos/dados",
     summary: "7 Down / 7 Up. Elegí si la suma será menor, mayor o igual a 7.",
     action: "Lanzar dados",

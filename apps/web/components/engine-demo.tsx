@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { rollSevenUpDown, SEVEN_CHOICES, SEVEN_MULTIPLIERS, type SevenChoice, type DiceRound } from "@homebet/proveedores/dice-engine";
+import { rollSevenUpDown, SEVEN_CHOICES, SEVEN_MULTIPLIERS, type SevenChoice, type DiceRound, type HouseDiceSession, type HouseDiceRound } from "@homebet/proveedores/dice-engine";
 import { DEMO_CHIP_AMOUNTS as STAKES, DemoChipPicker } from "./demo-chip-picker";
+import { JokersGameHeader } from "./jokers-game-header";
+import { SkinSoundGlyph } from "./slot-skin-parts";
+import { loadHouseDice, playHouseDice } from "@/lib/house-play-actions";
+import { demoChipArt } from "@/lib/demo-chip-assets";
 import { engineDemos } from "./engine-demos";
 import styles from "./engine-demo.module.css";
 
@@ -20,7 +24,10 @@ const turns = [[0, 0], [90, 0], [0, -90], [0, 90], [-90, 0], [0, 180]];
 const credits = new Intl.NumberFormat("es-PY");
 const signed = new Intl.NumberFormat("es-PY", { signDisplay: "exceptZero" });
 
-type PlayedRound = { id: number; stake: number; choice: SevenChoice; result: DiceRound };
+type PlayedRound = { id: number | string; stake: number; choice: SevenChoice; result: DiceRound; balanceAfter?: number };
+const playedRound = (round: HouseDiceRound): PlayedRound => ({
+  id: round.id, stake: round.wagerCents / 100, choice: round.choice, result: round.result,
+});
 
 function diceRotation(value: number, index: number, extraTurns = 0) {
   const [x, y] = turns[value - 1];
@@ -102,12 +109,20 @@ function DiceTray({ previous, pending, onLanded }: {
   );
 }
 
-export function EngineDemo() {
+export function EngineDemo({ initialSession, onExit }: { initialSession?: HouseDiceSession; onExit?: () => void } = {}) {
+  const house = Boolean(initialSession);
+  const player = useRef<HTMLDivElement>(null);
+  const requestLock = useRef(false);
+  const outstanding = useRef<{ id: string; stake: number; choice: SevenChoice } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(false);
+  const [error, setError] = useState("");
+  const unit = house ? "fichas" : "cr.";
   const demo = engineDemos.dice;
-  const [balance, setBalance] = useState(STARTING_CREDITS);
+  const [balance, setBalance] = useState(initialSession ? initialSession.balanceCents / 100 : STARTING_CREDITS);
   const [stake, setStake] = useState<number>(STAKES[0]);
   const [choice, setChoice] = useState<SevenChoice>("under");
-  const [history, setHistory] = useState<PlayedRound[]>([]);
+  const [history, setHistory] = useState<PlayedRound[]>(() => initialSession?.history.map(playedRound) ?? []);
   const [pending, setPending] = useState<PlayedRound | null>(null);
   const [sound, setSound] = useState(false);
   const [panel, setPanel] = useState<"rules" | "history" | null>(null);
@@ -116,12 +131,14 @@ export function EngineDemo() {
   const last = history[0];
   const payout = last ? last.stake * last.result.multiplier : 0;
   const affordable = stake <= balance;
+  const stakeIndex = STAKES.findIndex(value => value === stake);
+  const controlsDisabled = !!pending || busy || retry;
 
   useEffect(() => () => { void audio.current?.close().catch(() => undefined); }, []);
 
   const settle = useCallback(() => {
     if (!pending) return;
-    setBalance((current) => current + pending.stake * pending.result.multiplier);
+    setBalance((current) => pending.balanceAfter ?? current + pending.stake * pending.result.multiplier);
     setHistory((current) => [pending, ...current].slice(0, 8));
     setPending(null);
 
@@ -153,15 +170,52 @@ export function EngineDemo() {
     });
   }
 
-  function play() {
-    if (pending || !affordable) return;
-    const round = { choice, id: (last?.id ?? 0) + 1, stake, result: rollSevenUpDown(choice) };
-    setBalance(balance - stake);
-    setPending(round);
+  async function play() {
+    if (pending || requestLock.current || (!retry && !affordable)) return;
+    if (!house) {
+      const round = { choice, id: (typeof last?.id === "number" ? last.id : 0) + 1, stake, result: rollSevenUpDown(choice) };
+      setBalance(balance - stake);
+      setPending(round);
+      return;
+    }
+
+    requestLock.current = true;
+    setBusy(true);
+    setError("");
+    const request = outstanding.current ?? { id: crypto.randomUUID(), stake, choice };
+    outstanding.current = request;
+    try {
+      const response = await playHouseDice(request.id, request.stake * 100, request.choice);
+      if (!response.ok) {
+        if (response.message === "No hay fichas suficientes." || response.message === "Apuesta no permitida.") {
+          const refreshed = await loadHouseDice();
+          if (refreshed.ok) {
+            setBalance(refreshed.state.balanceCents / 100);
+            setHistory(refreshed.state.history.map(playedRound));
+            outstanding.current = null;
+            setRetry(false);
+          } else setRetry(true);
+        } else setRetry(true);
+        setError(response.message);
+        return;
+      }
+      const round = playedRound(response.state.round);
+      const finalBalance = response.state.balanceCents / 100;
+      setBalance(finalBalance - response.state.round.payoutCents / 100);
+      setPending({ ...round, balanceAfter: finalBalance });
+      outstanding.current = null;
+      setRetry(false);
+    } catch {
+      setRetry(true);
+      setError("No se pudo confirmar la tirada. Reintentá para recuperar su resultado.");
+    } finally {
+      requestLock.current = false;
+      setBusy(false);
+    }
   }
 
   function reset() {
-    if (pending) return;
+    if (pending || house) return;
     setBalance(STARTING_CREDITS);
     setHistory([]);
     setStake(STAKES[0]);
@@ -170,8 +224,12 @@ export function EngineDemo() {
   }
 
   return (
-    <div className={`${styles.demo} ${styles.dice}`} data-mobile-demo>
-      <header className={styles.hud}>
+    <div ref={player} className={`${styles.demo} ${styles.dice}`} data-mobile-demo data-house-window={house || undefined}>
+      {house ? <JokersGameHeader player={player} balance={credits.format(balance)} demo={false} onBack={onExit}>
+        <button type="button" aria-label="Sonido" aria-pressed={sound} onClick={toggleSound}><SkinSoundGlyph sound={sound} /></button>
+        <button type="button" aria-label="Cómo se juega" aria-expanded={panel === "rules"} onClick={() => setPanel(panel === "rules" ? null : "rules")}>i</button>
+        <button type="button" aria-label="Historial" aria-expanded={panel === "history"} onClick={() => setPanel(panel === "history" ? null : "history")}>☰</button>
+      </JokersGameHeader> : <header className={styles.hud}>
         <div className={styles.balance}><i aria-hidden="true">🪙</i><div><span>Saldo de práctica</span><strong>{credits.format(balance)} <small>cr.</small></strong></div></div>
         <div className={styles.balance}><i aria-hidden="true">🏆</i><div><span>Último pago</span><strong>{last ? credits.format(payout) : "—"} <small>cr.</small></strong></div></div>
         <button type="button" aria-label="Cómo se juega" aria-controls="dice-rules" aria-expanded={panel === "rules"}
@@ -179,7 +237,7 @@ export function EngineDemo() {
         <button type="button" aria-label="Sonido" aria-pressed={sound} onClick={toggleSound}>{sound ? "🔊" : "🔇"}</button>
         <button type="button" aria-label="Menú e historial" aria-controls="dice-history" aria-expanded={panel === "history"}
           onClick={() => setPanel(panel === "history" ? null : "history")}>☰</button>
-      </header>
+      </header>}
 
       <section id="dice-rules" className={styles.popover} hidden={panel !== "rules"}>
         <h2>Cómo se juega</h2>
@@ -187,55 +245,68 @@ export function EngineDemo() {
         <p>Hay 15 combinaciones por debajo de 7, 15 por encima y 6 que suman 7.</p>
       </section>
       <section id="dice-history" className={styles.popover} hidden={panel !== "history"}>
-        <Link href="/juegos">← Volver al taller</Link>
+        {!house && <Link href="/juegos">← Volver al taller</Link>}
         <h2>Últimas tiradas</h2>
         {history.length ? (
           <ul className={styles.history}>
             {history.map(({ id, stake, choice, result }) => (
               <li key={id}>
-                <div><strong>{result.dice.join(" + ")} = {result.total}</strong><span>{diceChoices[choice]} · {credits.format(stake)} cr.</span></div>
-                <b>{signed.format(stake * (result.multiplier - 1))} cr.</b>
+                <div><strong>{result.dice.join(" + ")} = {result.total}</strong><span>{diceChoices[choice]} · {credits.format(stake)} {unit}</span></div>
+                <b>{signed.format(stake * (result.multiplier - 1))} {unit}</b>
               </li>
             ))}
           </ul>
         ) : <p>Todavía no hay tiradas.</p>}
       </section>
 
-      <section className={styles.stage} aria-labelledby="demo-title">
-        <header>
-          <p className={styles.eyebrow}>7 Down / 7 Up · Demo</p>
+      <section className={styles.stage} aria-label={house ? demo.title : undefined} aria-labelledby={house ? undefined : "demo-title"}>
+        {!house && <header>
+          <p className={styles.eyebrow}>7 Down / 7 Up{!house && " · Demo"}</p>
           <h1 id="demo-title">{demo.title}</h1>
           <div className={styles.ornament} aria-hidden="true"><i /></div>
-        </header>
+        </header>}
         <DiceTray previous={last?.result} pending={pending} onLanded={settle} />
         <div className={styles.readout} role="status" aria-atomic="true">
-          {pending ? demo.motion : last ? (
+          {busy ? "Preparando tirada…" : pending ? demo.motion : last ? (
             <><strong>{last.result.dice.join(" + ")} = <b>{last.result.total}</b></strong>
-              <span data-outcome={last.result.multiplier > 0 ? "win" : "loss"}>{last.result.multiplier > 0 ? `Ganaste ${credits.format(payout - last.stake)} cr.`
-                : `Perdiste ${credits.format(last.stake)} cr.`}</span></>
+              <span data-outcome={last.result.multiplier > 0 ? "win" : "loss"}>{last.result.multiplier > 0 ? `Ganaste ${credits.format(payout - last.stake)} ${unit}`
+                : `Perdiste ${credits.format(last.stake)} ${unit}`}</span></>
           ) : "Elegí una apuesta y lanzá los dados."}
         </div>
       </section>
 
       <section className={styles.controls} aria-label="Controles de Dados">
-        <fieldset disabled={!!pending}>
-          <legend><span aria-hidden="true">◎</span> Tu predicción</legend>
+        <fieldset disabled={!!pending || busy || retry}>
+          <legend className={house ? "sr-only" : undefined}>Tu predicción</legend>
           <div className={styles.choices}>
             {SEVEN_CHOICES.map((option) => (
               <button key={option} type="button" aria-pressed={option === choice} onClick={() => setChoice(option)}>
-                {diceChoices[option]} <small>{diceRanges[option]} · {SEVEN_MULTIPLIERS[option]}×</small>
+                {house && option === "seven" ? "7" : diceChoices[option]} <small>{house ? `×${SEVEN_MULTIPLIERS[option]}` : `${diceRanges[option]} · ${SEVEN_MULTIPLIERS[option]}×`}</small>
               </button>
             ))}
           </div>
         </fieldset>
-        <DemoChipPicker options={STAKES} value={stake} balance={balance} disabled={!!pending} onChange={setStake} />
-        <button type="button" className={styles.play} aria-disabled={!!pending || !affordable} onClick={play}>
-          <span className={styles.playDice} aria-hidden="true"><i /><i /></span>{pending ? "Tirando…" : demo.action}
+        {house ? <div className={styles.stakeControl}>
+          <button type="button" aria-label="Reducir apuesta" disabled={controlsDisabled || stakeIndex <= 0} onClick={() => setStake(STAKES[stakeIndex - 1])}>−</button>
+          <label className={styles.stakeValue}>
+            <div className={styles.stakeAmount}>
+              <img src={demoChipArt[Math.max(0, stakeIndex) % demoChipArt.length]} alt="" />
+              <select aria-label="Apuesta en fichas" value={stake} disabled={controlsDisabled} onChange={event => setStake(Number(event.target.value))}>
+                {STAKES.map(amount => <option key={amount} value={amount} disabled={amount > balance && amount !== stake}>{credits.format(amount)}</option>)}
+              </select>
+            </div>
+            <span>Apuesta</span>
+          </label>
+          <button type="button" aria-label="Aumentar apuesta" disabled={controlsDisabled || stakeIndex >= STAKES.length - 1 || STAKES[stakeIndex + 1] > balance} onClick={() => setStake(STAKES[stakeIndex + 1])}>+</button>
+        </div> : <DemoChipPicker options={STAKES} value={stake} balance={balance} disabled={controlsDisabled} onChange={setStake} unit="créditos" />}
+        <button type="button" className={styles.play} aria-disabled={!!pending || busy || (!retry && !affordable)} onClick={() => void play()}>
+          <span className={styles.playDice} aria-hidden="true"><i /><i /></span>{pending || busy ? "Tirando…" : retry ? "Reintentar tirada" : demo.action}
         </button>
-        {!pending && !affordable && <p className={styles.hint} role="status">
-          {balance < STAKES[0] ? "Reiniciá la demo para recuperar el saldo." : "Elegí una apuesta que entre en tu saldo."}
+        {error && <p className={styles.hint} role="status">{error}</p>}
+        {!pending && !busy && !retry && !affordable && <p className={styles.hint} role="status">
+          {balance < STAKES[0] ? (house ? "No tenés fichas suficientes." : "Reiniciá la demo para recuperar el saldo.") : "Elegí una apuesta que entre en tu saldo."}
         </p>}
-        <button type="button" className={styles.reset} disabled={!!pending} onClick={reset}>↻ Reiniciar demo</button>
+        {!house && <button type="button" className={styles.reset} disabled={!!pending} onClick={reset}>↻ Reiniciar demo</button>}
       </section>
     </div>
   );
