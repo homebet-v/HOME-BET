@@ -180,7 +180,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   }
 
   if (!session) return <div className={styles.loading}>
-    <img src="/images/games/cruce-dorado.webp?v=2" alt="Chicken Road 1" />
+    <img src="/images/games/chicken-road-1-logo.webp" alt="Chicken Road 1" />
     <p role="status">{busy ? "Cargando juego…" : error}</p>
     {busy ? <progress aria-label="Cargando Chicken Road 1" /> :
       <button type="button" onClick={() => void perform(loadHouseRoad)}>Reintentar</button>}
@@ -189,7 +189,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
 
   return <div ref={root} className={styles.game} data-resetting={resetting}>
     {resetting && <div className={styles.returnScreen} role="status">
-      <img src="/images/games/chicken-road-1-chicken.webp" alt="" />
+      <img src="/images/games/chicken-road-1-logo.webp" alt="Chicken Road 1" />
       <strong>Volviendo a la salida…</strong>
       <div className={styles.returnProgress} aria-hidden="true"><span /></div>
     </div>}
@@ -197,15 +197,17 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
       <button type="button" aria-label={sound ? "Silenciar sonido" : "Activar sonido"} aria-pressed={sound} onClick={toggleSound}><SkinSoundGlyph sound={sound} /></button>
       <button type="button" aria-label="Información del juego" aria-expanded={rules} onClick={() => setRules(value => !value)}>i</button>
     </JokersGameHeader>
-    <div className={styles.title}>
-      <span>{step}/{ROAD_STEPS} cruces</span>
-    </div>
     {rules && <section className={styles.rules}>
       <p>Elegí la apuesta y la dificultad. Cada avance puede completar un cruce o perder la apuesta. Después del primer cruce podés cobrar el importe indicado. Al llegar al final se cobra automáticamente.</p>
       <p>Probabilidad de cruzar cada etapa: {safePercent}%. Retorno teórico de referencia: {roundRtp / 100}% antes del redondeo.</p>
     </section>}
     <div className={styles.landscape}>
-      <div ref={road} className={styles.road} aria-label="Camino de 12 carriles">
+      <div className={styles.title}>
+        <img src="/images/games/chicken-road-1-logo.webp" alt="Chicken Road 1" />
+        <span>{step}/{ROAD_STEPS} cruces</span>
+      </div>
+      <div ref={road} className={styles.road} aria-label="Camino de 12 carriles"
+        onScroll={event => event.currentTarget.parentElement?.style.setProperty("--road-scroll-offset", `${-event.currentTarget.scrollLeft}px`)}>
         <div className={styles.track}>
           {Array.from({ length: ROAD_STEPS + 1 }, (_, lane) => <div key={lane}
             data-lane={lane} data-cleared={lane > 0 && lane <= step} data-current={lane === step}
