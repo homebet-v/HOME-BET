@@ -47,7 +47,8 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
     <button type="button" aria-label="Abrir chat de atención" aria-haspopup="dialog" title="Chat de atención"
       className="player-chat-launch fixed right-[max(1rem,env(safe-area-inset-right))] z-40 grid size-12 place-items-center rounded-full border bg-[#12111e] text-white shadow-lg ring-4 ring-black/20 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-4"
       onClick={() => { dialog.current?.showModal(); setOpen(true); if (account) void refresh(); }}>
-      <NavIcon href="/mensajes" className="size-5" />
+      <NavIcon href="/mensajes" className="player-chat-launch-icon size-5" />
+      <span className="player-chat-launch-typing" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
 
     <dialog ref={dialog} aria-labelledby={titleId}

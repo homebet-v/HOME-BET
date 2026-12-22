@@ -3,6 +3,8 @@ import { HouseGate } from "@/components/house-gate";
 import { HouseWithdrawalSkeleton } from "@/components/house-skeletons";
 import { PlayerLogin } from "@/components/player-profile";
 import { WithdrawalRequest } from "@/components/withdrawal-request";
+import { houseLoginBanner } from "@/lib/house-lobby-banners";
+import { casinoBySlug } from "@/lib/platform";
 import { defaultAppearance } from "@/lib/appearance";
 import { submitWithdrawal } from "@/lib/house-operations-actions";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
@@ -20,7 +22,10 @@ function payoutLines(row: WithdrawalPayoutData) {
 export default function WithdrawalsPage({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params} fallback={<HouseWithdrawalSkeleton />}>{async (slug) => {
     const player = await portalPlayer(slug);
-    if (!player) return <PlayerLogin appearance={defaultAppearance(slug)} lead="Entrá con tu CI para pedir el retiro de tus premios." />;
+    if (!player) {
+      const house = await casinoBySlug(slug);
+      return <PlayerLogin appearance={defaultAppearance(house?.name ?? slug)} bannerImage={house ? await houseLoginBanner(house.id, "service").catch(() => null) : null} lead="Entrá con tu CI para pedir el retiro de tus premios." />;
+    }
     const account = await portalAccount(slug);
     if (!account) return <section className="mx-auto max-w-lg space-y-4 p-4 text-white">
       <h1 className="text-xl font-semibold">Retiros</h1>

@@ -39,7 +39,7 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
   const submitClass = player
     ? "bg-[color:var(--access-accent)] text-[color:var(--access-ink)]"
     : "bg-white/15";
-  const modes = [{ label: "Ingresar", register: false }, { label: "Crear cuenta", register: true }] as const;
+  const modes = [{ label: "Ingresar", register: false }, { label: "Registrarse", register: true }] as const;
 
   return <form onSubmit={submit} className="space-y-4 text-sm">
     {player && <div className="grid grid-cols-2 gap-1 rounded-xl border border-[color:var(--access-line)] bg-black/25 p-1" role="group" aria-label="Tipo de acceso">
@@ -59,7 +59,7 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
     <label className="grid gap-1.5">Contraseña<input key={String(register)} name="password" type="password" required minLength={8} maxLength={72} autoComplete={register ? "new-password" : "current-password"} className={field} /></label>
     {register && <label className="grid gap-1.5">Confirmar contraseña<input name="confirmation" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} /></label>}
     <button disabled={pending} className={`min-h-11 w-full rounded-xl px-4 py-2.5 font-bold disabled:opacity-50 ${submitClass}`}>
-      {pending ? "Procesando…" : register ? "Crear cuenta" : "Ingresar"}
+      {pending ? "Procesando…" : register ? "Registrarse" : "Ingresar"}
     </button>
     {message && <p role="status" className="leading-5 text-white/90">{message}</p>}
   </form>;

@@ -1,3 +1,6 @@
+import { WelcomeBonusEditor } from "@/components/welcome-bonus-editor";
+import { welcomeBonusDefaults, type WelcomeBonusRules } from "@/lib/welcome-bonus";
+import { supabaseRequest } from "@/lib/supabase";
 import { adminPageSession, HouseGate } from "@/components/house-gate";
 import { BonusEditor } from "@/components/bonus-editor";
 import { BonusManagement } from "@/components/bonus-management";
@@ -10,10 +13,15 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
   return <HouseGate params={params}>{async (slug) => {
     const account = await adminPageSession(slug);
     if (!account) return null;
-    const bonuses = await houseBonusCards(account.casino.id, account.session.auth);
+    const [bonuses, [rules]] = await Promise.all([
+      houseBonusCards(account.casino.id, account.session.auth),
+      supabaseRequest<WelcomeBonusRules[]>(`/rest/v1/welcome_bonus_rules?casino_id=eq.${account.casino.id}`, account.session.auth),
+    ]);
     const now = Date.now();
     return <section className="space-y-4">
       <h1 className="text-xl font-semibold">Bonos</h1>
+      {account.casino.status === "active" && <WelcomeBonusEditor rules={rules ?? welcomeBonusDefaults} />}
+      <h2 className="font-semibold">Bonos de carga</h2>
       {account.casino.status === "active" && <BonusEditor />}
       <h2 className="font-semibold">Promociones guardadas</h2>
       {bonuses.length ? <ul className="house-admin-card divide-y divide-white/10 rounded-xl border border-white/10 bg-[#142440] px-4">

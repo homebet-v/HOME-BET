@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { slotDemoOnlyGames, slotGameBySlug } from "@homebet/proveedores/catalog";
+import { jokersCashJackpotSlugs as cashJackpotGames, slotDemoOnlyGames, slotGameBySlug } from "@homebet/proveedores/catalog";
 import { isCashJackpotTrigger } from "@homebet/proveedores/jokers-cash-jackpot";
 import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
@@ -27,7 +27,6 @@ import {
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const slugPattern = /^[a-z][a-z0-9-]{1,40}$/;
-const cashJackpotGames = new Set(["jokers-swells-cash", "jokers-swells-winter"]);
 const shown = new Set([
   "Apuesta no permitida.",
   "La apuesta de los giros gratis no es válida.",
@@ -82,10 +81,10 @@ async function serviceRpc(name: string, body: object) {
   if (!projectUrl || !key) throw new Error("Supabase no está configurado.");
   const requestHeaders = new Headers({ apikey: key, "Content-Type": "application/json" });
   if (key.startsWith("eyJ")) requestHeaders.set("Authorization", `Bearer ${key}`);
-  const response = await fetch(new URL(`/rest/v1/rpc/${name}`, projectUrl), {
+  const response = await fetch(new URL("/rest/v1/rpc/play_house_with_welcome", projectUrl), {
     method: "POST",
     headers: requestHeaders,
-    body: JSON.stringify(body),
+    body: JSON.stringify({ game_operation: name, payload: body }),
     cache: "no-store",
   });
   const text = await response.text();

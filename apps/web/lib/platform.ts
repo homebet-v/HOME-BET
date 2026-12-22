@@ -1,3 +1,4 @@
+import type { WelcomeWallet } from "./welcome-bonus";
 import type { LedgerKind } from "./wallet";
 import { catalog } from "./game-library";
 import { cache } from "react";
@@ -76,13 +77,13 @@ export const playerHouseSession = cache(async (slug: string) => {
 export const playerAccount = cache(async (slug: string) => {
   const account = await playerHouseSession(slug);
   if (!account?.session.profile.verified_at) return null;
-  const [wallet] = await supabaseRequest<{ total_cents: number; withdrawable_cents: number }[]>(
-    "/rest/v1/rpc/read_player_wallet", account.session.auth,
+  const [wallet] = await supabaseRequest<WelcomeWallet[]>(
+    "/rest/v1/rpc/refresh_welcome_wallet", "service",
     { target_casino: account.casino.id, target_player: account.session.profile.id },
   );
   if (!wallet) return null;
   return { ...account, displayName: account.session.profile.display_name,
-    balanceCents: wallet.total_cents, withdrawableCents: wallet.withdrawable_cents };
+    balanceCents: wallet.total_cents, withdrawableCents: wallet.withdrawable_cents, welcomeBonus: wallet.welcome_bonus };
 });
 
 export async function housePlayers(slug: string) {

@@ -1,7 +1,7 @@
-import { slotBatch02Games } from "./slot-batch-02";
-import { slotBatch03Games } from "./slot-batch-03";
-import { slotBatch04Games } from "./slot-batch-04";
-import { createSlotEditionII, createSlotEditionIII } from "./slot-editions";
+import { slotBatch02Games } from "./slot-batch-02.ts";
+import { slotBatch03Games } from "./slot-batch-03.ts";
+import { slotBatch04Games } from "./slot-batch-04.ts";
+import { createSlotEditionII, createSlotEditionIII } from "./slot-editions.ts";
 
 export const slotProviderName = "C Play";
 
@@ -15,6 +15,11 @@ export type SlotGame = {
   symbolAtlas?: { columns: number; order: readonly number[] };
   prizeSymbol?: number;
   symbols: readonly string[];
+  // Which Jokers family a variant belongs to: drives the engine, the stop timing
+  // and every themed CSS block it shares with its siblings. Set it once here and
+  // every one of those places picks it up — nothing else to touch for a new clone.
+  cashJackpot?: boolean;
+  diceSkin?: boolean;
 };
 export const slotGames: readonly SlotGame[] = [
   {
@@ -556,6 +561,7 @@ const jokersDiceGame: SlotGame = {
   slug: "jokers-2",
   name: "Jokers Dice",
   themeSlug: jokersGame.slug,
+  diceSkin: true,
   banner: jokersDiceCover,
   cover: jokersDiceCover,
   loading: jokersDiceCover,
@@ -571,6 +577,7 @@ export const jokersSwellsVariants: readonly SlotGame[] = [
     name: "Joker's Swells Cash",
     themeSlug: jokersGame.slug,
     variantLabel: "Cash",
+    cashJackpot: true,
     banner: jokersCashCover,
     cover: jokersCashCover,
     loading: jokersCashCover,
@@ -592,6 +599,7 @@ export const jokersSwellsVariants: readonly SlotGame[] = [
     name: "Joker's Swells Winter",
     themeSlug: jokersGame.slug,
     variantLabel: "Winter",
+    cashJackpot: true,
     banner: jokersWinterCover,
     cover: jokersWinterCover,
     loading: jokersWinterCover,
@@ -612,8 +620,14 @@ export const jokersGames: readonly SlotGame[] = [jokersGame, jokersDiceGame, ...
 
 export const slotDemoOnlyGames: readonly SlotGame[] = jokersGames;
 
+// The single source of truth for which Jokers slugs share the cash-jackpot engine or the
+// dice-faced skin. Add the flag once on the catalog entry above and both sets pick it up —
+// the engine, the stop timing and the themed CSS all read from these instead of their own lists.
+export const jokersCashJackpotSlugs: ReadonlySet<string> = new Set(jokersGames.filter((game) => game.cashJackpot).map((game) => game.slug));
+export const jokersDiceSlugs: ReadonlySet<string> = new Set(jokersGames.filter((game) => game.diceSkin).map((game) => game.slug));
+
 export function slotGameBySlug(slug: string) {
   return slotPlayableGames.find((game) => game.slug === slug) ?? jokersSwellsVariants.find((game) => game.slug === slug);
 }
 
-export { slotThemes, defaultSlotTheme, type SlotTheme } from "./slot-themes";
+export { slotThemes, defaultSlotTheme, type SlotTheme } from "./slot-themes.ts";

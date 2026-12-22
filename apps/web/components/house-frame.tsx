@@ -8,7 +8,7 @@ import { NavIcon } from "@/components/nav-icon";
 import "./player-profile.css";
 import { PlayerAccess } from "@/components/player-access";
 import { usePlayerSession } from "@/components/player-session";
-import { defaultAppearance, palettes, type Appearance } from "@/lib/appearance";
+import { defaultAppearance, palettes, type Appearance, type LoginBanner } from "@/lib/appearance";
 import { publicPath } from "@/lib/public-path";
 import { portalPath } from "@/lib/support-path";
 
@@ -69,7 +69,7 @@ function ProfileCorner({ href, prefetch, preview, kairo }: {
   return mounted ? createPortal(link, document.body) : null;
 }
 
-export function HouseFrame({ appearance, preview = false, children }: { appearance: Appearance; preview?: boolean; children: ReactNode }) {
+export function HouseFrame({ appearance, preview = false, loginBanner, children }: { appearance: Appearance; preview?: boolean; loginBanner?: LoginBanner | null; children: ReactNode }) {
   const account = usePlayerSession();
   const profileHref = portalPath("/cuenta", account?.supportBase);
   const chargeHref = portalPath("/cargar", account?.supportBase);
@@ -135,7 +135,7 @@ export function HouseFrame({ appearance, preview = false, children }: { appearan
     <Suspense fallback={<HouseNav appearance={appearance} preview={preview} palette={palette} account={account} pathname="" />}>
       <HouseNavLive appearance={appearance} preview={preview} palette={palette} account={account} />
     </Suspense>
-    {!preview && !account && <PlayerAccess appearance={appearance} open={accessOpen} onClose={() => setAccessOpen(false)} />}
+    {!preview && !account && <PlayerAccess appearance={appearance} bannerImage={loginBanner} open={accessOpen} onClose={() => setAccessOpen(false)} />}
   </div>;
 }
 

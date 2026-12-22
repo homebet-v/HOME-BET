@@ -12,7 +12,7 @@ const startupImages = [
   cover,
   "/images/engine-demos/salon-esmeralda.webp",
   "/images/engine-demos/salon-esmeralda-bandeja.webp",
-  "/images/kairobet/logo-falcon.webp",
+  "/images/kairobet/logo-falcon.webp?v=2",
   ...demoChipArt,
 ];
 

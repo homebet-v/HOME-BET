@@ -16,5 +16,5 @@ export const gameDrafts: readonly GameDraft[] = [
   { slug: "mayor-menor", name: "Cámara Carmesí", version: "0.1.0" },
 ];
 
-export * from "./slot-engine";
-export * from "./slot-catalog";
+export * from "./slot-engine.ts";
+export * from "./slot-catalog.ts";

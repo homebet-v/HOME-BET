@@ -1,6 +1,6 @@
 import "server-only";
 
-import { defaultAppearance, maxBannerLift, type Banner } from "./appearance";
+import { defaultAppearance, maxBannerLift, type Banner, type LoginBanner } from "./appearance";
 import { supabaseRequest } from "./supabase";
 
 export type LobbyBannerEntry = { id: string; alt: string; path?: string; liftPx?: number };
@@ -36,4 +36,13 @@ export async function houseLobbyBanners(casinoId: string, houseName: string, aut
     return original ? [{ ...original, alt: entry.alt, liftPx }] : [];
   });
   return { version: settings.version, banners };
+}
+
+export async function houseLoginBanner(casinoId: string, auth: { token: string } | "service"): Promise<LoginBanner | null> {
+  const [row] = await supabaseRequest<{ image_path: string; info_text: string }[]>(
+    `/rest/v1/house_login_banner_settings?select=image_path,info_text&casino_id=eq.${casinoId}&limit=1`, auth,
+  );
+  return row && validLobbyBannerPath(casinoId, row.image_path)
+    ? { image: new URL(`/storage/v1/object/public/house-banners/${row.image_path}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href, info: row.info_text }
+    : null;
 }

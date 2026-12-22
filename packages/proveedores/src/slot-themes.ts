@@ -1,6 +1,6 @@
-import { slotBatch02Themes } from "./slot-batch-02";
-import { slotBatch03Themes } from "./slot-batch-03";
-import { slotBatch04Themes } from "./slot-batch-04";
+import { slotBatch02Themes } from "./slot-batch-02.ts";
+import { slotBatch03Themes } from "./slot-batch-03.ts";
+import { slotBatch04Themes } from "./slot-batch-04.ts";
 
 export type SlotTheme = {
   motif: "botanical" | "brass" | "celestial" | "frost" | "ocean" | "ember" | "paper" | "lantern";

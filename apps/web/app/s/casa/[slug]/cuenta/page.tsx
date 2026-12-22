@@ -3,6 +3,7 @@ import { HouseProfileSkeleton } from "@/components/house-skeletons";
 import { MissingHouse } from "@/components/missing-house";
 import { PlayerLogin, PlayerProfile } from "@/components/player-profile";
 import { defaultAppearance, palettes } from "@/lib/appearance";
+import { houseLoginBanner } from "@/lib/house-lobby-banners";
 import { readPlayerIdentity } from "@/lib/house-operations";
 import { casinoBySlug } from "@/lib/platform";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
@@ -18,7 +19,7 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
     if (house.status === "suspended") return <p className="p-4 text-sm text-slate-400">Esta casa está suspendida.</p>;
     const appearance = defaultAppearance(house.name);
     const player = await portalPlayer(slug);
-    if (!player) return <PlayerLogin appearance={appearance} />;
+    if (!player) return <PlayerLogin appearance={appearance} bannerImage={await houseLoginBanner(house.id, "service").catch(() => null)} />;
 
     const verified = Boolean(player.session.profile.verified_at);
     const [details, wallet] = await Promise.all([
@@ -79,6 +80,7 @@ export default function AccountPage({ params }: { params: Promise<{ slug: string
       label={state.label}
       detail={state.detail}
       tone={state.tone}
+      welcomeBonus={wallet?.welcomeBonus}
       totalCents={total}
       withdrawableCents={withdrawable}
       depositNote={depositNote}

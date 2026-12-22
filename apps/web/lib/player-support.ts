@@ -1,4 +1,5 @@
 import "server-only";
+import type { WelcomeWallet } from "./welcome-bonus";
 
 import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
@@ -64,11 +65,11 @@ export const portalAccount = cache(async (slug: string) => {
   }
   if (!support.session.profile.verified_at) return null;
   const [[wallet], restrictions] = await Promise.all([
-    supabaseRequest<{ total_cents: number; withdrawable_cents: number }[]>(
-      "/rest/v1/rpc/read_player_wallet", "service",
+    supabaseRequest<WelcomeWallet[]>(
+      "/rest/v1/rpc/refresh_welcome_wallet", "service",
       { target_casino: support.casino.id, target_player: support.session.profile.id },
     ),
     playerPortalRestrictions(support.casino.id, support.session.profile.id, null),
   ]);
-  return wallet ? { ...support, restrictions, balanceCents: wallet.total_cents, withdrawableCents: wallet.withdrawable_cents } : null;
+  return wallet ? { ...support, restrictions, balanceCents: wallet.total_cents, withdrawableCents: wallet.withdrawable_cents, welcomeBonus: wallet.welcome_bonus } : null;
 });

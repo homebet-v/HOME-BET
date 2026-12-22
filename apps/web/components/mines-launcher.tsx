@@ -13,7 +13,7 @@ const startupImages = [
   "/images/engine-demos/minas-cristal-scene.webp",
   "/images/engine-demos/boveda-gema.webp",
   "/images/engine-demos/boveda-mina.webp",
-  "/images/kairobet/logo-falcon.webp",
+  "/images/kairobet/logo-falcon.webp?v=2",
   ...demoChipArt,
 ];
 

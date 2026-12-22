@@ -13,6 +13,49 @@
   box-shadow: 0 0 15px color-mix(in srgb, var(--chat-accent) 56%, transparent), inset 0 0 10px #ffffff26;
 }
 
+/* Quiet most of the time; every so often the bubble gives a little nod and
+   three dots blink beside it, like it's about to say something. */
+.player-chat-launch-icon {
+  animation: chat-launch-nod 5.5s cubic-bezier(.3, 1.6, .4, 1) infinite;
+  transform-origin: 50% 85%;
+}
+@keyframes chat-launch-nod {
+  0%, 78%, 100% { transform: rotate(0deg) scale(1); }
+  82% { transform: rotate(-13deg) scale(1.07); }
+  87% { transform: rotate(9deg) scale(1.09); }
+  92% { transform: rotate(-4deg) scale(1.03); }
+  96% { transform: rotate(0deg) scale(1); }
+}
+.player-chat-launch-typing {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  display: flex;
+  gap: 3px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.player-chat-launch-typing i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--chat-ink);
+  opacity: .22;
+  box-shadow: 0 0 4px color-mix(in srgb, var(--chat-ink) 70%, transparent);
+  animation: chat-launch-typing 5.5s ease-in-out infinite;
+}
+.player-chat-launch-typing i:nth-child(1) { animation-delay: 0s; --typing-lift: 2.5px; }
+.player-chat-launch-typing i:nth-child(2) { animation-delay: .12s; --typing-lift: 3.5px; }
+.player-chat-launch-typing i:nth-child(3) { animation-delay: .24s; --typing-lift: 2px; }
+@keyframes chat-launch-typing {
+  0%, 78%, 100% { opacity: .22; transform: translateY(0); }
+  83% { opacity: 1; transform: translateY(calc(-1 * var(--typing-lift, 3px))); }
+  88% { opacity: .22; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-chat-launch-icon, .player-chat-launch-typing i { animation: none; }
+}
+
 .player-chat-dialog {
   right: max(10px, env(safe-area-inset-right));
   bottom: calc(var(--chat-launch-offset) + 3.45rem);

@@ -1,10 +1,13 @@
+import type { WelcomeBonus } from "@/lib/welcome-bonus";
+import { WelcomeBonusCard } from "./welcome-bonus-card";
+import { LoginBannerCard } from "./login-banner-card";
 import { PlayerAvatar } from "./player-avatar";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import "./player-profile.css";
 import { CopyIdentity } from "@/components/copy-identity";
 import { PlatformLogin, SignOut } from "@/components/platform-login";
-import { palettes, type Appearance } from "@/lib/appearance";
+import { palettes, type Appearance, type LoginBanner } from "@/lib/appearance";
 import { portalPath } from "@/lib/support-path";
 
 const icon = "shrink-0";
@@ -19,21 +22,27 @@ function RowGlyph({ href }: { href: string }) {
 const amount = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 const chips = (cents: number) => `${amount.format(cents / 100)} fichas`;
 
-export function PlayerLogin({ appearance, lead }: { appearance: Appearance; lead?: string }) {
+export function PlayerLogin({ appearance, lead, bannerImage }: { appearance: Appearance; lead?: string; bannerImage?: LoginBanner | null }) {
   const palette = palettes[appearance.palette];
-  return <section className="mx-auto max-w-md space-y-4 px-4 py-8 text-white" style={{
-    "--access-accent": palette.accent,
-    "--access-ink": palette.ink,
-    "--access-line": `color-mix(in srgb, ${palette.accent} 35%, transparent)`,
+  const kairo = appearance.palette === "kairo";
+  return <section className={`mx-auto max-w-md space-y-4 px-4 py-8 text-white ${kairo ? "kairo-player-login" : ""}`} style={{
+    "--access-accent": kairo ? "#bd83ff" : palette.accent,
+    "--access-ink": kairo ? "#fff" : palette.ink,
+    "--access-line": kairo ? "#9353c999" : `color-mix(in srgb, ${palette.accent} 35%, transparent)`,
+    "--login-banner-art": kairo && appearance.backgroundImage ? `url("${appearance.backgroundImage}")` : undefined,
   } as CSSProperties}>
-    <h1 className="text-2xl font-bold">Ingresar</h1>
+    {bannerImage ? <LoginBannerCard banner={bannerImage} /> : kairo && <div className="kairo-login-banner" aria-hidden="true" />}
+    {kairo ? <h1 className="kairo-login-brand" aria-label="Ingresar a Khairobet">
+      <img src={appearance.logoImage ?? "/images/kairobet/logo-falcon.webp?v=2"} alt="" />
+      <span>khairobet.com</span>
+    </h1> : <h1 className="text-2xl font-bold">Ingresar</h1>}
     <p className="text-sm leading-6 text-slate-300">{lead ?? "Entrá con tu CI para ver tu saldo, cargar fichas y jugar."}</p>
     <PlatformLogin player />
   </section>;
 }
 
 export function PlayerProfile({
-  playerId, kairoAvatar, name, ci, label, detail, tone, totalCents, withdrawableCents, depositNote, primary, links, accent, ink, supportBase,
+  playerId, kairoAvatar, name, ci, label, detail, tone, totalCents, withdrawableCents, depositNote, primary, links, accent, ink, supportBase, welcomeBonus,
 }: {
   playerId: string;
   kairoAvatar: boolean;
@@ -50,8 +59,11 @@ export function PlayerProfile({
   accent: string;
   ink: string;
   supportBase?: string;
+  welcomeBonus?: WelcomeBonus | null;
 }) {
   const toneClass = tone === "ok" ? "border-transparent bg-[#00c853] text-black" : tone === "stop" ? "border-red-300/30 text-red-200" : "border-amber-200/30 text-amber-100";
+  const promotionalCents = welcomeBonus?.status === "active" ? welcomeBonus.balance_cents : 0;
+  const kairoPlay = kairoAvatar && primary.href === "/juegos";
   return <section className="mx-auto max-w-lg space-y-4 px-4 pt-3 text-white">
     <h1 className="sr-only">{name}{ci ? `, CI ${ci}` : ""}</h1>
     {tone !== "ok" ? <><p className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold ${toneClass}`}>{label}</p><p className="text-sm leading-6 text-slate-200">{detail}</p></> : null}
@@ -74,14 +86,15 @@ export function PlayerProfile({
         </div>
         <div className="rounded-xl border border-white/10 p-3">
           <dt className="flex items-center gap-1.5 text-xs text-slate-400"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><rect x="2.5" y="8" width="19" height="9" rx="4" /><path d="M8 12.5h3M9.5 11v3M15.5 12h.01M17.5 14h.01" /></svg>Solo para jugar</dt>
-          <dd className="mt-1 font-semibold tabular-nums">{chips(totalCents - withdrawableCents)}</dd>
+          <dd className="mt-1 font-semibold tabular-nums">{chips(totalCents - withdrawableCents - promotionalCents)}</dd>
         </div>
       </dl>
-      <p className="mt-3 flex gap-2 text-xs leading-5 text-slate-400"><svg className="mt-0.5 shrink-0 text-slate-500" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 8h.01" /></svg><span>Las cargas y los bonos se usan primero para jugar. Los premios quedan disponibles para retirar.</span></p>
+      <p className="mt-3 flex gap-2 text-xs leading-5 text-slate-400"><svg className="mt-0.5 shrink-0 text-slate-500" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 8h.01" /></svg><span>Las cargas se usan para jugar. Los premios del saldo real quedan disponibles para retirar.</span></p>
     </div>}
+    {welcomeBonus && <WelcomeBonusCard bonus={welcomeBonus} />}
     {depositNote ? <p className="rounded-xl border border-amber-200/30 bg-black/30 p-3 text-sm leading-6">{depositNote}</p> : null}
     <div className="grid gap-2">
-      <Link href={portalPath(primary.href, supportBase)} className={`relative flex min-h-11 items-center justify-center gap-2 overflow-hidden px-4 text-sm font-bold ${primary.href === "/cargar" ? "rounded-[6px]" : "rounded-xl"}`} style={primary.href === "/cargar" ? { background: "linear-gradient(180deg, #3dff86 0%, #00c853 46%, #067a34 100%)", color: "#000" } : { background: accent, color: ink }}>{primary.href === "/cargar" ? <span className="load-chip-shine" aria-hidden="true" /> : null}<span className="relative z-10 inline-flex items-center gap-2">{primary.href === "/cargar" ? <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M12 13v3.5M10.2 14.7h3.6" /></svg> : null}{primary.label}</span></Link>
+      <Link href={portalPath(primary.href, supportBase)} className={`relative flex min-h-11 items-center justify-center gap-2 overflow-hidden px-4 text-sm font-bold ${primary.href === "/cargar" ? "rounded-[6px]" : "rounded-xl"} ${kairoPlay ? "kairo-account-action" : ""}`} style={primary.href === "/cargar" ? { background: "linear-gradient(180deg, #3dff86 0%, #00c853 46%, #067a34 100%)", color: "#000" } : kairoPlay ? undefined : { background: accent, color: ink }}>{primary.href === "/cargar" ? <span className="load-chip-shine" aria-hidden="true" /> : null}<span className="relative z-10 inline-flex items-center gap-2">{primary.href === "/cargar" ? <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" {...stroke}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M12 13v3.5M10.2 14.7h3.6" /></svg> : null}{primary.label}</span></Link>
       {links.map((link) => <Link key={link.href} href={portalPath(link.href, supportBase)} className="flex items-center gap-3 rounded-[6px] border border-white/10 bg-black px-3 py-3 text-sm">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-white/10 text-slate-300"><RowGlyph href={link.href} /></span>
         <span className="min-w-0 flex-1">

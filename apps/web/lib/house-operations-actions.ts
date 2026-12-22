@@ -585,3 +585,26 @@ export async function changeDepositBonusStatus(id: string, action: "activate" | 
     return { ok: false, message: "No se pudo actualizar el bono." };
   }
 }
+
+export async function saveWelcomeBonus(form: FormData): Promise<string> {
+  const account = await adminAccount();
+  if (!account || account.casino.status !== "active") return "No autorizado.";
+  try {
+    const amount = parseDepositAmount(String(form.get("amount") ?? ""));
+    const maxWager = parseDepositAmount(String(form.get("maxWager") ?? ""));
+    const rollover = Number(form.get("rollover"));
+    const maxCredit = Number(form.get("maxCredit"));
+    const days = Number(form.get("days"));
+    if (amount > 100000000 || maxWager > 100000000 || !Number.isInteger(rollover) || rollover < 1 || rollover > 1000 ||
+      !Number.isInteger(maxCredit) || maxCredit < 1 || maxCredit > 100 ||
+      !Number.isInteger(days) || days < 1 || days > 365) return "Revisá los valores del bono.";
+    const saved = await supabaseRequest<boolean>("/rest/v1/rpc/save_welcome_bonus_rules", account.session.auth, {
+      target_casino: account.casino.id, is_enabled: form.has("enabled"), amount, rollover, max_credit: maxCredit, days, max_wager: maxWager,
+    });
+    if (!saved) return "No se pudo guardar el bono.";
+    revalidatePath(`/s/admin/${account.casino.slug}/bonos`);
+    return "Bono de bienvenida guardado.";
+  } catch {
+    return "No se pudo guardar el bono de bienvenida.";
+  }
+}

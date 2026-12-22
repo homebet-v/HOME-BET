@@ -1,5 +1,7 @@
 /** Reel travel and stop curve. The payout grid is unchanged; only the scroll is. */
 
+import { jokersCashJackpotSlugs, jokersDiceSlugs } from "@homebet/proveedores/catalog";
+
 export const spinTargetMs = { 1: 1200, 2: 700, 3: 350 } as const;
 const desktopLandingFloorMs = { 1: 200, 2: 160, 3: 120 } as const;
 // A touch spin often hears the result after the time budget. The real symbols still
@@ -57,8 +59,8 @@ const cashStopIntervalMs = { 1: 520, 2: 380, 3: 260 } as const;
 export const fastReelStepMs = { 1: 7, 2: 5, 3: 4 } as const;
 
 export function staggeredReelStopMs(speed: ReelSpeed, column: number, gameSlug?: string) {
-  const intervals = gameSlug === "jokers-swells-cash" || gameSlug === "jokers-swells-winter" ? cashStopIntervalMs
-    : gameSlug === "jokers-2" || gameSlug === "jokers-swells-midnight" ? diceStopIntervalMs : staggeredStopIntervalMs;
+  const intervals = gameSlug && jokersCashJackpotSlugs.has(gameSlug) ? cashStopIntervalMs
+    : gameSlug && jokersDiceSlugs.has(gameSlug) ? diceStopIntervalMs : staggeredStopIntervalMs;
   return staggeredFirstStopMs[speed] + intervals[speed] * column;
 }
 

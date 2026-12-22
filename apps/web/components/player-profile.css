@@ -18,3 +18,97 @@
 @media (prefers-reduced-motion: reduce) {
   .load-chip-shine { animation: none; opacity: 0; }
 }
+
+.kairo-player-login {
+  width: calc(100% - 2rem);
+  margin-block: auto;
+  padding: clamp(18px, 5vw, 28px);
+  padding-top: clamp(6px, 1.75vw, 10px);
+  padding-inline: clamp(6px, 1.75vw, 10px);
+  border: 1px solid #9b45e88c;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 0%, #672aa34f, transparent 50%), linear-gradient(145deg, #261238f5, #110b1cf5 75%);
+  box-shadow: 0 9px 35px #0007, inset 0 1px 0 #c58cff30, 0 0 20px #961aff25;
+}
+.casino-scenery:has(.kairo-player-login) > .house-topbar {
+  display: none;
+}
+.casino-scenery > main:has(.kairo-player-login) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(6rem, calc(76px + env(safe-area-inset-bottom)));
+}
+.kairo-login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #f5d18a;
+  font-size: .9rem;
+  font-weight: 800;
+  letter-spacing: -.035em;
+}
+.kairo-login-banner {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 400 / 207;
+  overflow: hidden;
+  border: 1px solid #b778e294;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 35%, #7b2ccf38, transparent 72%),
+    linear-gradient(155deg, #2b104e70, #11081ee8),
+    var(--login-banner-art, none) center 40% / cover no-repeat,
+    #1e1034;
+  box-shadow: inset 0 0 0 1px #ddabff24, 0 4px 14px #0005;
+}
+.kairo-login-banner > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kairo-login-brand img {
+  width: min(82%, 280px);
+  height: auto;
+  max-height: 76px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 7px #e2ac5638);
+}
+.kairo-player-login h1 { text-align: center; color: #fff3ff; }
+.kairo-player-login h1.kairo-login-brand { color: #f5d18a; }
+.kairo-player-login > p { text-align: center; color: #d4c3e8; }
+:is(.kairo-player-login, .kairo-player-access) form > [role="group"] {
+  background: #10091c;
+  border-color: #9252c277;
+}
+:is(.kairo-player-login, .kairo-player-access) form > [role="group"] > button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #7933b9, #4c1b7d);
+  color: #fff6ff;
+  box-shadow: inset 0 1px 0 #d1a3ff55, 0 2px 7px #0005;
+}
+:is(.kairo-player-login, .kairo-player-access) input {
+  background: #160d26;
+  border-color: #8350b77f;
+  color: #fff4ff;
+}
+:is(.kairo-player-login, .kairo-player-access) input::placeholder { color: #a997bc; }
+:is(.kairo-player-login, .kairo-player-access) form > button,
+.kairo-account-action {
+  border: 1px solid #b77af5;
+  background: linear-gradient(180deg, #8b36d4, #63229d 58%, #481673);
+  color: #fff5ff;
+  box-shadow: inset 0 1px 1px #d9b1ff55, 0 3px 10px #42107866;
+  transition: filter 150ms ease, box-shadow 150ms ease;
+}
+:is(.kairo-player-login, .kairo-player-access) form > button:enabled:hover,
+.kairo-account-action:hover {
+  filter: brightness(1.13);
+  box-shadow: 0 0 14px #961aff70;
+}
+.kairo-account-action:focus-visible { outline: 2px solid #e6c4ff; outline-offset: 2px; }
+
+.kairo-player-access {
+  background: radial-gradient(ellipse at 50% 0%, #672aa34f, transparent 60%), linear-gradient(145deg, #261238, #110b1c 75%);
+  box-shadow: 0 9px 35px #0007, 0 0 20px #961aff25;
+}
+.kairo-access-heading { background: #241335; }
+.kairo-access-heading > div.pointer-events-none { background: linear-gradient(#31124c25, #1b0c2b); }

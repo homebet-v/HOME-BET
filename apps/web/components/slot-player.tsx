@@ -7,7 +7,7 @@ import { OLYMPUS_WHEEL_MULTIPLIERS } from "@homebet/proveedores/engine-5x3";
 import { secureRandomInt as wideRandomInt } from "@homebet/proveedores/engine-five-reels";
 import { createCashJackpotDemoBoard, isCashJackpotTrigger, type CashJackpotTier } from "@homebet/proveedores/jokers-cash-jackpot";
 import { HOUSE_RTP_BPS, viewToSession, type HouseCashJackpotView, type HouseSlotView } from "@/lib/house-play";
-import { slotThemes, defaultSlotTheme, slotProviderName, type SlotGame } from "@homebet/proveedores/catalog";
+import { jokersCashJackpotSlugs, jokersDiceSlugs, slotThemes, defaultSlotTheme, slotProviderName, type SlotGame } from "@homebet/proveedores/catalog";
 import { slotEngineProfile } from "@/lib/slot-engine-profile";
 import { SlotEditionRules } from "./slot-edition-rules";
 import { preloadGameImage } from "@/lib/preload-game-image";
@@ -273,7 +273,8 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const fastSpin = usesFastReelSpin(game.slug, game.themeSlug);
   const jokersControls = jokers || cloverFest;
   const dice = game.slug === "jokers-2";
-  const cashJackpot = game.slug === "jokers-swells-cash" || game.slug === "jokers-swells-winter";
+  const cashJackpot = jokersCashJackpotSlugs.has(game.slug);
+  const jokersDice = jokersDiceSlugs.has(game.slug);
   const jackpotDemo = cashJackpot && !cash;
   const reelStepHeight = jokers ? 0.666 : 1;
   const centerOnly = game.slug === "golden-sevens";
@@ -760,7 +761,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
     {!jokersControls && !buffalo && onExit && <button type="button" aria-label="Salir del juego" onClick={leaveGame} className={buttonClass}>×</button>}
   </>;
 
-  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-game-theme={themeSlug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface, "--slot-reel-step-height": reelStepHeight } as CSSProperties}>
+  return <div ref={player} className={`slot-player relative isolate flex min-h-full flex-col overflow-x-clip bg-[#070a13] text-white ${isPolished ? "slot-lumen-skin" : ""}`} data-game={game.slug} data-game-theme={themeSlug} data-art-style={game.artStyle ?? "jewel"} data-engine={engine.id} data-motif={theme.motif} data-control-layout={controlLayout} data-cash-jackpot={cashJackpot || undefined} data-jokers-dice={jokersDice || undefined} style={{ "--slot-accent": visual.accent, "--slot-secondary": visual.secondary, "--slot-surface": visual.surface, "--slot-reel-step-height": reelStepHeight } as CSSProperties}>
     <img src={sceneArt} alt="" className="slot-scene-image pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25" />
     <div className="slot-scene-shade pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#070a13]/10 via-[#070a13]/65 to-[#070a13]" />
     {jokersControls || buffalo ? <JokersGameHeader player={player} balance={headerBalance === null ? "—" : chips(headerBalance)} demo={!cash} onBack={onExit ? leaveGame : undefined}>

@@ -16,6 +16,7 @@ import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { supportHeader } from "@/lib/support-path";
 import { surfaceOrigin } from "@/lib/tenant";
 import { defaultAppearance } from "@/lib/appearance";
+import { houseLoginBanner } from "@/lib/house-lobby-banners";
 import { MissingHouse } from "@/components/missing-house";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -54,7 +55,7 @@ async function CasaContent({ house, player, account: accountPromise, children }:
   account: ReturnType<typeof portalAccount>;
   children: ReactNode;
 }) {
-  const account = await accountPromise;
+  const [account, loginBanner] = await Promise.all([accountPromise, player ? null : houseLoginBanner(house.id, "service").catch(() => null)]);
   const appearance = defaultAppearance(house.name);
   const support = player?.base;
   return (
@@ -62,7 +63,7 @@ async function CasaContent({ house, player, account: accountPromise, children }:
       {!support && <GameAssetCache />}
       {player && !support && <PlayerDepositNotices key={`deposit-notices-${player.session.profile.id}`} />}
       {player && !support && <PlayerPresence key={`presence-${player.session.profile.id}`} />}
-      <HouseFrame appearance={appearance}>
+      <HouseFrame appearance={appearance} loginBanner={loginBanner}>
         {support && "expiresAt" in player && <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-100 px-4 py-2 text-sm text-amber-950">
           <PlayerSupportExpiry expiresAt={player.expiresAt} />
           <p><strong>Modo soporte</strong> · {player.session.profile.display_name || "Jugador"} · Solo lectura</p>

@@ -46,7 +46,7 @@ export function JokersGameHeader({ player, balance, demo, onBack, children }: {
           <path d="M11 5l-7 7 7 7M4 12h16" />
         </svg>
       </button>}
-      <img src="/images/kairobet/logo-falcon.webp" className="jokers-game-brand" alt="KairoBet" />
+      <img src="/images/kairobet/logo-falcon.webp?v=2" className="jokers-game-brand" alt="Khairobet" />
       <div className="jokers-game-balance">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity=".15" stroke="currentColor" strokeWidth="1.5" />

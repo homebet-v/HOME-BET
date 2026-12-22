@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { defaultAppearance } from "./appearance";
-import { lobbyBannerId, lobbyBannerImageTypes, lobbyBannerSizeLimit, validBannerLift, validLobbyBannerPath, type LobbyBannerEntry } from "./house-lobby-banners";
+import { houseLoginBanner, lobbyBannerId, lobbyBannerImageTypes, lobbyBannerSizeLimit, validBannerLift, validLobbyBannerPath, type LobbyBannerEntry } from "./house-lobby-banners";
 import { adminSession } from "./platform";
 import { supabaseRequest, uploadHouseBanner } from "./supabase";
 
@@ -61,5 +61,33 @@ export async function publishLobbyBanners(slides: LobbyBannerEntry[], version: s
     return { ok: true as const, version: saved };
   } catch {
     return { ok: false as const, message: "No se pudieron publicar los banners. Volvé a intentar." };
+  }
+}
+
+export async function saveLoginBanner(form: FormData) {
+  const account = await bannerAdmin();
+  if (!account) return { ok: false as const, message: "No tenés permiso para editar el banner de ingreso." };
+  const remove = form.get("remove") === "true";
+  const file = form.get("image");
+  const info = form.get("info");
+  if (typeof info !== "string" || info.length > 3000) return { ok: false as const, message: "La información admite hasta 3.000 caracteres." };
+  if (!remove && file !== null && (!(file instanceof File) || !file.size || file.size > lobbyBannerSizeLimit || !lobbyBannerImageTypes.split(",").includes(file.type))) {
+    return { ok: false as const, message: "Elegí una imagen PNG, JPG o WebP de hasta 3 MB." };
+  }
+  const { casino, session } = account;
+  try {
+    const path = !remove && file instanceof File ? await uploadHouseBanner(`${casino.id}/${randomUUID()}`, file, lobbyBannerSizeLimit) : null;
+    const saved = await supabaseRequest<boolean>("/rest/v1/rpc/publish_house_login_banner_details", session.auth, {
+      target_casino: casino.id, asset: path, replace_asset: remove || path !== null, info: info.trim(),
+    });
+    if (!saved) return { ok: false as const, message: "Subí una imagen para publicar la información." };
+    revalidatePath(`/s/admin/${casino.slug}/apariencia`);
+    revalidatePath(`/s/casa/${casino.slug}/cuenta`);
+    revalidatePath(`/s/casa/${casino.slug}/retiros`);
+    revalidatePath(`/s/casa/${casino.slug}`, "layout");
+    const banner = await houseLoginBanner(casino.id, session.auth);
+    return { ok: true as const, banner, message: remove ? "Se restauró el banner predeterminado." : "Banner de ingreso e información publicados." };
+  } catch {
+    return { ok: false as const, message: "No se pudo guardar el banner. Volvé a intentar." };
   }
 }
