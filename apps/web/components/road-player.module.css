@@ -138,9 +138,8 @@
   top: 3.6%;
   display: grid;
   place-items: center;
-  height: min(48%, 106px);
-  width: auto;
-  max-width: 76%;
+  width: min(76%, 106px, 13dvh);
+  height: auto;
   aspect-ratio: 1;
   padding: 4px;
   color: #f7f7ff;
