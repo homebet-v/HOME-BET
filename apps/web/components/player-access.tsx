@@ -17,6 +17,7 @@ export function PlayerAccess({ appearance, bannerImage, open, onClose }: { appea
 
   return <dialog
     ref={dialog}
+    data-player-access-dialog
     aria-labelledby="player-access-title"
     onClose={onClose}
     onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
@@ -29,9 +30,9 @@ export function PlayerAccess({ appearance, bannerImage, open, onClose }: { appea
     } as CSSProperties}
   >
     {bannerImage ? <div className="relative overflow-hidden border-b border-[color:var(--access-line)]">
-      <LoginBannerCard banner={bannerImage} />
+      <LoginBannerCard banner={bannerImage} reserveCloseButton />
       <h2 id="player-access-title" className="sr-only">Acceso de jugadores</h2>
-      <button type="button" aria-label="Cerrar acceso" onClick={() => dialog.current?.close()} className="absolute top-2 right-2 grid size-10 place-items-center rounded-full border border-white/20 bg-black/70 text-xl">×</button>
+      <button type="button" aria-label="Cerrar acceso" onClick={() => dialog.current?.close()} className="absolute top-2 right-2 z-10 grid size-10 place-items-center rounded-full border border-white/20 bg-black/70 text-xl">×</button>
     </div> : <div className={`relative isolate grid min-h-36 place-items-center overflow-hidden border-b border-[color:var(--access-line)] px-12 py-6 ${kairo ? "kairo-access-heading" : "bg-[color:var(--access-ink)]"}`}>
       {appearance.backgroundImage && <img src={appearance.backgroundImage} alt="" className="pointer-events-none absolute inset-0 -z-20 size-full object-cover" />}
       <div className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-black/25 to-[color:var(--access-ink)]" />

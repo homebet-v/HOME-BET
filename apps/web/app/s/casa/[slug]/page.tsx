@@ -5,14 +5,15 @@ import { HouseHomeSkeleton } from "@/components/house-skeletons";
 import { MissingHouse } from "@/components/missing-house";
 import { houseLobbyBanners } from "@/lib/house-lobby-banners";
 import { casinoBySlug, publicHouseCatalog } from "@/lib/platform";
+import { portalPlayer } from "@/lib/player-support";
 
 async function Lobby({ slug }: { slug: string }) {
-  const house = await casinoBySlug(slug);
+  const [house, player] = await Promise.all([casinoBySlug(slug), portalPlayer(slug)]);
   if (!house) return <MissingHouse slug={slug} />;
 
   if (house.status === "suspended") return <p className="text-sm text-zinc-400">Esta casa está suspendida.</p>;
   const [games, settings] = await Promise.all([
-    publicHouseCatalog(slug),
+    player ? publicHouseCatalog(slug) : Promise.resolve([]),
     houseLobbyBanners(house.id, house.name, "service").catch(() => null),
   ]);
   const appearance = defaultAppearance(house.name);

@@ -1,10 +1,12 @@
 "use server";
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { operationsSession, playerHouseSession } from "./platform";
 import { houseMessageThread, messageIdPattern } from "./house-messages";
-import { sessionCookie, signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
+import { sessionCookie, sessionCookieOptions, signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
+
+import { guestChatCookie, guestChatHash, guestChatHouse, guestChatIdentity, guestChatTokenPattern } from "./guest-house-chat";
 
 async function messageAccount() {
   const request = await headers();
@@ -36,7 +38,20 @@ export async function sendHouseMessage(form: FormData) {
   if ((!body && !image) || body.length > 2000 || !messageIdPattern.test(id)) return { ok: false, message: "Escribí un mensaje de hasta 2.000 caracteres o adjuntá una imagen." };
   if (image && (image.type !== "image/jpeg" || image.size > 1_000_000)) return { ok: false, message: "No se pudo preparar la imagen. Elegí otra foto." };
   const account = await messageAccount();
-  if (!account) return { ok: false, message: "Ingresá a la casa para enviar un mensaje." };
+  if (!account) {
+    const slug = (await headers()).get("x-homebet-slug");
+    const guest = slug ? await guestChatHouse(slug) : null;
+    if (!guest) return { ok: false, message: "No se pudo acceder al chat de la casa." };
+    if (image) return { ok: false, message: "Ingresá a tu cuenta para adjuntar imágenes." };
+    const jar = await cookies();
+    const current = jar.get(guestChatCookie)?.value ?? "";
+    const token = guestChatTokenPattern.test(current) ? current : randomBytes(32).toString("hex");
+    jar.set(guestChatCookie, token, sessionCookieOptions(guest.host));
+    const ok = await supabaseRequest<boolean>("/rest/v1/rpc/send_guest_house_message", "service", {
+      target_casino: guest.casino.id, credential: guestChatHash(token), message_id: id, message_body: body, source_ip: guest.ip,
+    });
+    return { ok, message: ok ? "Mensaje enviado." : "No se pudo enviar el mensaje. Esperá un momento y volvé a intentar." };
+  }
   const playerId = account.admin ? String(form.get("playerId") ?? "") : account.session.profile.id;
   if (!messageIdPattern.test(playerId)) return { ok: false, message: "Elegí una conversación." };
   const payload = { target_casino: account.casino.id, target_player: playerId, message_id: id, message_body: body };
@@ -63,7 +78,15 @@ export async function sendHouseMessage(form: FormData) {
 
 export async function loadPlayerMessages() {
   const account = await messageAccount();
-  if (!account || account.admin) return null;
+  if (!account) {
+    const slug = (await headers()).get("x-homebet-slug");
+    const guest = slug ? await guestChatIdentity(slug) : null;
+    if (!guest) return null;
+    if (!guest.guestId) return { messages: [], status: undefined };
+    const { thread, messages } = await houseMessageThread(guest.casino.id, guest.guestId, "service", 1);
+    return { messages, status: thread?.status };
+  }
+  if (account.admin) return null;
   const { thread, messages } = await houseMessageThread(account.casino.id, account.session.profile.id, account.session.auth, 1);
   return { messages, status: thread?.status };
 }

@@ -79,6 +79,7 @@
   text-align: left;
 }
 .back header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+.withCloseButton .back header { padding-right: 50px; }
 .back h2 { color: #f5d18a; font-size: clamp(.85rem, 3.6vw, 1.05rem); font-weight: 800; }
 .back p {
   flex: 1;

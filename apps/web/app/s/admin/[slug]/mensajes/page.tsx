@@ -78,8 +78,8 @@ export default function AdminMessagesPage({ params, searchParams }: {
           </Link>
           <PlayerAvatar playerId={selected.player_id} kairo={slug === "kairobet"} />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-semibold">{selected.profiles?.display_name || "Jugador"}</h2>
-            <p className="truncate text-xs text-slate-300">{messageStatusLabel[selected.status]}{selected.profiles?.identity_number && ` · CI ${selected.profiles.identity_number}`}</p>
+            <h2 className="truncate text-sm font-semibold">{selected.is_guest ? "Desconocido" : selected.profiles?.display_name || "Jugador"}</h2>
+            <p className="truncate text-xs text-slate-300">{messageStatusLabel[selected.status]}{selected.is_guest ? " · CI xxxxxxxx" : selected.profiles?.identity_number && ` · CI ${selected.profiles.identity_number}`}</p>
           </div>
           {casino.status === "active" && <HouseSubmissionForm key={player} action={setHouseMessageStatus}
             label={selected.status === "open" ? "Resolver" : "Reabrir"} formClassName="space-y-1"
@@ -88,7 +88,7 @@ export default function AdminMessagesPage({ params, searchParams }: {
             <input type="hidden" name="status" value={selected.status === "open" ? "resolved" : "open"} />
           </HouseSubmissionForm>}
         </header>
-        <HouseMessageThread side="house" playerId={player} canWrite={casino.status === "active"}
+        <HouseMessageThread side="house" playerId={player} guest={selected.is_guest} canWrite={casino.status === "active"}
           messages={conversation.messages} status={selected.status} historyKey={`${player}:${history}`}
           olderHref={conversation.hasOlder ? href({ jugador: player, historial: String(history + 1) }) : undefined}
           newerHref={history > 1 ? href({ jugador: player, historial: String(history - 1) }) : undefined}
@@ -130,7 +130,7 @@ export default function AdminMessagesPage({ params, searchParams }: {
 
         {threads ? rows.length ? <ul className="space-y-2">
           {rows.map(thread => {
-            const name = thread.profiles?.display_name || "Jugador";
+            const name = thread.is_guest ? "Desconocido" : thread.profiles?.display_name || "Jugador";
             const recent = thread.recent[0];
             return <li key={thread.player_id}>
               <Link href={href({ jugador: thread.player_id })}
@@ -139,7 +139,7 @@ export default function AdminMessagesPage({ params, searchParams }: {
                 <div className="min-w-0 flex-1">
                   <strong className="block truncate text-sm font-bold">{name}</strong>
                   <p className="mt-0.5 truncate text-xs text-slate-300">{recent ? `${recent.author_side === "house" ? "Equipo: " : ""}${recent.body || (recent.image_path ? "Imagen adjunta" : "")}` : "Conversación iniciada"}</p>
-                  {thread.profiles?.identity_number && <p className="mt-0.5 text-[11px] text-slate-300">CI {thread.profiles.identity_number}</p>}
+                  {(thread.is_guest || thread.profiles?.identity_number) && <p className="mt-0.5 text-[11px] text-slate-300">CI {thread.is_guest ? "xxxxxxxx" : thread.profiles?.identity_number}</p>}
                 </div>
                 <time dateTime={thread.last_message_at} title={messageDate(thread.last_message_at)} className={`shrink-0 self-start text-[11px] ${queue === "pending" ? "text-amber-300" : "text-slate-300"}`}>
                   {lastActivity(thread.last_message_at, now)}

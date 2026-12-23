@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { loadPlayerMessages } from "@/lib/house-message-actions";
 import { publicPath } from "@/lib/public-path";
 import { useHouseMessageRealtime } from "./house-message-realtime";
@@ -24,7 +24,7 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const current = ++request.current;
     setLoading(true);
     setError("");
@@ -32,21 +32,26 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
       const next = await loadPlayerMessages();
       if (request.current !== current) return;
       setConversation(next);
-      if (!next) setError("Volvé a ingresar a tu cuenta para seguir conversando.");
+      if (!next) setError("No se pudo acceder al chat de la casa.");
     } catch {
       if (request.current === current) setError("No se pudo cargar el chat. Cerralo y volvé a abrirlo.");
     } finally {
       if (request.current === current) setLoading(false);
     }
-  }
+  }, []);
 
   const fullHistory = publicPath(pathname || "/").replace(/\/$/, "") === "/mensajes";
   useHouseMessageRealtime({ enabled: open && Boolean(account) && !fullHistory, onMessage: () => void refresh() });
+  useEffect(() => {
+    if (!open || account || fullHistory) return;
+    const timer = window.setInterval(() => void refresh(), 5000);
+    return () => window.clearInterval(timer);
+  }, [open, account, fullHistory, refresh]);
   if (fullHistory) return null;
   return <>
     <button type="button" aria-label="Abrir chat de atención" aria-haspopup="dialog" title="Chat de atención"
       className="player-chat-launch fixed right-[max(1rem,env(safe-area-inset-right))] z-40 grid size-12 place-items-center rounded-full border bg-[#12111e] text-white shadow-lg ring-4 ring-black/20 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-4"
-      onClick={() => { dialog.current?.showModal(); setOpen(true); if (account) void refresh(); }}>
+      onClick={() => { dialog.current?.showModal(); setOpen(true); void refresh(); }}>
       <NavIcon href="/mensajes" className="player-chat-launch-icon size-5" />
       <span className="player-chat-launch-typing" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
@@ -67,21 +72,18 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
             onClick={() => dialog.current?.close()}>×</button>
         </header>
 
-        {!account ? <div className="grid flex-1 content-center justify-items-start gap-3 p-5 text-sm">
-          <p>Ingresá a tu cuenta para escribirle al equipo de {houseName}.</p>
-          <Link href="/cuenta" onClick={() => dialog.current?.close()} className="rounded-lg bg-white/10 px-3 py-2 font-semibold hover:bg-white/15">Ir a mi cuenta</Link>
-        </div> : <>
+        <>
           {error && <p role="alert" className="border-b border-white/10 px-3 py-2 text-xs text-amber-200">{error}</p>}
           {conversation ? <HouseMessageThread docked side="player" canWrite messages={conversation.messages} status={conversation.status}
-            historyKey="player-chat" onSent={() => void refresh()}
-            beforeComposer={<nav aria-label="Accesos rápidos" className="player-chat-shortcuts">
+            historyKey="player-chat" onSent={() => void refresh()} allowAttachment={Boolean(account)}
+            beforeComposer={account ? <nav aria-label="Accesos rápidos" className="player-chat-shortcuts">
               {[{ href: "/cargar", label: "Cargas", icon: "/cargar" }, { href: "/retiros", label: "Retiros", icon: "/retiros" }, { href: "/mensajes", label: "Historial", icon: "/historial" }].map(item =>
                 <Link key={item.href} href={item.href} onClick={() => dialog.current?.close()}>
                   <NavIcon href={item.icon} className="size-4" />{item.label}
                 </Link>)}
-            </nav>}
+            </nav> : undefined}
           /> : loading && <p role="status" className="p-4 text-sm text-slate-300">Cargando conversación…</p>}
-        </>}
+        </>
       </div>
     </dialog>
   </>;

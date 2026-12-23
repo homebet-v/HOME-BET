@@ -11,12 +11,13 @@ function Paperclip() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m8 13 6-6a2.2 2.2 0 1 1 3.1 3.1l-8 8a3.8 3.8 0 0 1-5.4-5.4l8-8m-3 9.6 6-6" /></svg>;
 }
 
-export function HouseMessageComposer({ side, playerId, docked, onSent, attachRef }: {
+export function HouseMessageComposer({ side, playerId, docked, onSent, attachRef, allowAttachment = true }: {
   side: "house" | "player";
   playerId?: string;
   docked: boolean;
   onSent?: () => void;
   attachRef: MutableRefObject<(file: File) => void>;
+  allowAttachment?: boolean;
 }) {
   const router = useRouter();
   const compact = side === "house" || docked;
@@ -64,11 +65,11 @@ export function HouseMessageComposer({ side, playerId, docked, onSent, attachRef
         onClick={() => { setPhoto(null); setPickerKey(key => key + 1); }}>×</button>
     </div>}
     <div className={side === "player" ? "flex min-w-0 items-center gap-1 rounded-2xl border border-white/20 bg-black/20 px-1 focus-within:border-white/50" : "flex min-w-0 items-center gap-2"}>
-      <label className={side === "player" ? "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-200 hover:bg-white/10 focus-within:outline-2" : "relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-[5px] border border-[#4a3d5c] bg-[#211930] text-slate-200 hover:bg-[#302440] focus-within:outline-2"} title="Adjuntar imagen">
+      {allowAttachment && <label className={side === "player" ? "relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-slate-200 hover:bg-white/10 focus-within:outline-2" : "relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-[5px] border border-[#4a3d5c] bg-[#211930] text-slate-200 hover:bg-[#302440] focus-within:outline-2"} title="Adjuntar imagen">
         <input ref={fileRef} key={pickerKey} className="sr-only" aria-label="Adjuntar imagen" type="file" name="attachment"
           accept={chatImageAccept} onChange={event => setPhoto(event.currentTarget.files?.[0] ?? null)} />
         <Paperclip />
-      </label>
+      </label>}
       <label className="grid min-w-0 flex-1 gap-2 text-sm">
         <span className="sr-only">{side === "house" ? "Tu respuesta" : "Tu mensaje"}</span>
         <textarea name="body" rows={docked ? 1 : compact ? 2 : 3} placeholder={side === "house" ? "Escribí una respuesta…" : "Escribí tu mensaje…"} maxLength={2000} required={!photo}

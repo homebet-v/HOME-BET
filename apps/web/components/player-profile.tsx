@@ -25,13 +25,15 @@ const chips = (cents: number) => `${amount.format(cents / 100)} fichas`;
 export function PlayerLogin({ appearance, lead, bannerImage }: { appearance: Appearance; lead?: string; bannerImage?: LoginBanner | null }) {
   const palette = palettes[appearance.palette];
   const kairo = appearance.palette === "kairo";
-  return <section className={`mx-auto max-w-md space-y-4 px-4 py-8 text-white ${kairo ? "kairo-player-login" : ""}`} style={{
+  return <section data-player-login className={`mx-auto max-w-md space-y-4 px-4 py-8 text-white ${kairo ? "kairo-player-login" : ""}`} style={{
     "--access-accent": kairo ? "#bd83ff" : palette.accent,
     "--access-ink": kairo ? "#fff" : palette.ink,
     "--access-line": kairo ? "#9353c999" : `color-mix(in srgb, ${palette.accent} 35%, transparent)`,
     "--login-banner-art": kairo && appearance.backgroundImage ? `url("${appearance.backgroundImage}")` : undefined,
   } as CSSProperties}>
-    {bannerImage ? <LoginBannerCard banner={bannerImage} /> : kairo && <div className="kairo-login-banner" aria-hidden="true" />}
+    {bannerImage || kairo ? <div className="kairo-login-artwork">
+      {bannerImage ? <LoginBannerCard banner={bannerImage} /> : <div className="kairo-login-banner" aria-hidden="true" />}
+    </div> : null}
     {kairo ? <h1 className="kairo-login-brand" aria-label="Ingresar a Khairobet">
       <img src={appearance.logoImage ?? "/images/kairobet/logo-falcon.webp?v=2"} alt="" />
       <span>khairobet.com</span>

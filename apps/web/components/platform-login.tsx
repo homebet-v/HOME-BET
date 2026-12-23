@@ -41,7 +41,7 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
     : "bg-white/15";
   const modes = [{ label: "Ingresar", register: false }, { label: "Registrarse", register: true }] as const;
 
-  return <form onSubmit={submit} className="space-y-4 text-sm">
+  return <form onSubmit={submit} data-access-mode={register ? "register" : "login"} className="space-y-4 text-sm">
     {player && <div className="grid grid-cols-2 gap-1 rounded-xl border border-[color:var(--access-line)] bg-black/25 p-1" role="group" aria-label="Tipo de acceso">
       {modes.map((mode) => <button
         key={mode.label}

@@ -141,3 +141,8 @@
     height: calc(100dvh - 16px);
   }
 }
+
+/* Keep access and registration screens clear of the floating chat control. */
+.casino-scenery:has([data-player-login], dialog[data-player-access-dialog][open]) .player-chat-launch {
+  display: none;
+}

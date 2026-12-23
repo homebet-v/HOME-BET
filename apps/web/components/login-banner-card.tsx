@@ -7,7 +7,7 @@ import styles from "./login-banner-card.module.css";
 
 const defaultInfo = "Ingresá con tu CI para acceder a tu cuenta. Si todavía no tenés una cuenta, seleccioná Registrarse.";
 
-export function LoginBannerCard({ banner }: { banner: LoginBanner }) {
+export function LoginBannerCard({ banner, reserveCloseButton = false }: { banner: LoginBanner; reserveCloseButton?: boolean }) {
   const [flipped, setFlipped] = useState(false);
   const title = useId();
   const infoButton = useRef<HTMLButtonElement>(null);
@@ -18,7 +18,7 @@ export function LoginBannerCard({ banner }: { banner: LoginBanner }) {
     if (interacted.current) (flipped ? backButton.current : infoButton.current)?.focus({ preventScroll: true });
   }, [flipped]);
 
-  return <div className={flipStyles.flipPerspective}>
+  return <div className={`${flipStyles.flipPerspective}${reserveCloseButton ? ` ${styles.withCloseButton}` : ""}`}>
     <div className={flipStyles.flipCard} data-flipped={flipped}>
       <span className={flipStyles.flipEdgeTop} aria-hidden="true" />
       <span className={flipStyles.flipEdgeBottom} aria-hidden="true" />

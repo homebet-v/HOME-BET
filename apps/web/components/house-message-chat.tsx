@@ -25,7 +25,7 @@ function asChatImage(file: File) {
   return new File([file], file.name || fallback, { type, lastModified: file.lastModified });
 }
 
-export function HouseMessageChat({ children, beforeComposer, compact, canWrite, side, playerId, resolved, docked, onSent }: {
+export function HouseMessageChat({ children, beforeComposer, compact, canWrite, side, playerId, resolved, docked, onSent, allowAttachment = true }: {
   children: ReactNode;
   beforeComposer?: ReactNode;
   compact: boolean;
@@ -35,6 +35,7 @@ export function HouseMessageChat({ children, beforeComposer, compact, canWrite, 
   resolved: boolean;
   docked: boolean;
   onSent?: () => void;
+  allowAttachment?: boolean;
 }) {
   const attachRef = useRef<(file: File) => void>(() => {});
   const [over, setOver] = useState(false);
@@ -48,7 +49,7 @@ export function HouseMessageChat({ children, beforeComposer, compact, canWrite, 
     const files = transferredFiles(data);
     const decision = chatDropDecision(files);
     if (decision === "ignore") return false;
-    if (!canWrite) {
+    if (!canWrite || !allowAttachment) {
       setNotice("No podés adjuntar una imagen en esta vista.");
       return true;
     }
@@ -66,13 +67,13 @@ export function HouseMessageChat({ children, beforeComposer, compact, canWrite, 
   function onDragEnter(event: DragEvent<HTMLDivElement>) {
     if (!draggingFiles(event)) return;
     event.preventDefault();
-    if (canWrite) setOver(true);
+    if (canWrite && allowAttachment) setOver(true);
   }
 
   function onDragOver(event: DragEvent<HTMLDivElement>) {
     if (!draggingFiles(event)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = canWrite ? "copy" : "none";
+    event.dataTransfer.dropEffect = canWrite && allowAttachment ? "copy" : "none";
   }
 
   function onDragLeave(event: DragEvent<HTMLDivElement>) {
@@ -108,7 +109,7 @@ export function HouseMessageChat({ children, beforeComposer, compact, canWrite, 
     {children}
     {notice && <p role="status" className="shrink-0 px-3 pb-1 text-xs text-amber-200">{notice}</p>}
     {beforeComposer && <div className="shrink-0">{beforeComposer}</div>}
-    {canWrite && <HouseMessageComposer side={side} playerId={playerId} docked={docked} onSent={onSent} attachRef={attachRef} />}
+    {canWrite && <HouseMessageComposer side={side} playerId={playerId} docked={docked} onSent={onSent} attachRef={attachRef} allowAttachment={allowAttachment} />}
     {over && <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center bg-slate-950/70 p-6 text-center">
       <p className="rounded-xl border border-dashed border-sky-300/80 bg-sky-400/15 px-4 py-3 text-sm font-medium text-sky-100">Soltá la imagen para adjuntarla</p>
     </div>}

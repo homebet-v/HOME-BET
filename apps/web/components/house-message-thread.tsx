@@ -13,7 +13,7 @@ export function messageDate(date: string) {
 
 export const messageStatusLabel = { open: "Abierta", resolved: "Resuelta" } as const;
 
-export function HouseMessageThread({ messages, side, status, playerId, olderHref, newerHref, canWrite, historyKey = "", docked = false, onSent, beforeComposer, supportBase }: {
+export function HouseMessageThread({ messages, side, status, playerId, olderHref, newerHref, canWrite, historyKey = "", docked = false, onSent, beforeComposer, supportBase, allowAttachment = true, guest = false }: {
   messages: readonly HouseMessage[];
   side: "house" | "player";
   status?: MessageStatus;
@@ -26,6 +26,8 @@ export function HouseMessageThread({ messages, side, status, playerId, olderHref
   onSent?: () => void;
   beforeComposer?: ReactNode;
   supportBase?: string;
+  allowAttachment?: boolean;
+  guest?: boolean;
 }) {
   const compact = side === "house" || docked;
   const history = <>
@@ -43,7 +45,7 @@ export function HouseMessageThread({ messages, side, status, playerId, olderHref
         const dockedStyle = docked ? (own ? "player-chat-message-own" : "player-chat-message-staff") : "";
         return <li key={message.id} className={`max-w-[90%] border px-3 py-2 sm:max-w-[82%] ${side === "house" ? "rounded-[5px]" : "rounded-xl"} ${alignment} ${bubble} ${dockedStyle}`}>
           <p className="flex flex-wrap items-baseline gap-x-3 text-[11px] text-slate-300">
-            <strong>{own ? (side === "house" ? "Equipo de la casa" : "Vos") : (side === "house" ? "Jugador" : "Equipo de la casa")}</strong>
+            <strong>{own ? (side === "house" ? "Equipo de la casa" : "Vos") : (side === "house" ? guest ? "Desconocido" : "Jugador" : "Equipo de la casa")}</strong>
             <time dateTime={message.created_at} className={side === "house" ? "text-[10px] text-slate-300" : undefined}>{messageDate(message.created_at)}</time>
             {message.edited_at && <span title={messageDate(message.edited_at)}>Editado</span>}
           </p>
@@ -57,7 +59,7 @@ export function HouseMessageThread({ messages, side, status, playerId, olderHref
     </ol> : <p className="text-sm text-slate-300">{newerHref ? "No hay más mensajes en esta página." : docked ? "¿En qué te podemos ayudar? Escribinos acá." : "Todavía no hay mensajes."}</p>}
   </>;
   return <HouseMessageChat key={playerId ?? "player"} compact={compact} canWrite={canWrite && !newerHref} side={side} playerId={playerId}
-    resolved={status === "resolved"} docked={docked} onSent={onSent} beforeComposer={beforeComposer}>
+    resolved={status === "resolved"} docked={docked} onSent={onSent} beforeComposer={beforeComposer} allowAttachment={allowAttachment}>
     {compact ? <MessageHistoryScroll historyKey={historyKey} latestId={messages.at(-1)?.id} newest={!newerHref}>{history}</MessageHistoryScroll> : history}
   </HouseMessageChat>;
 }
