@@ -16,3 +16,30 @@ export function depositAccountFields(input: { holder: string; identity: string; 
   if (bankName.length < 2 || bankName.length > 60) throw new Error("Indicá el banco.");
   return { holderName, identityNumber, alias, bankName };
 }
+
+export type ConfiguredDepositAccount = HouseDepositAccount & {
+  id: string;
+  enabled: boolean;
+  cardImage: string | null;
+};
+
+export type DepositAccountRow = {
+  id: string;
+  enabled: boolean;
+  holder_name: string;
+  identity_number: string;
+  alias: string;
+  bank_name: string;
+  card_image_path: string | null;
+  updated_at: string;
+};
+
+export function configuredDepositAccount(row: DepositAccountRow, casinoId: string): ConfiguredDepositAccount {
+  const prefix = `${casinoId}/deposit-accounts/`;
+  const cardImage = row.card_image_path?.startsWith(prefix) &&
+    /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(row.card_image_path.slice(prefix.length))
+    ? new URL(`/storage/v1/object/public/house-banners/${row.card_image_path}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href
+    : null;
+  return { id: row.id, enabled: row.enabled, holderName: row.holder_name, identityNumber: row.identity_number,
+    alias: row.alias, bankName: row.bank_name, cardImage };
+}

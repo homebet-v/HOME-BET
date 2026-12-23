@@ -6,7 +6,7 @@ import { houseChipBalance } from "@/lib/platform";
 
 export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return <HouseGate params={params}>{async (slug) => {
-    const [queue, directory, available] = await Promise.all([houseDeposits(slug), housePlayerDirectory(slug), houseChipBalance(slug)]);
+    const [queue, directory, available] = await Promise.all([houseDeposits(slug), housePlayerDirectory(slug, "deposits"), houseChipBalance(slug)]);
     if (!queue || !directory) return null;
     const players = directory.players.filter((player) => player.status === "verified")
       .map((player) => ({ id: player.id, display_name: [player.details.firstName, player.details.lastName].filter(Boolean).join(" ") }));

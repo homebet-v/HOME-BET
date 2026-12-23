@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CopyIdentity } from "@/components/copy-identity";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
+import { assignDepositAccount } from "@/lib/house-operations-actions";
 import { parseDepositAmount } from "@/lib/deposits";
-import type { HouseDepositAccount } from "@/lib/deposit-account";
+import type { ConfiguredDepositAccount } from "@/lib/deposit-account";
 
 const field = "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-2";
 const forward = "w-full rounded-[6px] px-4 py-3 text-sm font-bold text-black";
@@ -15,15 +16,17 @@ const kairoViolet = { background: "linear-gradient(180deg, #961aff 0%, #7a12e0 4
 const ruby = { background: "linear-gradient(180deg, #f01838 0%, #c8102e 48%, #6e0818 100%)" };
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
-export function DepositWizard({ action, account, bonuses, initialBonus = "", themeCard = false }: {
+export function DepositWizard({ action, bonuses, initialBonus = "", themeCard = false }: {
   action: (data: FormData) => Promise<{ ok: boolean; message: string }>;
-  account: HouseDepositAccount | null;
   bonuses: readonly { id: string; name: string }[];
   initialBonus?: string;
   themeCard?: boolean;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [account, setAccount] = useState<ConfiguredDepositAccount | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const assignmentLock = useRef(false);
   const [amount, setAmount] = useState("");
   const [bonus, setBonus] = useState(initialBonus);
   const [error, setError] = useState("");
@@ -46,17 +49,33 @@ export function DepositWizard({ action, account, bonuses, initialBonus = "", the
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
 
-  function continueFromAmount() {
+  async function continueFromAmount() {
+    if (assignmentLock.current) return;
     if (cents === null) {
       setError("Ingresá el monto de la carga.");
       return;
     }
+    assignmentLock.current = true;
+    setAssigning(true);
     setError("");
-    setStep(2);
+    try {
+      const assigned = await assignDepositAccount();
+      if (!assigned) {
+        setError("La casa todavía no tiene una cuenta activa para transferir.");
+        return;
+      }
+      setAccount(assigned);
+      setStep(2);
+    } catch {
+      setError("No se pudo consultar la cuenta de transferencia. Volvé a intentar.");
+    } finally {
+      assignmentLock.current = false;
+      setAssigning(false);
+    }
   }
 
   const fill = step === 2 || step === 3 || (step === 1 && themeCard);
-  return <HouseSubmissionForm action={action} label="Enviar comprobante" rememberRequest formClassName={fill ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-4"} fieldsetClassName={fill ? "flex min-h-0 flex-1 flex-col gap-3" : undefined} buttonClassName={step === 3 ? (themeCard ? kairoForward : `${forward} shrink-0`) : "hidden"} buttonStyle={step === 3 ? (themeCard ? kairoViolet : green) : undefined} onSuccess={() => { replacePreview(undefined); setStep(1); setAmount(""); setBonus(""); setError(""); router.refresh(); }}>
+  return <HouseSubmissionForm action={action} label="Enviar comprobante" rememberRequest formClassName={fill ? "flex min-h-0 flex-1 flex-col gap-3" : "space-y-4"} fieldsetClassName={fill ? "flex min-h-0 flex-1 flex-col gap-3" : undefined} buttonClassName={step === 3 ? (themeCard ? kairoForward : `${forward} shrink-0`) : "hidden"} buttonStyle={step === 3 ? (themeCard ? kairoViolet : green) : undefined} onSuccess={() => { replacePreview(undefined); setAccount(null); setStep(1); setAmount(""); setBonus(""); setError(""); router.refresh(); }}>
     <div className="flex items-center gap-2">
       {step > 1 ? <button type="button" onClick={() => { if (step === 3) replacePreview(undefined); setStep(step === 3 ? 2 : 1); }} aria-label="Volver" className="grid size-9 shrink-0 place-items-center rounded-full text-white">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
@@ -66,6 +85,7 @@ export function DepositWizard({ action, account, bonuses, initialBonus = "", the
     <DepositSteps step={step} rubyAccent={themeCard} />
     <input type="hidden" name="amount" value={amount} />
     <input type="hidden" name="bonus" value={bonus} />
+    <input type="hidden" name="account" value={account?.id ?? ""} />
     {step === 1 && <div className={themeCard ? "relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e6bb66]/55 shadow-[0_0_28px_#961aff66]" : "space-y-4 rounded-[6px] border border-white/10 bg-black p-4"}>
       {themeCard ? <img src="/images/deposits/kairo-amount.webp" alt="" className="pointer-events-none absolute inset-0 size-full object-cover object-top" /> : null}
       <div className={themeCard ? "relative mt-auto" : undefined}>
@@ -86,7 +106,7 @@ export function DepositWizard({ action, account, bonuses, initialBonus = "", the
         </select>
       </label>}
       {error ? <p className="text-sm text-slate-200">{error}</p> : null}
-      <button type="button" onClick={continueFromAmount} className={themeCard ? kairoForward : forward} style={themeCard ? kairoViolet : green}>Continuar</button>
+      <button type="button" onClick={continueFromAmount} disabled={assigning} className={themeCard ? kairoForward : forward} style={themeCard ? kairoViolet : green}>{assigning ? "Preparando cuenta…" : "Continuar"}</button>
       </div>
       </div>
     </div>}
@@ -146,8 +166,8 @@ function bankPortrait(name: string) {
   return null;
 }
 
-function TransferCard({ account, amount, onTransferred, themeCard = false }: { account: HouseDepositAccount; amount: string; onTransferred: () => void; themeCard?: boolean }) {
-  const src = bankPortrait(account.bankName);
+function TransferCard({ account, amount, onTransferred, themeCard = false }: { account: ConfiguredDepositAccount; amount: string; onTransferred: () => void; themeCard?: boolean }) {
+  const src = account.cardImage ?? bankPortrait(account.bankName);
   const rows = [
     ["Titular", account.holderName],
     ["CI", account.identityNumber],

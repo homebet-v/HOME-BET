@@ -53,14 +53,36 @@ export const authenticatedUser = cache(async () => {
   return { auth, user };
 });
 
+function profileSubjectHint(token: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown };
+    return typeof payload.sub === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.sub) ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+function readProfile(id: string, auth: { token: string }) {
+  return supabaseRequest<Profile[]>(
+    `/rest/v1/profiles?select=id,casino_id,role,display_name,identity_number,created_at,verified_at&id=eq.${id}`, auth,
+  );
+}
+
 export const platformSession = cache(async () => {
-  const identity = await authenticatedUser();
+  const token = await sessionToken();
+  if (!token) return null;
+
+  // The token payload is only a lookup hint. Supabase still verifies the
+  // session, the query uses its RLS, and the returned identity must match.
+  const subject = profileSubjectHint(token);
+  const identityPromise = authenticatedUser();
+  const profilePromise = subject ? readProfile(subject, { token }).catch(() => null) : null;
+  const identity = await identityPromise;
   if (!identity) return null;
   const { auth, user } = identity;
-  const [profile] = await supabaseRequest<Profile[]>(
-    `/rest/v1/profiles?select=id,casino_id,role,display_name,identity_number,created_at,verified_at&id=eq.${user.id}`, auth,
-  );
-  return profile ? { auth, profile } : null;
+  const prefetched = subject === user.id ? await profilePromise : null;
+  const [profile] = prefetched ?? await readProfile(user.id, auth);
+  return profile?.id === user.id ? { auth, profile } : null;
 });
 
 export const playerHouseSession = cache(async (slug: string) => {

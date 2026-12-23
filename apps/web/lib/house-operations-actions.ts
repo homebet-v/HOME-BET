@@ -1,9 +1,9 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { depositAccountFields } from "./deposit-account";
+import { configuredDepositAccount, depositAccountFields, type DepositAccountRow } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
 import { parseHouseChipAssignment } from "./house-chips";
 import { recordHousePanelAccess } from "./house-panel-activity";
@@ -17,7 +17,7 @@ import {
 import { adminSession, operationsSession, playerAccount } from "./platform";
 import type { PlayerStatistics } from "./player-statistics";
 import type { HousePlayerRestrictions, Restriction } from "./player-restrictions";
-import { signedHouseDocument, supabaseRequest, uploadHouseDocument } from "./supabase";
+import { signedHouseDocument, supabaseRequest, uploadHouseBanner, uploadHouseDocument } from "./supabase";
 import { emptyDetails, validateDetails, type IdentityDetails, type IdentityPhotos } from "./verification";
 
 const identityKeys = ["firstName", "lastName", "email", "phone", "birthDate"] as const;
@@ -333,6 +333,14 @@ export async function saveDepositAccount(form: FormData) {
       alias: String(form.get("alias") ?? ""),
       bank: String(form.get("bank") ?? ""),
     });
+    const accountId = String(form.get("accountId") ?? "");
+    const image = form.get("cardImage");
+    const file = image instanceof File && image.size > 0 ? image : null;
+    if (accountId && !uuid.test(accountId)) return { ok: false, message: "Cuenta inválida." };
+    if (file && (file.size > 3_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
+      return { ok: false, message: "Elegí una tarjeta JPG, PNG o WebP de hasta 3 MB." };
+    }
+    const asset = file ? await uploadHouseBanner(`${account.casino.id}/deposit-accounts/${randomUUID()}`, file, 3_000_000) : null;
     await supabaseRequest("/rest/v1/rpc/save_house_deposit_account", "service", {
       target_casino: account.casino.id,
       actor_id: account.session.profile.id,
@@ -340,14 +348,28 @@ export async function saveDepositAccount(form: FormData) {
       identity: fields.identityNumber,
       payout_alias: fields.alias,
       bank: fields.bankName,
+      target_account: accountId || null,
+      is_enabled: form.get("enabled") === "true",
+      card_asset: asset,
+      replace_asset: Boolean(asset) || form.has("removeCard"),
     });
     revalidatePath(`/s/admin/${account.casino.slug}/cuentas`);
     revalidatePath(`/s/casa/${account.casino.slug}/cargar`);
-    return { ok: true, message: "Cuenta guardada. Los jugadores ya la ven al cargar." };
+    return { ok: true, message: "Cuenta guardada." };
   } catch (error) {
     if (error instanceof Error && !error.message.startsWith("Supabase")) return { ok: false, message: error.message };
     return { ok: false, message: "No se pudo guardar la cuenta." };
   }
+}
+
+export async function assignDepositAccount() {
+  const slug = await surfaceSlug("casa");
+  const account = slug ? await playerAccount(slug) : null;
+  if (!account || account.restrictions.deposit_blocked) return null;
+  const rows = await supabaseRequest<DepositAccountRow[]>(
+    `/rest/v1/house_deposit_accounts?select=id,enabled,holder_name,identity_number,alias,bank_name,card_image_path,updated_at&casino_id=eq.${account.casino.id}&enabled=eq.true&order=created_at.asc,id.asc`, account.session.auth,
+  );
+  return rows.length ? configuredDepositAccount(rows[randomInt(rows.length)], account.casino.id) : null;
 }
 
 export async function submitDeposit(form: FormData) {
@@ -363,19 +385,21 @@ export async function submitDeposit(form: FormData) {
     if (amount > 100000000) return { ok: false, message: "El importe supera el máximo de la solicitud." };
     const bonus = String(form.get("bonus") ?? "");
     if (bonus && !uuid.test(bonus)) return { ok: false, message: "Elegí un bono válido." };
+    const destination = String(form.get("account") ?? "");
+    if (!uuid.test(destination)) return { ok: false, message: "Elegí una cuenta para transferir." };
     const id = String(form.get("requestId") ?? "");
     if (!uuid.test(id)) return { ok: false, message: "La referencia de la solicitud no es válida." };
-    const [existing] = await supabaseRequest<{ requested_cents: number; bonus_id: string | null }[]>(
-      `/rest/v1/deposit_requests?select=requested_cents,bonus_id&id=eq.${id}&casino_id=eq.${account.casino.id}&player_id=eq.${account.session.profile.id}`,
+    const [existing] = await supabaseRequest<{ requested_cents: number; bonus_id: string | null; deposit_account_id: string | null }[]>(
+      `/rest/v1/deposit_requests?select=requested_cents,bonus_id,deposit_account_id&id=eq.${id}&casino_id=eq.${account.casino.id}&player_id=eq.${account.session.profile.id}`,
       account.session.auth,
     );
-    if (existing) return existing.requested_cents === amount && existing.bonus_id === (bonus || null)
+    if (existing) return existing.requested_cents === amount && existing.bonus_id === (bonus || null) && existing.deposit_account_id === destination
       ? { ok: true, message: "La solicitud ya está registrada." }
       : { ok: false, message: "Esa referencia ya está vinculada a otra solicitud." };
     const path = await uploadHouseDocument(`${account.casino.id}/${account.session.profile.id}/deposits/${id}.${randomUUID()}`, receipt, 3000000);
     await supabaseRequest("/rest/v1/rpc/submit_player_deposit", "service", {
       target_casino: account.casino.id, target_player: account.session.profile.id, target_id: id,
-      requested_amount: amount, receipt: path, bonus: bonus || null,
+      requested_amount: amount, receipt: path, bonus: bonus || null, destination_account: destination,
     });
     return { ok: true, message: "Carga enviada a revisión." };
   } catch (error) {
@@ -502,8 +526,10 @@ export async function openDepositReceipt(id: string) {
     `/rest/v1/deposit_requests?select=receipt_path,player_id&id=eq.${id}&casino_id=eq.${account.casino.id}`, account.session.auth,
   );
   if (!row?.receipt_path.startsWith(`${account.casino.id}/${row.player_id}/deposits/`)) return null;
-  const url = await signedHouseDocument(row.receipt_path);
-  await recordHousePanelAccess(account.casino.id, account.session.profile.id, "receipt_opened", row.player_id);
+  const [url] = await Promise.all([
+    signedHouseDocument(row.receipt_path),
+    recordHousePanelAccess(account.casino.id, account.session.profile.id, "receipt_opened", row.player_id),
+  ]);
   return url;
 }
 

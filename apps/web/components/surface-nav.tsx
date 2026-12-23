@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { NavIcon } from "@/components/nav-icon";
 import { usePathname } from "next/navigation";
 import { publicPath } from "@/lib/public-path";
 
 type NavItem = { href: string; label: string };
 
-export function SurfaceNav({ items, vertical = false, compact = false }: { items: readonly NavItem[]; vertical?: boolean; compact?: boolean }) {
+export function SurfaceNav({ items, vertical = false, compact = false, prefetchOnIntent = false }: { items: readonly NavItem[]; vertical?: boolean; compact?: boolean; prefetchOnIntent?: boolean }) {
   const path = publicPath(usePathname() || "/");
+  const [intended, setIntended] = useState<string | null>(null);
+  const prefetchEnabled = prefetchOnIntent && process.env.NODE_ENV === "production";
 
   return (
     <nav aria-label="Secciones" className={vertical ? "flex flex-col gap-1" : "flex flex-wrap gap-2"}>
@@ -18,6 +21,9 @@ export function SurfaceNav({ items, vertical = false, compact = false }: { items
           <Link
             key={item.href}
             href={item.href}
+            prefetch={prefetchEnabled && intended === item.href && !active ? true : undefined}
+            onPointerEnter={prefetchEnabled && !active ? () => setIntended(item.href) : undefined}
+            onFocus={prefetchEnabled && !active ? () => setIntended(item.href) : undefined}
             title={compact ? item.label : undefined}
             aria-label={compact ? item.label : undefined}
             aria-current={active ? "page" : undefined}

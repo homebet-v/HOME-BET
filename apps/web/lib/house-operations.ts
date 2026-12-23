@@ -31,7 +31,7 @@ export type PlayerMovement = {
   deposit?: PlayerMovementDeposit | null;
 };
 export type PlayerMovementCursor = { createdAt: string; position: string; id: string };
-export type DepositRow = DepositRequest & { receiptAvailable: boolean };
+export type DepositRow = DepositRequest & { receiptAvailable: boolean; isManual: boolean; requestNumber: number; reviewerName: string | null; destinationAccount: import("./deposit-account").HouseDepositAccount | null };
 export type PlayerRequestKind = "deposit" | "withdrawal";
 export type PlayerRequestFilter = "all" | "accepted" | "rejected";
 export type PlayerRequestHistoryRow = {
@@ -43,10 +43,31 @@ export type PlayerRequestHistoryRow = {
   reason: string;
 };
 
-export async function housePlayerDirectory(slug: string) {
+export type DepositPlayer = Pick<Registration, "id" | "casinoId" | "ci" | "status"> & {
+  details: Pick<IdentityDetails, "firstName" | "lastName">;
+};
+
+type DirectoryAccount = NonNullable<Awaited<ReturnType<typeof operationsSession>>>;
+
+export function housePlayerDirectory(slug: string): Promise<(DirectoryAccount & { players: DirectoryPlayer[] }) | null>;
+export function housePlayerDirectory(slug: string, mode: "deposits"): Promise<(DirectoryAccount & { players: DepositPlayer[] }) | null>;
+export async function housePlayerDirectory(slug: string, mode: "full" | "deposits" = "full") {
   const account = await operationsSession(slug);
   if (!account) return null;
   const { casino, session } = account;
+
+  // The deposit queue uses identity labels, so it can skip wallet calculations.
+  if (mode === "deposits") {
+    const rows = await supabaseRequest<Pick<DirectoryRow, "id" | "display_name" | "identity_number" | "identity_details" | "verified_at" | "verification_decision">[]>(
+      `/rest/v1/profiles?select=id,display_name,identity_number,identity_details,verified_at,verification_decision&casino_id=eq.${casino.id}&role=eq.player&order=created_at.desc,id.desc`, session.auth,
+    );
+    return { ...account, players: rows.map((row): DepositPlayer => ({
+      id: row.id, casinoId: casino.id, ci: row.identity_number ?? "",
+      status: row.verified_at ? "verified" : row.verification_decision,
+      details: { firstName: row.identity_details?.firstName ?? row.display_name ?? "", lastName: row.identity_details?.lastName ?? "" },
+    })) };
+  }
+
   const players = await supabaseRequest<DirectoryRow[]>("/rest/v1/rpc/house_player_directory", session.auth, { target_casino: casino.id });
   return { ...account, players: players.map((row): DirectoryPlayer => ({
     id: row.id, casinoId: casino.id, ci: row.identity_number ?? "",
@@ -60,21 +81,25 @@ export async function housePlayerDirectory(slug: string) {
 type DatabaseDeposit = {
   id: string; casino_id: string; player_id: string; requested_cents: number; receipt_path: string; created_at: string;
   status: DepositRequest["status"]; claimed_by: string | null; reviewed_at: string | null; reason: string;
-  bonus_cents: number; bonus_id: string | null;
+  bonus_cents: number; bonus_id: string | null; is_manual: boolean; request_number: number; deposit_account_snapshot: import("./deposit-account").HouseDepositAccount | null;
 };
 
 export async function houseDeposits(slug: string) {
   const account = await operationsSession(slug);
   if (!account) return null;
-  const rows = await supabaseRequest<DatabaseDeposit[]>(
-    `/rest/v1/deposit_requests?select=*&casino_id=eq.${account.casino.id}&order=created_at.desc,id.desc`, account.session.auth,
-  );
+  const [rows, reviewers] = await Promise.all([
+    supabaseRequest<DatabaseDeposit[]>(
+      `/rest/v1/deposit_requests?select=id,casino_id,player_id,requested_cents,receipt_path,created_at,status,claimed_by,reviewed_at,reason,bonus_cents,bonus_id,is_manual,request_number,deposit_account_snapshot&casino_id=eq.${account.casino.id}&order=created_at.desc,id.desc`, account.session.auth,
+    ),
+    supabaseRequest<{ id: string; reviewer_name: string }[]>("/rest/v1/rpc/house_deposit_reviewers", account.session.auth, { target_casino: account.casino.id }).catch(() => []),
+  ]);
+  const reviewerNames = new Map(reviewers.map(row => [row.id, row.reviewer_name]));
   return {
     ...account,
     deposits: rows.map((row): DepositRow => ({
       id: row.id, casinoId: row.casino_id, playerId: row.player_id, requestedCents: row.requested_cents,
-      receiptAvailable: Boolean(row.receipt_path), receiptUrl: "", createdAt: row.created_at,
-      status: row.status, claimedBy: row.claimed_by, reviewedAt: row.reviewed_at, reason: row.reason,
+      receiptAvailable: Boolean(row.receipt_path), isManual: row.is_manual, requestNumber: row.request_number, destinationAccount: row.deposit_account_snapshot, receiptUrl: "", createdAt: row.created_at,
+      status: row.status, claimedBy: row.claimed_by, reviewerName: row.claimed_by ? reviewerNames.get(row.claimed_by) ?? null : null, reviewedAt: row.reviewed_at, reason: row.reason,
       bonusCents: row.bonus_cents, bonus: null, confirmedCents: row.status === "accepted" ? row.requested_cents : null,
     })),
   };

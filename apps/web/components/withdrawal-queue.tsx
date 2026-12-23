@@ -17,14 +17,18 @@ const button = "min-h-9 rounded-md border border-white/15 px-3 py-1.5 text-xs fo
 type Query = { filter: WithdrawalQueueFilter; search: string; page: number };
 type Page = Awaited<ReturnType<typeof loadHouseWithdrawalQueue>>;
 
-export function WithdrawalQueue() {
-  const [query, setQuery] = useState<Query>({ filter: "all", search: "", page: 0 });
+const initialQuery: Query = { filter: "all", search: "", page: 0 };
+
+export function WithdrawalQueue({ initial }: { initial: Page }) {
+  const [query, setQuery] = useState<Query>(initialQuery);
   const [search, setSearch] = useState("");
-  const [result, setResult] = useState<Page | undefined>();
+  const [loadedResult, setResult] = useState<Page | undefined>();
+  const result = query === initialQuery ? initial : loadedResult;
   const [selected, setSelected] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    if (query === initialQuery) return;
     let active = true;
     void loadHouseWithdrawalQueue(query.filter, query.search, query.page).then(
       (data) => { if (active) setResult(data); },
