@@ -3,7 +3,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { configuredDepositAccount, depositAccountFields, type DepositAccountRow } from "./deposit-account";
+import { configuredDepositAccount, depositAccountFields, type DepositAccountRow, type BankCardRow } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
 import { parseHouseChipAssignment } from "./house-chips";
 import { recordHousePanelAccess } from "./house-panel-activity";
@@ -323,15 +323,46 @@ export async function submitIdentity(form: FormData) {
   }
 }
 
+export async function addBankCard(form: FormData) {
+  const account = await adminAccount();
+  if (!account || account.casino.status !== "active") return { ok: false, message: "No autorizado." };
+  const bank = String(form.get("bank") ?? "").trim().replace(/\s+/g, " ");
+  const file = form.get("image");
+  if (bank.length < 2 || bank.length > 60 || !(file instanceof File) || !file.size ||
+    file.size > 3_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    return { ok: false, message: "Indicá el banco y una imagen JPG, PNG o WebP de hasta 3 MB." };
+  }
+  try {
+    const asset = await uploadHouseBanner(`${account.casino.id}/deposit-accounts/${randomUUID()}`, file, 3_000_000);
+    await supabaseRequest("/rest/v1/rpc/add_house_bank_card", "service", {
+      target_casino: account.casino.id, actor_id: account.session.profile.id, bank, asset,
+    });
+    revalidatePath(`/s/admin/${account.casino.slug}/cuentas`);
+    return { ok: true, message: "Tarjeta guardada en la bóveda." };
+  } catch {
+    return { ok: false, message: "No se pudo guardar la tarjeta." };
+  }
+}
+
 export async function saveDepositAccount(form: FormData) {
   const account = await adminAccount();
   if (!account || account.casino.status !== "active") return { ok: false, message: "Esta casa no puede guardar la cuenta de cargas." };
   try {
+    const selectedCard = form.get("bankCardId");
+    let libraryCard: BankCardRow | null = null;
+    if (typeof selectedCard === "string" && selectedCard) {
+      if (!uuid.test(selectedCard)) return { ok: false, message: "Tarjeta inválida." };
+      const [row] = await supabaseRequest<BankCardRow[]>(
+        `/rest/v1/house_bank_cards?select=id,bank_name,image_path&casino_id=eq.${account.casino.id}&id=eq.${selectedCard}&limit=1`, account.session.auth,
+      );
+      if (!row) return { ok: false, message: "La tarjeta ya no está disponible." };
+      libraryCard = row;
+    }
     const fields = depositAccountFields({
       holder: String(form.get("holder") ?? ""),
       identity: String(form.get("identity") ?? ""),
       alias: String(form.get("alias") ?? ""),
-      bank: String(form.get("bank") ?? ""),
+      bank: libraryCard?.bank_name ?? String(form.get("bank") ?? ""),
     });
     const accountId = String(form.get("accountId") ?? "");
     const image = form.get("cardImage");
@@ -340,7 +371,7 @@ export async function saveDepositAccount(form: FormData) {
     if (file && (file.size > 3_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type))) {
       return { ok: false, message: "Elegí una tarjeta JPG, PNG o WebP de hasta 3 MB." };
     }
-    const asset = file ? await uploadHouseBanner(`${account.casino.id}/deposit-accounts/${randomUUID()}`, file, 3_000_000) : null;
+    const asset = libraryCard?.image_path ?? (file ? await uploadHouseBanner(`${account.casino.id}/deposit-accounts/${randomUUID()}`, file, 3_000_000) : null);
     await supabaseRequest("/rest/v1/rpc/save_house_deposit_account", "service", {
       target_casino: account.casino.id,
       actor_id: account.session.profile.id,
@@ -351,7 +382,7 @@ export async function saveDepositAccount(form: FormData) {
       target_account: accountId || null,
       is_enabled: form.get("enabled") === "true",
       card_asset: asset,
-      replace_asset: Boolean(asset) || form.has("removeCard"),
+      replace_asset: selectedCard !== null || Boolean(asset) || form.has("removeCard"),
     });
     revalidatePath(`/s/admin/${account.casino.slug}/cuentas`);
     revalidatePath(`/s/casa/${account.casino.slug}/cargar`);

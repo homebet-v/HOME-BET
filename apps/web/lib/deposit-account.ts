@@ -34,12 +34,18 @@ export type DepositAccountRow = {
   updated_at: string;
 };
 
-export function configuredDepositAccount(row: DepositAccountRow, casinoId: string): ConfiguredDepositAccount {
+export function bankCardImage(path: string | null, casinoId: string) {
   const prefix = `${casinoId}/deposit-accounts/`;
-  const cardImage = row.card_image_path?.startsWith(prefix) &&
-    /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(row.card_image_path.slice(prefix.length))
-    ? new URL(`/storage/v1/object/public/house-banners/${row.card_image_path}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href
+  return path?.startsWith(prefix) && /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(path.slice(prefix.length))
+    ? new URL(`/storage/v1/object/public/house-banners/${path}`, process.env.NEXT_PUBLIC_SUPABASE_URL).href
     : null;
+}
+
+export type BankCardArtwork = { id: string; bankName: string; image: string | null };
+export type BankCardRow = { id: string; bank_name: string; image_path: string };
+
+export function configuredDepositAccount(row: DepositAccountRow, casinoId: string): ConfiguredDepositAccount {
+  const cardImage = bankCardImage(row.card_image_path, casinoId);
   return { id: row.id, enabled: row.enabled, holderName: row.holder_name, identityNumber: row.identity_number,
     alias: row.alias, bankName: row.bank_name, cardImage };
 }
