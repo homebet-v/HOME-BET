@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { CopyIdentity } from "@/components/copy-identity";
+import { NavIcon } from "@/components/nav-icon";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
 import { assignDepositAccount } from "@/lib/house-operations-actions";
 import { parseDepositAmount } from "@/lib/deposits";
@@ -16,10 +18,35 @@ const kairoViolet = { background: "linear-gradient(180deg, #961aff 0%, #7a12e0 4
 const ruby = { background: "linear-gradient(180deg, #f01838 0%, #c8102e 48%, #6e0818 100%)" };
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 
-export function DepositWizard({ action, bonuses, initialBonus = "", themeCard = false }: {
+function DepositBonusPicker({ bonuses, value, amount, onChange, themeCard, disabled }: {
+  bonuses: readonly { id: string; name: string }[];
+  value: string;
+  amount: string;
+  onChange: (value: string) => void;
+  themeCard: boolean;
+  disabled: boolean;
+}) {
+  const selected = bonuses.find(item => item.id === value);
+  const href = `/bonos?${new URLSearchParams({ desde: "cargar", monto: amount })}`;
+  return <div className={themeCard ? "mx-auto grid w-11/12 gap-1.5 text-sm" : "grid gap-1.5 text-sm"}>
+    <span>Bono</span>
+    <div className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 ${themeCard ? "border-violet-400/45 bg-linear-to-b from-[#2b1840] to-[#160d25]" : "border-white/20 bg-slate-950"}`}>
+      <Link href={href} aria-disabled={disabled} onClick={event => { if (disabled) event.preventDefault(); }}
+        className="flex min-w-0 flex-1 items-center gap-3 py-2 text-left hover:brightness-125 focus-visible:outline-2">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${themeCard ? "bg-violet-500/20 text-amber-300" : "bg-white/10 text-[color:var(--casino-accent)]"}`}><NavIcon href="/bonos" /></span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{selected?.name ?? "Sin bono"}</span><span className="block text-[10px] text-slate-300">{selected ? "Cambiar bono" : "Ver tarjetas de bonos"}</span></span>
+        <span aria-hidden="true" className="text-lg text-amber-300">›</span>
+      </Link>
+      {selected && <button type="button" disabled={disabled} onClick={() => onChange("")} aria-label="Quitar bono" className="grid size-8 shrink-0 place-items-center rounded-full border border-white/20 text-lg hover:bg-white/10">×</button>}
+    </div>
+  </div>;
+}
+
+export function DepositWizard({ action, bonuses, initialBonus = "", initialAmount = "", themeCard = false }: {
   action: (data: FormData) => Promise<{ ok: boolean; message: string }>;
   bonuses: readonly { id: string; name: string }[];
   initialBonus?: string;
+  initialAmount?: string;
   themeCard?: boolean;
 }) {
   const router = useRouter();
@@ -27,7 +54,7 @@ export function DepositWizard({ action, bonuses, initialBonus = "", themeCard = 
   const [account, setAccount] = useState<ConfiguredDepositAccount | null>(null);
   const [assigning, setAssigning] = useState(false);
   const assignmentLock = useRef(false);
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(initialAmount);
   const [bonus, setBonus] = useState(initialBonus);
   const [error, setError] = useState("");
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
@@ -99,12 +126,7 @@ export function DepositWizard({ action, bonuses, initialBonus = "", themeCard = 
       <label className={themeCard ? "mx-auto grid w-11/12 gap-1.5 text-base" : "grid gap-1 text-sm"}>Monto en fichas
         <input name="amount-entry" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); continueFromAmount(); } }} className={themeCard ? "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-3 text-center text-lg" : field} />
       </label>
-      {bonuses.length > 0 && <label className={themeCard ? "mx-auto grid w-11/12 gap-1.5 text-base" : "grid gap-1 text-sm"}>Bono
-        <select value={bonus} onChange={(event) => setBonus(event.target.value)} className={themeCard ? "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-3 text-center text-lg" : field}>
-          <option value="">Sin bono</option>
-          {bonuses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
-      </label>}
+      {bonuses.length > 0 && <DepositBonusPicker bonuses={bonuses} value={bonus} amount={amount} onChange={setBonus} themeCard={themeCard} disabled={assigning} />}
       {error ? <p className="text-sm text-slate-200">{error}</p> : null}
       <button type="button" onClick={continueFromAmount} disabled={assigning} className={themeCard ? kairoForward : forward} style={themeCard ? kairoViolet : green}>{assigning ? "Preparando cuenta…" : "Continuar"}</button>
       </div>

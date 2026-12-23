@@ -14,7 +14,7 @@ import { portalPath } from "@/lib/support-path";
 
 export default function LoadPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ bono?: string | string[] }>;
+  searchParams: Promise<{ bono?: string | string[]; monto?: string | string[] }>;
 }) {
   return <HouseGate params={params} fallback={<HouseDepositSkeleton />}>{async (slug) => {
     const account = await portalAccount(slug);
@@ -41,14 +41,15 @@ export default function LoadPage({ params, searchParams }: {
     }
     const { auth } = account.session;
     const bonuses = auth === "service" ? [] : await houseBonuses(account.casino.id, auth);
-    const { bono } = await searchParams;
+    const { bono, monto } = await searchParams;
+    const initialAmount = typeof monto === "string" && /^\d{1,7}(?:[.,]\d{0,2})?$/.test(monto) ? monto : "";
     const selectedBonus = bonuses.find((bonus) => bonus.id === bono)?.id ?? "";
     const showWizard = !account.restrictions.deposit_blocked && !account.base;
     return <section className={showWizard ? "mx-auto flex h-[calc(100dvh-10.5rem)] max-w-lg flex-col px-3 pt-2 text-white" : "mx-auto max-w-lg space-y-4 p-4 text-white"}>
       {showWizard ? null : <h1 className="text-xl font-semibold">Cargar fichas</h1>}
       {account.restrictions.deposit_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Las cargas están bloqueadas para esta cuenta.</p> : null}
-      {showWizard ? <DepositWizard key={selectedBonus} action={submitDeposit} bonuses={bonuses}
-        initialBonus={selectedBonus} themeCard={slug === "kairobet"} /> : null}
+      {showWizard ? <DepositWizard key={`${selectedBonus}:${initialAmount}`} action={submitDeposit} bonuses={bonuses}
+        initialBonus={selectedBonus} initialAmount={initialAmount} themeCard={slug === "kairobet"} /> : null}
     </section>;
   }}</HouseGate>;
 }
