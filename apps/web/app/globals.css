@@ -260,6 +260,17 @@ html::-webkit-scrollbar-button {
 
 [data-casino-palette="kairo"] .house-charge .load-chip-shine { display: none; }
 
+/* Navidad: guirnalda de luces justo debajo de la isla, titilando de a una. */
+[data-casino-palette="kairo"] .christmas-lights {
+  height: 24px;
+  margin: 2px auto 0;
+  max-width: 48rem;
+  background: url("/images/kairobet/christmas-lights.svg") repeat-x center top / 120px 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-casino-palette="kairo"] .christmas-lights { background-image: none; }
+}
+
 [data-casino-palette="kairo"] .house-provider-strip {
   padding-block: .5rem;
   border-bottom-color: #af368276;

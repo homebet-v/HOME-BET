@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -59,8 +59,7 @@ function ProfileCorner({ href, prefetch, preview, kairo }: {
   preview: boolean;
   kairo: boolean;
 }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(() => () => undefined, () => true, () => false);
   const link = <Link href={href} prefetch={prefetch} aria-label="Perfil" title="Perfil"
     className={`house-profile grid size-9 place-items-center rounded-full border bg-black/70 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 ${kairo ? "border-[#961aff] shadow-[0_0_12px_#961aff99]" : "border-white/30"} ${preview ? "absolute top-2 right-2 z-20" : "fixed top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-40"}`}>
     <NavIcon href="/perfil" className="size-[18px]" />
@@ -97,6 +96,7 @@ export function HouseFrame({ appearance, preview = false, loginBanner, children 
   const emblem = { diamond: "◈", star: "✦", circle: "◎" }[appearance.emblem];
 
   return <div className={`casino-scenery min-h-dvh ${kairoViolet && !preview ? "overflow-clip" : "overflow-hidden"} ${preview ? `border border-white/10 ${appearance.rounded ? "rounded-2xl" : ""}` : "casino-lobby-public"} text-[color:var(--lobby-text)]`} data-casino-palette={appearance.palette} style={{ backgroundColor: appearance.background, "--casino-surface": appearance.background, "--casino-art": appearance.backgroundImage ? `url("${appearance.backgroundImage}")` : undefined, "--casino-background": appearance.backgroundImage ? `linear-gradient(#06101a${Math.round((appearance.backgroundOverlay ?? 75) * 2.55).toString(16).padStart(2, "0")}, #06101a${Math.round((appearance.backgroundOverlay ?? 75) * 2.55).toString(16).padStart(2, "0")}), url("${appearance.backgroundImage}")` : "none", "--casino-accent": palette.accent, "--kairo-violet": kairoViolet, "--lobby-text": light ? "#111827" : "#f1f5f9", "--lobby-muted": light ? "#374151" : "#cbd5e1" } as CSSProperties}>
+    {kairoViolet && <div className="christmas-lights" aria-hidden="true" />}
     <div className={`house-topbar relative z-10 flex items-center justify-between ${kairoViolet
       ? `mx-auto mt-2 w-fit gap-1.5 py-0.5 pr-0.5 pl-2 ${account ? "max-w-[calc(100%-6.5rem)]" : "max-w-[calc(100%-1rem)]"}`
       : `gap-3 border-b border-white/10 py-1.5 ${account ? "pr-14 pl-4" : "px-4"}`}`} style={topbarStyle}>
