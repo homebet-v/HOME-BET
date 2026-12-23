@@ -176,7 +176,7 @@ function TransferCard({ account, amount, onTransferred, themeCard = false }: { a
   ] as const;
   return <article aria-label={`Cuenta de ${account.bankName}`} className="relative overflow-hidden rounded-2xl border border-white/15 shadow-[0_18px_50px_rgba(0,0,0,.45)]">
     {src ? <img src={src} alt="" className="absolute inset-0 size-full object-cover object-top" /> : <BankCard name={account.bankName} />}
-    <div className="relative flex flex-col bg-[linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,.20)_14%,rgba(0,0,0,.88)_30%,rgba(0,0,0,.96)_100%)] px-3 pt-28 pb-3 text-white">
+    <div className="relative flex flex-col bg-[linear-gradient(to_bottom,transparent_0%,rgba(0,0,0,.12)_14%,rgba(0,0,0,.62)_30%,rgba(0,0,0,.82)_100%)] px-3 pt-28 pb-3 text-white">
       <div>
         <p className="text-[10px] font-semibold tracking-[0.14em] text-white/75 uppercase">Monto solicitado</p>
         <p className="text-lg leading-tight font-bold tabular-nums drop-shadow-[0_2px_8px_rgba(0,0,0,.7)]">{amount}</p>
