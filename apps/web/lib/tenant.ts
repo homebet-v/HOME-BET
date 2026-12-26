@@ -12,9 +12,6 @@ const ownedHosts: Record<string, { kind: "casa" | "admin"; slug: string; canonic
   "khairobet.com": { kind: "casa", slug: "kairobet", canonical: true },
   "www.khairobet.com": { kind: "casa", slug: "kairobet" },
   "admin.khairobet.com": { kind: "admin", slug: "kairobet", canonical: true },
-  "kairobet.online": { kind: "casa", slug: "kairobet" },
-  "www.kairobet.online": { kind: "casa", slug: "kairobet" },
-  "admin.kairobet.online": { kind: "admin", slug: "kairobet" },
 };
 
 export function isSlug(value: string): boolean {

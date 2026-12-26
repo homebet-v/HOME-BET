@@ -36,9 +36,8 @@ test("khairobet.com is the Kairobet house and its panel", () => {
   assert.deepEqual(resolveHost("www.khairobet.com"), { kind: "casa", slug: "kairobet" });
   assert.deepEqual(resolveHost("admin.khairobet.com"), { kind: "admin", slug: "kairobet" });
   assert.deepEqual(resolveHost("khairobet.com", "homebet.com"), { kind: "casa", slug: "kairobet" });
-  assert.deepEqual(resolveHost("kairobet.online"), { kind: "casa", slug: "kairobet" });
-  assert.deepEqual(resolveHost("www.kairobet.online"), { kind: "casa", slug: "kairobet" });
-  assert.deepEqual(resolveHost("admin.kairobet.online"), { kind: "admin", slug: "kairobet" });
+  assert.deepEqual(resolveHost("kairobet.online"), { kind: "unknown", slug: null });
+  assert.deepEqual(resolveHost("admin.kairobet.online"), { kind: "unknown", slug: null });
   assert.equal(surfaceOrigin("casa", "kairobet"), "https://khairobet.com");
   assert.equal(surfaceOrigin("admin", "kairobet"), "https://admin.khairobet.com");
   assert.equal(surfaceOrigin("casa", "kairobet", "homebet.com"), "https://khairobet.com");
