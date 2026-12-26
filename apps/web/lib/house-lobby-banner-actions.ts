@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { defaultAppearance } from "./appearance";
-import { houseLoginBanner, lobbyBannerId, lobbyBannerImageTypes, lobbyBannerSizeLimit, validBannerLift, validLobbyBannerPath, type LobbyBannerEntry } from "./house-lobby-banners";
+import { houseLoginBanner, lobbyBannerId, lobbyBannerImageTypes, lobbyBannerSizeLimit, lobbyBannerVideoSizeLimit, lobbyBannerVideoTypes, validBannerLift, validLobbyBannerPath, validLobbyBannerVideoPath, type LobbyBannerEntry } from "./house-lobby-banners";
 import { adminSession } from "./platform";
-import { supabaseRequest, uploadHouseBanner } from "./supabase";
+import { supabaseRequest, uploadHouseBanner, uploadHouseBannerVideo } from "./supabase";
 
 const versionPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -32,6 +32,21 @@ export async function uploadLobbyBanner(form: FormData) {
   }
 }
 
+export async function uploadLobbyBannerVideo(form: FormData) {
+  const account = await bannerAdmin();
+  if (!account) return { ok: false as const, message: "No tenés permiso para editar los banners de esta casa." };
+  const file = form.get("video");
+  if (!(file instanceof File) || !file.size || file.size > lobbyBannerVideoSizeLimit || !lobbyBannerVideoTypes.split(",").includes(file.type)) {
+    return { ok: false as const, message: "Elegí un video MP4 o WebM de hasta 12 MB." };
+  }
+  try {
+    const path = await uploadHouseBannerVideo(`${account.casino.id}/${randomUUID()}`, file, lobbyBannerVideoSizeLimit);
+    return { ok: true as const, path };
+  } catch {
+    return { ok: false as const, message: "No se pudo subir el video. Revisá el archivo y volvé a intentar." };
+  }
+}
+
 export async function publishLobbyBanners(slides: LobbyBannerEntry[], version: string | null) {
   const account = await bannerAdmin();
   if (!account) return { ok: false as const, message: "No tenés permiso para publicar los banners de esta casa." };
@@ -45,7 +60,8 @@ export async function publishLobbyBanners(slides: LobbyBannerEntry[], version: s
     if (!slide || typeof slide.id !== "string" || !lobbyBannerId.test(slide.id) || ids.has(slide.id) ||
         typeof slide.alt !== "string" || slide.alt.length > 100 ||
         (slide.liftPx !== undefined && !validBannerLift(slide.liftPx)) ||
-        (slide.path === undefined ? !builtIn.has(slide.id) : typeof slide.path !== "string" || !validLobbyBannerPath(casino.id, slide.path))) {
+        (slide.path === undefined ? !builtIn.has(slide.id) : typeof slide.path !== "string" || !validLobbyBannerPath(casino.id, slide.path)) ||
+        (slide.videoPath !== undefined && (typeof slide.videoPath !== "string" || !validLobbyBannerVideoPath(casino.id, slide.videoPath)))) {
       return { ok: false as const, message: "Uno de los banners no es válido." };
     }
     ids.add(slide.id);
@@ -53,7 +69,7 @@ export async function publishLobbyBanners(slides: LobbyBannerEntry[], version: s
   try {
     const saved = await supabaseRequest<string | null>("/rest/v1/rpc/publish_house_lobby_banners", session.auth, {
       target_casino: casino.id, expected_version: version,
-      slides: slides.map(({ id, alt, path, liftPx }) => ({ id, alt, path, liftPx })),
+      slides: slides.map(({ id, alt, path, videoPath, liftPx }) => ({ id, alt, path, videoPath, liftPx })),
     });
     if (!saved) return { ok: false as const, message: "Los banners cambiaron en otra sesión. Recargá el panel y revisá los cambios." };
     revalidatePath(`/s/admin/${casino.slug}/apariencia`);

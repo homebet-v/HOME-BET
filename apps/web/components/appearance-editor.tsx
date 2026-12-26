@@ -5,7 +5,7 @@ import { LoginBannerEditor } from "@/components/login-banner-editor";
 import { CasinoLobby } from "@/components/casino-lobby";
 import { defaultAppearance, maxBannerLift, palettes, type Appearance, type Banner, type LoginBanner } from "@/lib/appearance";
 import type { CatalogGame } from "@/lib/game-library";
-import { publishLobbyBanners, uploadLobbyBanner } from "@/lib/house-lobby-banner-actions";
+import { publishLobbyBanners, uploadLobbyBanner, uploadLobbyBannerVideo } from "@/lib/house-lobby-banner-actions";
 import type { LobbyBannerEntry } from "@/lib/house-lobby-banners";
 
 const input = "w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-sky-400";
@@ -27,6 +27,7 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish, logi
   const [publishing, setPublishing] = useState(false);
   const [bannerNote, setBannerNote] = useState("");
   const bannerFiles = useRef(new Map<string, { file: File; path?: string }>());
+  const bannerVideoFiles = useRef(new Map<string, { file: File; path?: string } | "remove">());
   async function readBackground(file: File | undefined) {
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) { setNote("Elegí un fondo PNG, JPG o WebP de hasta 5 MB."); return; }
@@ -69,6 +70,22 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish, logi
     finally { setUploading(false); }
   }
 
+  function editBannerVideo(file: File | null, banner: Banner) {
+    if (!file) {
+      bannerVideoFiles.current.set(banner.id, "remove");
+      setBannerNote("");
+      update("banners", appearance.banners.map((item) => item.id === banner.id ? { ...item, video: undefined, videoPath: undefined } : item));
+      return;
+    }
+    if (!["video/mp4", "video/webm"].includes(file.type) || file.size > 12 * 1024 * 1024) {
+      setBannerNote("Usá videos MP4 o WebM de hasta 12 MB.");
+      return;
+    }
+    setBannerNote("");
+    bannerVideoFiles.current.set(banner.id, { file });
+    update("banners", appearance.banners.map((item) => item.id === banner.id ? { ...item, video: URL.createObjectURL(file), videoPath: undefined } : item));
+  }
+
   async function publishBanners() {
     setPublishing(true);
     setBannerNote("");
@@ -83,12 +100,22 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish, logi
           if (!result.ok) { setBannerNote(result.message); return; }
           pending.path = result.path;
         }
-        slides.push({ id: banner.id, alt: banner.alt, path: pending?.path ?? banner.path, liftPx: banner.liftPx });
+        const pendingVideo = bannerVideoFiles.current.get(banner.id);
+        if (pendingVideo && pendingVideo !== "remove" && !pendingVideo.path) {
+          const data = new FormData();
+          data.set("video", pendingVideo.file);
+          const result = await uploadLobbyBannerVideo(data);
+          if (!result.ok) { setBannerNote(result.message); return; }
+          pendingVideo.path = result.path;
+        }
+        const videoPath = pendingVideo === "remove" ? undefined : pendingVideo?.path ?? banner.videoPath;
+        slides.push({ id: banner.id, alt: banner.alt, path: pending?.path ?? banner.path, videoPath, liftPx: banner.liftPx });
       }
       const result = await publishLobbyBanners(slides, version);
       if (!result.ok) { setBannerNote(result.message); return; }
-      const saved = appearance.banners.map((banner, index) => ({ ...banner, path: slides[index].path }));
+      const saved = appearance.banners.map((banner, index) => ({ ...banner, path: slides[index].path, videoPath: slides[index].videoPath, video: slides[index].videoPath ? banner.video : undefined }));
       bannerFiles.current.clear();
+      bannerVideoFiles.current.clear();
       setPublishedBanners(saved);
       setVersion(result.version);
       setAppearance((current) => ({ ...current, banners: saved }));
@@ -119,7 +146,7 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish, logi
         <LoginBannerEditor initialBanner={loginBanner} fallback={defaultAppearance(name).backgroundImage} canPublish={canPublishLoginBanner} />
         <section className="house-admin-card space-y-4 rounded-xl border border-white/10 p-4">
           <h2 className="text-sm font-semibold">Banners del inicio</h2>
-          <p className="text-xs text-slate-400">Hasta 5 imágenes. Usá PNG, JPG o WebP de hasta 3 MB. Tamaño recomendado 1500 × 500 px.</p>
+          <p className="text-xs text-slate-400">Hasta 5 imágenes. Usá PNG, JPG o WebP de hasta 3 MB. Tamaño recomendado 1500 × 500 px. A cada banner le podés sumar un video (MP4 o WebM, hasta 12 MB) que se reproduce encima de la imagen.</p>
           <fieldset disabled={bannersBusy} className="space-y-3 disabled:opacity-65">
             <label className="grid gap-2 text-xs text-slate-300">
               Agregar imágenes
@@ -142,6 +169,12 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish, logi
                   onChange={(event) => { void editBannerImages(Array.from(event.target.files ?? []), banner); event.target.value = ""; }} />
               </label>
               <label className="grid gap-1 text-xs text-slate-300">
+                Video opcional (se reproduce sobre la imagen)
+                <input type="file" accept="video/mp4,video/webm" className="w-full text-xs"
+                  onChange={(event) => { editBannerVideo(event.target.files?.[0] ?? null, banner); event.target.value = ""; }} />
+              </label>
+              {banner.video && <button type="button" className="text-left text-[11px] text-rose-300" onClick={() => editBannerVideo(null, banner)}>Quitar video</button>}
+              <label className="grid gap-1 text-xs text-slate-300">
                 <span className="flex justify-between gap-2"><span>Elevar imagen</span><span className="tabular-nums">{banner.liftPx ?? 0} px</span></span>
                 <input type="range" min={0} max={maxBannerLift} step={1} value={banner.liftPx ?? 0}
                   aria-label={`Elevar banner ${index + 1}`} className="w-full accent-indigo-500"
@@ -157,6 +190,7 @@ export function AppearanceEditor({ name, games, bannerSettings, canPublish, logi
                 <button type="button" disabled={index === appearance.banners.length - 1} className="disabled:opacity-30" onClick={() => moveBanner(index, 1)}>Bajar ↓</button>
                 <button type="button" className="ml-auto text-rose-300" onClick={() => {
                   bannerFiles.current.delete(banner.id);
+                  bannerVideoFiles.current.delete(banner.id);
                   update("banners", appearance.banners.filter((item) => item.id !== banner.id));
                 }}>Quitar</button>
               </div>

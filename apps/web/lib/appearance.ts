@@ -21,7 +21,7 @@ export const palettes = {
 } as const;
 export const maxBannerLift = 36;
 export type LoginBanner = { image: string; info: string };
-export type Banner = { id: string; image: string; alt: string; video?: string; path?: string; liftPx?: number };
+export type Banner = { id: string; image: string; alt: string; video?: string; path?: string; videoPath?: string; liftPx?: number };
 export type Appearance = {
   backgroundImage?: string;
   backgroundOverlay?: number;

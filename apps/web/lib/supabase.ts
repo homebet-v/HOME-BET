@@ -79,6 +79,19 @@ export function uploadHouseBanner(prefix: string, image: File, limit: number) {
   return uploadHouseImage("house-banners", prefix, image, limit);
 }
 
+export async function uploadHouseBannerVideo(prefix: string, video: File, limit: number) {
+  const extensions: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
+  const extension = extensions[video.type];
+  if (!extension || video.size === 0 || video.size > limit) throw new Error("Formato o tamaño de video inválido.");
+  const bytes = new Uint8Array(await video.slice(0, 12).arrayBuffer());
+  const valid = extension === "mp4" ? String.fromCharCode(...bytes.slice(4, 8)) === "ftyp"
+    : bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (!valid) throw new Error("El video no coincide con el formato declarado.");
+  const path = `${prefix}.${extension}`;
+  await supabaseRequest(`/storage/v1/object/house-banners/${path}`, "service", video);
+  return path;
+}
+
 export async function deleteHouseDocument(path: string) {
   await supabaseRequest(`/storage/v1/object/${documentBucket}/${path}`, "service", undefined, "DELETE");
 }

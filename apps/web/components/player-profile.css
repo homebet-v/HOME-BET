@@ -169,3 +169,34 @@
     --login-reserved-height: calc(520px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
   }
 }
+
+.lobby-guest-login {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 8px 12px;
+}
+.lobby-guest-login > [data-player-login] {
+  display: grid;
+  width: min(100%, 21rem);
+  gap: 6px;
+  padding: 8px 10px;
+}
+.lobby-guest-login > [data-player-login] > *,
+.lobby-guest-login form > * { margin-block: 0; }
+.lobby-guest-login .kairo-player-login .kairo-login-artwork {
+  width: min(100%, clamp(8rem, 28dvh, 15rem));
+  justify-self: center;
+}
+.lobby-guest-login .kairo-login-brand {
+  flex-direction: row;
+  gap: 6px;
+  font-size: 12px;
+}
+.lobby-guest-login .kairo-login-brand img { width: 110px; max-height: 30px; }
+.lobby-guest-login [data-player-login] > p { font-size: 12px; line-height: 16px; }
+.lobby-guest-login form { display: grid; gap: 5px; font-size: 13px; line-height: 16px; }
+.lobby-guest-login form > label { gap: 2px; }
+.lobby-guest-login form input { min-height: 34px; padding-block: 4px; font-size: 16px; }
+.lobby-guest-login form > [role="group"] > button { padding-block: 5px; }
+.lobby-guest-login form > button { min-height: 36px; padding-block: 5px; }

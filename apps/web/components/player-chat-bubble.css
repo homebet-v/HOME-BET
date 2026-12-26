@@ -142,7 +142,10 @@
   }
 }
 
-/* Keep access and registration screens clear of the floating chat control. */
-.casino-scenery:has([data-player-login], dialog[data-player-access-dialog][open]) .player-chat-launch {
+.casino-scenery > main:has(.lobby-guest-login) {
+  padding-bottom: calc(9.25rem + env(safe-area-inset-bottom));
+}
+
+.casino-scenery:has([data-player-login]:not(.lobby-guest-login > *), dialog[data-player-access-dialog][open]) .player-chat-launch {
   display: none;
 }
