@@ -11,6 +11,7 @@ export type SlotGame = {
   slug: string; name: string; tagline: string; accent: string; providerSlug: "lumen";
   batch: number; version: string; banner: string; cover: string; loading: string; sprite: string; icon: string;
   scene?: string;
+  titleImage?: string;
   variantLabel?: string;
   symbolAtlas?: { columns: number; order: readonly number[] };
   prizeSymbol?: number;
@@ -527,7 +528,26 @@ export const cloverFestGame: SlotGame = {
 
 export const slotEditionIIGames: readonly SlotGame[] = slotGames.map(createSlotEditionII);
 export const slotEditionIIIGames: readonly SlotGame[] = slotGames.map(createSlotEditionIII);
-export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame];
+const chilliHeat: SlotGame = {
+  slug: "chilli-heat",
+  name: "Chilli Heat",
+  tagline: "Una fiesta de sabores con la iguana chef · 5×3 y 25 líneas fijas.",
+  engine: "5x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  accent: "#ff982a",
+  banner: "/images/slots/chilli-heat/cover.webp",
+  cover: "/images/slots/chilli-heat/cover.webp",
+  loading: "/images/slots/chilli-heat/cover.webp",
+  titleImage: "/images/slots/chilli-heat/title.webp",
+  sprite: "/images/slots/chilli-heat/symbols.webp",
+  icon: "/images/slots/chilli-heat/icon.webp",
+  symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
+  symbols: ["Lima", "Cebolla morada", "Taco", "Salsa picante", "Chile en llamas", "Iguana chef", "Estrella wild", "Regalo de giros gratis"],
+};
+
+export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame, chilliHeat];
 
 const jokersGame: SlotGame = {
   slug: "bufon-de-onix",

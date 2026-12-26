@@ -7,7 +7,7 @@ import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 
 const featuredSlugs = [
-  "olympus-gold-ii", "clover-fest", "jokers-swells-winter", "jokers-swells-midnight", "cruce-dorado", "buffalo-thunder-ii", "minas", "salon-esmeralda", "caravana-solar", "pharaohs-vault", "golden-sevens",
+  "olympus-gold-ii", "clover-fest", "jokers-swells-winter", "jokers-swells-midnight", "cruce-dorado", "chilli-heat", "buffalo-thunder-ii", "minas", "salon-esmeralda", "caravana-solar", "pharaohs-vault", "golden-sevens",
   "diamond-fever", "wild-west-gold", "royal-flush", "dragon-fortune", "guardian-jade", "jungle-riches", "aurora-glacial",
 ];
 
@@ -33,8 +33,9 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
   featured.unshift(...demoTiles.filter(game => !featuredSlugs.includes(game.slug)));
   const roadIndex = featured.findIndex(game => game.slug === "cruce-dorado");
   if (roadIndex >= 0) {
-    const [road] = featured.splice(roadIndex, 1);
-    featured.splice(1, 0, road);
+    const pairSize = featured[roadIndex + 1]?.slug === "chilli-heat" ? 2 : 1;
+    const roadGames = featured.splice(roadIndex, pairSize);
+    featured.splice(1, 0, ...roadGames);
   }
   function tile(game: CollectionGame, section: string) {
     const coverId = `${section}:${game.slug}`;

@@ -17,8 +17,8 @@ function badgesFor(slug: string) {
 }
 
 /** Per-game artwork only; never changes bets, probabilities or payouts. */
-export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "themeSlug" | "scene">, theme: Pick<SlotTheme, "motif" | "secondary" | "surface">) {
-  const sourceSlug = game.slug === "clover-fest" ? "emerald-fortune" : game.themeSlug ?? game.slug;
+export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "themeSlug" | "scene" | "titleImage">, theme: Pick<SlotTheme, "motif" | "secondary" | "surface">) {
+  const sourceSlug = game.slug === "chilli-heat" ? "volcan-obsidiana" : game.slug === "clover-fest" ? "emerald-fortune" : game.themeSlug ?? game.slug;
   const coral = sourceSlug === coralSlug;
   const directory = identityDirectory(sourceSlug);
   const integratedTitle = game.slug === "olympus-gold-ii";
@@ -35,7 +35,7 @@ export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "them
       : game.slug === "clover-fest" ? "/images/slots/clover-fest/paytable-logo.webp"
       : sourceSlug === "bufon-de-onix" ? `${directory}/paytable-logo-transparent.webp` : undefined,
     scene: game.scene ?? (remasteredSlugs.has(sourceSlug) ? `${directory}/scene.webp` : `/images/slots/${sourceSlug}/skin-v2/scene.webp?v=2`),
-    title: integratedTitle ? `${directory}/title-ii-medallions.webp` : `${directory}/title.webp`,
+    title: game.titleImage ?? `${directory}/${integratedTitle ? "title-ii-medallions" : "title"}.webp`,
     integratedTitle,
     button: `${directory}/button.webp`,
     speedButton: sourceSlug === "bufon-de-onix" || game.slug === "clover-fest" || game.slug === "buffalo-thunder-ii" ? `${identityDirectory("bufon-de-onix")}/speed-button.webp` : undefined,
