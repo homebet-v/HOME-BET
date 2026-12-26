@@ -9,9 +9,12 @@ const SLUG = /^[a-z][a-z0-9-]{1,40}$/;
 
 /** A house that owns its apex domain, outside the platform root. */
 const ownedHosts: Record<string, { kind: "casa" | "admin"; slug: string; canonical?: boolean }> = {
-  "kairobet.online": { kind: "casa", slug: "kairobet", canonical: true },
+  "khairobet.com": { kind: "casa", slug: "kairobet", canonical: true },
+  "www.khairobet.com": { kind: "casa", slug: "kairobet" },
+  "admin.khairobet.com": { kind: "admin", slug: "kairobet", canonical: true },
+  "kairobet.online": { kind: "casa", slug: "kairobet" },
   "www.kairobet.online": { kind: "casa", slug: "kairobet" },
-  "admin.kairobet.online": { kind: "admin", slug: "kairobet", canonical: true },
+  "admin.kairobet.online": { kind: "admin", slug: "kairobet" },
 };
 
 export function isSlug(value: string): boolean {

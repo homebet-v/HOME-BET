@@ -31,14 +31,17 @@ test("Vercel aliases open Home on exact matches", () => {
   assert.deepEqual(resolveHost("bet1.homebet.com", "homebet.com", aliases), { kind: "casa", slug: "bet1" });
 });
 
-test("kairobet.online is the Kairobet house and its panel", () => {
+test("khairobet.com is the Kairobet house and its panel", () => {
+  assert.deepEqual(resolveHost("khairobet.com"), { kind: "casa", slug: "kairobet" });
+  assert.deepEqual(resolveHost("www.khairobet.com"), { kind: "casa", slug: "kairobet" });
+  assert.deepEqual(resolveHost("admin.khairobet.com"), { kind: "admin", slug: "kairobet" });
+  assert.deepEqual(resolveHost("khairobet.com", "homebet.com"), { kind: "casa", slug: "kairobet" });
   assert.deepEqual(resolveHost("kairobet.online"), { kind: "casa", slug: "kairobet" });
   assert.deepEqual(resolveHost("www.kairobet.online"), { kind: "casa", slug: "kairobet" });
   assert.deepEqual(resolveHost("admin.kairobet.online"), { kind: "admin", slug: "kairobet" });
-  assert.deepEqual(resolveHost("kairobet.online", "homebet.com"), { kind: "casa", slug: "kairobet" });
-  assert.equal(surfaceOrigin("casa", "kairobet"), "https://kairobet.online");
-  assert.equal(surfaceOrigin("admin", "kairobet"), "https://admin.kairobet.online");
-  assert.equal(surfaceOrigin("casa", "kairobet", "homebet.com"), "https://kairobet.online");
+  assert.equal(surfaceOrigin("casa", "kairobet"), "https://khairobet.com");
+  assert.equal(surfaceOrigin("admin", "kairobet"), "https://admin.khairobet.com");
+  assert.equal(surfaceOrigin("casa", "kairobet", "homebet.com"), "https://khairobet.com");
   assert.equal(surfaceOrigin("casa", "kairobet", "localhost"), "http://kairobet.localhost:3000");
   assert.equal(surfaceOrigin("admin", "kairobet", "localhost"), "http://kairobet-admin.localhost:3000");
 });
