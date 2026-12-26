@@ -457,3 +457,20 @@
 @media (prefers-reduced-motion: reduce) {
   .advance[aria-busy="true"] > span { animation: none; }
 }
+
+.game[data-sequel="true"] {
+  background: radial-gradient(ellipse at top, #551688, #170e39 55%, #070721);
+}
+.game[data-sequel="true"] .title {
+  background: linear-gradient(90deg, #331450, #18385c);
+  box-shadow: 0 2px 10px #30e9ef85;
+}
+.neonTitle {
+  position: relative;
+  color: #affff6;
+  font-size: clamp(1rem, 4.5vw, 2rem);
+  font-style: italic;
+  font-weight: 950;
+  text-transform: uppercase;
+  text-shadow: 0 2px #8c2dcb, 0 0 14px #00ddd4;
+}

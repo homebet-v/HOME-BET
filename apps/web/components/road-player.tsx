@@ -11,7 +11,10 @@ const number = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 const multiplier = new Intl.NumberFormat("es-PY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const riskLabels: Record<RoadRisk, string> = { easy: "Fácil", medium: "Medio", hard: "Difícil" };
 
-export function RoadPlayer({ onExit }: { onExit: () => void }) {
+export function RoadPlayer({ slug, name, onExit }: { slug: string; name: string; onExit: () => void }) {
+  const sequel = slug === "chicken-road-2";
+  const logo = sequel ? <strong className={styles.neonTitle}>{name}</strong>
+    : <img src="/images/games/chicken-road-1-logo.webp" alt={name} />;
   const root = useRef<HTMLDivElement>(null);
   const road = useRef<HTMLDivElement>(null);
   const chicken = useRef<HTMLImageElement>(null);
@@ -97,7 +100,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     let active = true;
     busyLock.current = true;
-    void loadHouseRoad().then(result => {
+    void loadHouseRoad(slug).then(result => {
       if (!active) return;
       if (result.ok) {
         setSession(result.state);
@@ -115,7 +118,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
       if (active) { setBusy(false); busyLock.current = false; }
     });
     return () => { active = false; };
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     const element = road.current;
@@ -162,7 +165,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "No se pudo completar la jugada.");
       try {
-        const recovered = await loadHouseRoad();
+        const recovered = await loadHouseRoad(slug);
         if (!recovered.ok) throw new Error(recovered.message);
         setSession(recovered.state);
         setDisconnected(false);
@@ -176,20 +179,20 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
   }
 
   function start() {
-    void perform(() => startHouseRoad(crypto.randomUUID(), stake, risk));
+    void perform(() => startHouseRoad(crypto.randomUUID(), stake, risk, slug));
   }
 
   if (!session) return <div className={styles.loading}>
-    <img src="/images/games/chicken-road-1-logo.webp" alt="Chicken Road 1" />
+    {logo}
     <p role="status">{busy ? "Cargando juego…" : error}</p>
-    {busy ? <progress aria-label="Cargando Chicken Road 1" /> :
-      <button type="button" onClick={() => void perform(loadHouseRoad)}>Reintentar</button>}
+    {busy ? <progress aria-label={`Cargando ${name}`} /> :
+      <button type="button" onClick={() => void perform(() => loadHouseRoad(slug))}>Reintentar</button>}
     <button type="button" onClick={onExit}>Volver</button>
   </div>;
 
-  return <div ref={root} className={styles.game} data-resetting={resetting}>
+  return <div ref={root} className={styles.game} data-sequel={sequel} data-resetting={resetting}>
     {resetting && <div className={styles.returnScreen} role="status">
-      <img src="/images/games/chicken-road-1-logo.webp" alt="Chicken Road 1" />
+      {logo}
       <strong>Volviendo a la salida…</strong>
       <div className={styles.returnProgress} aria-hidden="true"><span /></div>
     </div>}
@@ -203,7 +206,7 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
     </section>}
     <div className={styles.landscape}>
       <div className={styles.title}>
-        <img src="/images/games/chicken-road-1-logo.webp" alt="Chicken Road 1" />
+        {logo}
         <span>{step}/{ROAD_STEPS} cruces</span>
       </div>
       <div ref={road} className={styles.road} aria-label="Camino de 12 carriles"
@@ -246,13 +249,13 @@ export function RoadPlayer({ onExit }: { onExit: () => void }) {
           : <><span>Ganancia disponible</span><strong>{number.format(playing ? quote / 100 : 0)} fichas</strong></>}
       </div>
       {error && <p className={styles.error} role="status">{error}</p>}
-      {disconnected ? <button type="button" className={styles.advance} disabled={busy || settled || resetting} onClick={() => void perform(loadHouseRoad)}>Reconectar</button>
+      {disconnected ? <button type="button" className={styles.advance} disabled={busy || settled || resetting} onClick={() => void perform(() => loadHouseRoad(slug))}>Reconectar</button>
         : <div className={styles.buttons}>
-          <button type="button" className={styles.collect} disabled={!canCollect || busy} onClick={() => { if (round) void perform(() => advanceHouseRoad(round.id, step, true)); }}>
+          <button type="button" className={styles.collect} disabled={!canCollect || busy} onClick={() => { if (round) void perform(() => advanceHouseRoad(round.id, step, true, slug)); }}>
             Cobrar <small>{number.format(playing ? quote / 100 : 0)}</small>
           </button>
           <button type="button" className={styles.advance} aria-busy={busy} disabled={busy || settled || resetting || (!playing && stake > session.balance)}
-            onClick={() => { if (playing && round) void perform(() => advanceHouseRoad(round.id, step, false)); else start(); }}>
+            onClick={() => { if (playing && round) void perform(() => advanceHouseRoad(round.id, step, false, slug)); else start(); }}>
             {busy ? "Cruzando…" : "Avanzar"} <span aria-hidden="true">➜</span>
           </button>
         </div>}

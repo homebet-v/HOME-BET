@@ -1,3 +1,4 @@
+import { catalog } from "@/lib/game-library";
 import { CasinoLobby } from "@/components/casino-lobby";
 import { defaultAppearance } from "@/lib/appearance";
 import { HouseGate } from "@/components/house-gate";
@@ -19,7 +20,10 @@ async function Lobby({ slug }: { slug: string }) {
     player ? null : houseLoginBanner(house.id, "service").catch(() => null),
   ]);
   const appearance = defaultAppearance(house.name);
-  return <CasinoLobby appearance={{ ...appearance, banners: settings?.banners ?? appearance.banners }} games={games} framed={false}>
+  const upcoming = slug === "kairobet" && player && !games.some(game => game.slug === "chicken-road-2")
+    ? catalog.find(game => game.slug === "chicken-road-2")
+    : undefined;
+  return <CasinoLobby upcoming={upcoming} appearance={{ ...appearance, banners: settings?.banners ?? appearance.banners }} games={games} framed={false}>
     {!player && <PlayerLogin appearance={appearance} bannerImage={loginBanner} lead="Ingresá o registrate para acceder a los juegos de la casa." />}
   </CasinoLobby>;
 }

@@ -1,5 +1,11 @@
 import type { SlotGame, SlotTheme } from "@homebet/proveedores/catalog";
 
+const sharedArt: Readonly<Record<string, string>> = {
+  "chilli-heat": "volcan-obsidiana",
+  "clover-fest": "emerald-fortune",
+  "tiger-fortune": "guardian-jade",
+  pinata: "festival-faroles",
+};
 const coralSlug = "oraculo-coral";
 const remasteredSlugs = new Set([coralSlug, "taller-de-cometas"]);
 const identityDirectory = (slug: string) => `/images/slots/${slug}/${remasteredSlugs.has(slug) ? "remaster" : "identity-v3"}`;
@@ -18,7 +24,7 @@ function badgesFor(slug: string) {
 
 /** Per-game artwork only; never changes bets, probabilities or payouts. */
 export function slotVisualProfile(game: Pick<SlotGame, "slug" | "accent" | "themeSlug" | "scene" | "titleImage">, theme: Pick<SlotTheme, "motif" | "secondary" | "surface">) {
-  const sourceSlug = game.slug === "chilli-heat" ? "volcan-obsidiana" : game.slug === "clover-fest" ? "emerald-fortune" : game.themeSlug ?? game.slug;
+  const sourceSlug = sharedArt[game.slug] ?? game.themeSlug ?? game.slug;
   const coral = sourceSlug === coralSlug;
   const directory = identityDirectory(sourceSlug);
   const integratedTitle = game.slug === "olympus-gold-ii";

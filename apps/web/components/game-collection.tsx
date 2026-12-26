@@ -7,13 +7,14 @@ import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
 
 const featuredSlugs = [
-  "olympus-gold-ii", "clover-fest", "jokers-swells-winter", "jokers-swells-midnight", "cruce-dorado", "chilli-heat", "buffalo-thunder-ii", "minas", "salon-esmeralda", "caravana-solar", "pharaohs-vault", "golden-sevens",
+  "bufon-de-onix", "cruce-dorado", "chilli-heat", "jokers-2", "olympus-gold-ii", "jokers-swells-hot", "pinata", "chicken-road-2", "tiger-fortune",
+  "clover-fest", "jokers-swells-winter", "jokers-swells-midnight", "buffalo-thunder-ii", "minas", "salon-esmeralda", "caravana-solar", "pharaohs-vault", "golden-sevens",
   "diamond-fever", "wild-west-gold", "royal-flush", "dragon-fortune", "guardian-jade", "jungle-riches", "aurora-glacial",
 ];
 
 type CollectionGame = Omit<CatalogGame, "status" | "version"> & { demo?: SlotGame };
 
-export function GameCollection({ games, featuredDemos, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; featuredDemos: readonly SlotGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
+export function GameCollection({ games, upcoming, featuredDemos, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; upcoming?: CatalogGame; featuredDemos: readonly SlotGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
   const borderStyle = highlightBorder ? { border: `1px solid ${highlightBorder}` } : undefined;
   const headingStyle = highlightBorder ? {
     borderInlineStart: "2px solid var(--kairo-violet, #961aff)",
@@ -27,17 +28,17 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
   }));
   const gamesBySlug = new Map<string, CollectionGame>([...games, ...demoTiles].map(game => [game.slug, game]));
   const featured: CollectionGame[] = featuredSlugs.flatMap(slug => {
-    const game = gamesBySlug.get(slug);
+    const game = gamesBySlug.get(slug) ?? (upcoming?.slug === slug ? upcoming : undefined);
     return game ? [game] : [];
   });
-  featured.unshift(...demoTiles.filter(game => !featuredSlugs.includes(game.slug)));
-  const roadIndex = featured.findIndex(game => game.slug === "cruce-dorado");
-  if (roadIndex >= 0) {
-    const pairSize = featured[roadIndex + 1]?.slug === "chilli-heat" ? 2 : 1;
-    const roadGames = featured.splice(roadIndex, pairSize);
-    featured.splice(1, 0, ...roadGames);
-  }
+  featured.push(...demoTiles.filter(game => !featuredSlugs.includes(game.slug)));
   function tile(game: CollectionGame, section: string) {
+    if (game === upcoming) {
+      return <article className={`house-game-tile relative overflow-hidden border border-white/10 ${rounded ? "rounded-xl" : ""}`} style={borderStyle}>
+        <img src={game.coverImage} alt={game.name} className="aspect-[3/2] w-full object-contain" />
+        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-black/90 px-2 py-1 text-xs font-semibold text-white">Próximamente</span>
+      </article>;
+    }
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);
     const favorite = favorites.includes(game.slug);

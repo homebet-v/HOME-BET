@@ -24,6 +24,8 @@ export const slotThemes: Readonly<Record<string, SlotTheme>> = {
   "caravana-solar": { motif: "brass", secondary: "#fb923c", surface: "#291c0c", emblem: "☼", notes: [262, 330, 494], voice: "triangle", bonus: { item: "escarabajo", title: "El tesoro del sol", symbol: 5 } },
   "mercado-de-nubes": { motif: "celestial", secondary: "#fbcfe8", surface: "#17253b", emblem: "✧", notes: [587, 740, 880], voice: "sine", bonus: { item: "frasco", title: "Sueños entre las nubes", symbol: 2 } },
   "bosque-micelio": { motif: "botanical", secondary: "#c084fc", surface: "#122216", emblem: "❧", notes: [392, 494, 587], voice: "sine", bonus: { item: "hongo", title: "La luz del bosque", symbol: 4 } },
+  "tiger-fortune": { motif: "lantern", secondary: "#52ead6", surface: "#032322", emblem: "✥", notes: [196, 294, 392], voice: "triangle", bonus: { item: "tigre", title: "El tesoro del tigre", symbol: 5 } },
+  "pinata": { motif: "paper", secondary: "#ffe259", surface: "#230938", emblem: "✦", notes: [392, 523, 659], voice: "triangle", bonus: { item: "guitarra", title: "Fiesta de confeti", symbol: 4 } },
   "chilli-heat": { motif: "ember", secondary: "#ffda51", surface: "#251018", emblem: "✦", notes: [196, 294, 392], voice: "triangle", bonus: { item: "chile", title: "Fuego en la cocina", symbol: 4 } },
   "volcan-obsidiana": { motif: "ember", secondary: "#fbbf24", surface: "#2b0e10", emblem: "◆", notes: [110, 165, 220], voice: "triangle", bonus: { item: "cristal", title: "El corazón del volcán", symbol: 4 } },
   "tren-constelaciones": { motif: "celestial", secondary: "#fcd34d", surface: "#12152e", emblem: "✦", notes: [330, 494, 659], voice: "triangle", bonus: { item: "boleto", title: "Tu próximo destino", symbol: 4 } },

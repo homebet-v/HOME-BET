@@ -24,7 +24,7 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
   const roulette = runtime === "roulette-european" ? rouletteThemeBySlug(slug ?? "") : undefined;
   const mines = runtime === "mines";
   const dice = runtime === "dice";
-  const road = runtime === "road";
+  const road = runtime === "road" && (slug === "cruce-dorado" || slug === "chicken-road-2");
   const slot = runtime === "roulette-european" ? undefined : slotGameBySlug(slug ?? "");
   const revealed = cover?.revealed ?? false;
   const coverButton = useRef<HTMLButtonElement>(null);
@@ -42,7 +42,7 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
     tabIndex={duplicate ? -1 : undefined}
     className={actionClass ?? "mt-3 block rounded-lg border border-white/20 bg-black/40 px-2 py-2 text-center text-[11px] font-semibold text-[color:var(--casino-accent,#facc15)]"}
   >{player ? "Verificar cuenta" : "Ingresar para jugar"}</Link>
-    : road ? <RoadLauncher duplicate={duplicate} className={actionClass} />
+    : road ? <RoadLauncher slug={slug} name={name} duplicate={duplicate} className={actionClass} />
     : dice ? <DiceLauncher duplicate={duplicate} className={actionClass} />
     : mines ? <MinesLauncher duplicate={duplicate} className={actionClass} />
     : roulette ? <RouletteDemoLauncher theme={roulette} duplicate={duplicate} house className={actionClass} />

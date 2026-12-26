@@ -498,12 +498,13 @@ export async function playHouseRoulette(slug: string, roundId: string, bets: rea
   }
 }
 
-async function roadOperation(operation: "load" | "start_advance" | "advance" | "collect", roundId: string | null,
+async function roadOperation(slug: string, operation: "load" | "start_advance" | "advance" | "collect", roundId: string | null,
   expectedStep: number | null, wagerCents: number | null, risk: RoadRisk | null): Promise<HouseResult<RoadSession>> {
   try {
     const house = await surfaceSlug();
     if (!house) return fail("Ingresá con tu cuenta verificada para jugar.");
-    const [account, game] = await Promise.all([playerHouseSession(house), publishedGame(house, "cruce-dorado")]);
+    if (slug !== "cruce-dorado" && slug !== "chicken-road-2") return fail("Juego de cruce inválido.");
+    const [account, game] = await Promise.all([playerHouseSession(house), publishedGame(house, slug)]);
     if (!account?.session.profile.verified_at) return fail("Ingresá con tu cuenta verificada para jugar.");
     if (!game || game.casinoId !== account.casino.id) return fail("Este juego no está habilitado en la casa.");
     const state = await serviceRpc("apply_house_road_round", {
@@ -524,20 +525,20 @@ async function roadOperation(operation: "load" | "start_advance" | "advance" | "
   }
 }
 
-export async function loadHouseRoad(): Promise<HouseResult<RoadSession>> {
-  return roadOperation("load", null, null, null, null);
+export async function loadHouseRoad(slug = "cruce-dorado"): Promise<HouseResult<RoadSession>> {
+  return roadOperation(slug, "load", null, null, null, null);
 }
 
-export async function startHouseRoad(roundId: string, wagerCents: number, risk: RoadRisk): Promise<HouseResult<RoadSession>> {
+export async function startHouseRoad(roundId: string, wagerCents: number, risk: RoadRisk, slug = "cruce-dorado"): Promise<HouseResult<RoadSession>> {
   if (!uuid.test(roundId) || !ROAD_BETS.includes(wagerCents) || !Object.hasOwn(ROAD_RISKS, risk)) return fail("Apuesta no permitida.");
-  return roadOperation("start_advance", roundId, null, wagerCents, risk);
+  return roadOperation(slug, "start_advance", roundId, null, wagerCents, risk);
 }
 
-export async function advanceHouseRoad(roundId: string, step: number, collect: boolean): Promise<HouseResult<RoadSession>> {
+export async function advanceHouseRoad(roundId: string, step: number, collect: boolean, slug = "cruce-dorado"): Promise<HouseResult<RoadSession>> {
   if (!uuid.test(roundId) || !Number.isInteger(step) || step < 0 || step >= ROAD_STEPS || typeof collect !== "boolean") {
     return fail("Apuesta no permitida.");
   }
-  return roadOperation(collect ? "collect" : "advance", roundId, step, null, null);
+  return roadOperation(slug, collect ? "collect" : "advance", roundId, step, null, null);
 }
 
 export async function loadHouseDice(): Promise<HouseResult<HouseDiceSession>> {

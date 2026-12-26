@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RoadPlayer } from "./road-player";
 
-export function RoadLauncher({ className, duplicate = false }: { className?: string; duplicate?: boolean }) {
+export function RoadLauncher({ slug, name, className, duplicate = false }: { slug: string; name: string; className?: string; duplicate?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -24,12 +24,12 @@ export function RoadLauncher({ className, duplicate = false }: { className?: str
 
   return <>
     <button type="button" tabIndex={duplicate ? -1 : undefined} className={className ?? "mt-3 w-full rounded-lg border border-amber-300/25 bg-amber-300/10 px-3 py-2.5 text-xs font-bold text-amber-100"} onClick={() => setOpen(true)}>Jugar</button>
-    {open && <dialog ref={dialog} aria-label="Chicken Road 1" onCancel={event => {
+    {open && <dialog ref={dialog} aria-label={name} onCancel={event => {
       if (event.target !== event.currentTarget) return;
       event.preventDefault();
       close();
     }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-[#0b1615] p-0 text-white backdrop:bg-[#0b1615]">
-      <RoadPlayer onExit={close} />
+      <RoadPlayer slug={slug} name={name} onExit={close} />
     </dialog>}
   </>;
 }

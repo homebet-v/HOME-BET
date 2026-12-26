@@ -547,7 +547,45 @@ const chilliHeat: SlotGame = {
   symbols: ["Lima", "Cebolla morada", "Taco", "Salsa picante", "Chile en llamas", "Iguana chef", "Estrella wild", "Regalo de giros gratis"],
 };
 
-export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame, chilliHeat];
+const pinata: SlotGame = {
+  slug: "pinata",
+  name: "Piñata",
+  tagline: "Una lluvia de dulces y confeti · 5×3 y 25 líneas fijas.",
+  engine: "5x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  accent: "#ff48ad",
+  banner: "/images/slots/pinata/cover.webp",
+  cover: "/images/slots/pinata/cover.webp",
+  loading: "/images/slots/pinata/cover.webp",
+  titleImage: "/images/slots/pinata/title.webp",
+  sprite: "/images/slots/pinata/symbols.webp",
+  icon: "/images/slots/pinata/icon.webp",
+  symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
+  symbols: ["Caramelo", "Cactus", "Flor de cempasúchil", "Maracas", "Guitarra", "Piñata", "Estrella wild", "Regalo de giros gratis"],
+};
+
+const tigerFortune: SlotGame = {
+  slug: "tiger-fortune",
+  name: "Tiger Fortune",
+  tagline: "El tigre blanco del bosque de jade · 3×3 y cinco líneas fijas.",
+  engine: "3x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  accent: "#ffbd48",
+  banner: "/images/slots/tiger-fortune/cover.webp?v=2",
+  cover: "/images/slots/tiger-fortune/cover.webp?v=2",
+  loading: "/images/slots/tiger-fortune/cover.webp?v=2",
+  titleImage: "/images/slots/tiger-fortune/title.webp",
+  sprite: "/images/slots/tiger-fortune/symbols.webp",
+  icon: "/images/slots/tiger-fortune/icon.webp",
+  symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
+  symbols: ["Loto azul", "Durazno", "Farol rojo", "Amuleto de jade", "Sol dorado", "Tigre blanco", "Cofre de bono", "Cinco giros gratis"],
+};
+
+export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame, chilliHeat, pinata, tigerFortune];
 
 const jokersGame: SlotGame = {
   slug: "bufon-de-onix",

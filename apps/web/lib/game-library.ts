@@ -56,6 +56,7 @@ export const catalog: readonly CatalogGame[] = [
   { providerSlug: "atlas", slug: "baccarat", name: "Baccarat Royal", category: "cards", coverImage: "/images/games/baccarat.png", artwork: { symbol: "♣", color: "#fcd34d", background: "#31264e" }, status: "published", version: "1.0.0" },
   { providerSlug: "aurora", slug: "ruleta-europea", name: "Ruleta Europea", category: "roulette", coverImage: "/images/games/ruleta-europea.png", artwork: { symbol: "◎", color: "#fca5a5", background: "#4a2325" }, status: "published", version: "1.0.0" },
   { providerSlug: "atlas", slug: "rocket", name: "Rocket Rush", category: "instant", coverImage: "/images/games/rocket.png", artwork: { symbol: "↗", color: "#fdba74", background: "#293e72" }, status: "published", version: "1.0.0" },
+  { providerSlug: "lumen", slug: "chicken-road-2", name: "Chicken Road 2", category: "instant", coverImage: "/images/games/chicken-road-2.webp", status: "published", version: "1.0.0", runtime: "road" },
   { providerSlug: "lumen", slug: "cruce-dorado", name: "Chicken Road 1", category: "instant", coverImage: "/images/games/cruce-dorado.webp?v=2", status: "published", version: "1.0.0", runtime: "road" },
   { providerSlug: "lumen", slug: "salon-esmeralda", name: "Emerald7", category: "instant", coverImage: "/images/games/salon-esmeralda.webp?v=2", status: "published", version: "1.0.0", runtime: "dice" },
   { providerSlug: "lumen", slug: "minas", name: "Minas de Cristal", category: "mines", coverImage: "/images/games/minas.png?v=2", status: "published", version: "1.0.0", runtime: "mines" },

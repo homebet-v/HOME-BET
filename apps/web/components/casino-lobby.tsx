@@ -86,7 +86,7 @@ function HouseBanners({ banners, animate, preview, rounded }: { banners: Appeara
 }
 
 
-export function CasinoLobby({ appearance, games, children, preview = false, framed = true }: { appearance: Appearance; games: readonly CatalogGame[]; children?: ReactNode; preview?: boolean; framed?: boolean }) {
+export function CasinoLobby({ appearance, games, upcoming, children, preview = false, framed = true }: { appearance: Appearance; games: readonly CatalogGame[]; upcoming?: CatalogGame; children?: ReactNode; preview?: boolean; framed?: boolean }) {
   const account = usePlayerSession();
   const guest = !preview && !account;
   const animateBanners = useSyncExternalStore(subscribeToBannerPreference, allowsAnimatedBanners, () => false);
@@ -131,6 +131,7 @@ export function CasinoLobby({ appearance, games, children, preview = false, fram
       <button type="button" aria-label="Ver más proveedores" onClick={() => providerStrip.current?.scrollBy({ left: 220, behavior: "smooth" })} className="absolute inset-y-0 right-0 z-10 flex w-5 items-center justify-center bg-transparent p-0 transition hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px]" style={{ color: "var(--lobby-muted)" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9.5 6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
     </div>}
     <div className="casino-catalog-scenery"><GameCollection games={visibleGames}
+      upcoming={!providerFilter || upcoming?.providerSlug === providerFilter ? upcoming : undefined}
       featuredDemos={featuredDemos.filter((game) => !providerFilter || game.providerSlug === providerFilter)}
       accent={palette.accent} rounded={appearance.rounded} showProviders={appearance.showProviders} playOnCover={appearance.palette === "kairo"} highlightBorder={appearance.palette === "kairo" ? "#23457e" : undefined} /></div>
     </>}
