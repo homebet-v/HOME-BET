@@ -6,10 +6,10 @@ import { revalidatePath } from "next/cache";
 import { parseHouseChipAssignment } from "./house-chips";
 import { adminSession } from "./platform";
 import { supabaseRequest } from "./supabase";
-import { decryptBotToken, dispatchSecret, encryptBotToken, telegramApi, telegramConfigured } from "./telegram";
+import { decryptBotToken, encryptBotToken, telegramApi, telegramConfigured } from "./telegram";
+import { configureTelegramDispatch } from "./telegram-dispatch-config";
 import { dispatchTelegramNotices, sendNotice } from "./telegram-dispatch";
 import { escapeTelegram, isBotToken, readLinkCode, telegramKindLabels, telegramKinds, type TelegramKind } from "./telegram-format";
-import { surfaceOrigin } from "./tenant";
 
 type Result = { ok: boolean; message: string };
 type ChannelRow = { id: string; kind: TelegramKind; token_cipher: string; bot_id: number; link_code: string; chat_id: string | null };
@@ -31,18 +31,6 @@ function readKind(form: FormData): TelegramKind | null {
 
 function linkCode() {
   return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
-}
-
-/**
- * Tells the database where to call the sender. Only the production deployment
- * does it: local development shares the database and cannot be reached from it.
- */
-async function configureDispatch() {
-  if (process.env.VERCEL_ENV !== "production") return;
-  await supabaseRequest("/rest/v1/rpc/configure_telegram_dispatch", "service", {
-    target_url: `${surfaceOrigin("home", null, process.env.NEXT_PUBLIC_ROOT_DOMAIN)}/telegram/dispatch`,
-    target_secret: dispatchSecret(),
-  });
 }
 
 async function channel(casinoId: string, kind: TelegramKind) {
@@ -71,7 +59,7 @@ export async function saveTelegramBot(form: FormData): Promise<Result> {
       bot_username: me.result.username, link_code: linkCode(), chat_id: null, chat_title: "", enabled: true,
       last_error: "", failed_at: null, updated_at: new Date().toISOString(),
     }, "POST", { Prefer: "resolution=merge-duplicates,return=minimal" });
-    await configureDispatch();
+    await configureTelegramDispatch();
   } catch {
     return { ok: false, message: "No se pudo guardar el bot." };
   }
@@ -89,7 +77,10 @@ export async function linkTelegramChat(form: FormData): Promise<Result> {
   if (!telegramConfigured()) return notConfigured;
   const current = await channel(account.casino.id, kind);
   if (!current) return { ok: false, message: "Primero guardá el bot." };
-  if (current.chat_id) return { ok: true, message: "Este canal ya está conectado." };
+  if (current.chat_id) {
+    await configureTelegramDispatch().catch(() => undefined);
+    return { ok: true, message: "Este canal ya está conectado." };
+  }
   let token: string;
   try {
     token = decryptBotToken(current.token_cipher);
@@ -125,7 +116,7 @@ export async function linkTelegramChat(form: FormData): Promise<Result> {
   }
   // Marks the updates as read so the next check starts fresh.
   if (list.length) await telegramApi(token, "getUpdates", { offset: list[list.length - 1].update_id + 1, timeout: 0 });
-  await configureDispatch().catch(() => undefined);
+  await configureTelegramDispatch().catch(() => undefined);
   refresh(account.casino.slug);
   if (linked.has(kind)) return { ok: true, message: "Chat conectado. Ya mandamos un mensaje de confirmación." };
   return { ok: false, message: `Todavía no llegó el código. Mandá /conectar ${current.link_code} en el chat, con @ del bot agregado, y tocá Comprobar de nuevo.` };
@@ -138,6 +129,7 @@ export async function testTelegram(form: FormData): Promise<Result> {
   if (!telegramConfigured()) return notConfigured;
   const current = await channel(account.casino.id, kind);
   if (!current?.chat_id) return { ok: false, message: "Conectá el chat primero." };
+  await configureTelegramDispatch().catch(() => undefined);
   try {
     const reply = await sendNotice(decryptBotToken(current.token_cipher), current.chat_id, "test", { house: account.casino.name, channel: kind });
     if (reply.ok) {

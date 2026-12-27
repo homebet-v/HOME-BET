@@ -14,6 +14,13 @@ function deploymentHost(name: string): string | undefined {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === "/homebet-game-cache.js") return NextResponse.next();
+  // The database calls the Telegram sender on whichever production host the
+  // admin used; the route checks its own signature.
+  if (pathname === "/telegram/dispatch") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/s/home/telegram/dispatch";
+    return NextResponse.rewrite(url);
+  }
 
   if (pathname === "/s" || pathname.startsWith("/s/")) {
     const url = request.nextUrl.clone();

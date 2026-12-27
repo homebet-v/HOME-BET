@@ -4,6 +4,7 @@ import { formatChips } from "@/lib/house-chips";
 import { supabaseRequest } from "@/lib/supabase";
 import { telegramConfigured } from "@/lib/telegram";
 import { linkTelegramChat, removeTelegram, saveTelegramAlerts, saveTelegramBot, sendPendingTelegram, setTelegramEnabled, testTelegram } from "@/lib/telegram-actions";
+import { configureTelegramDispatch } from "@/lib/telegram-dispatch-config";
 import { telegramKindLabels, telegramKinds, type TelegramKind } from "@/lib/telegram-format";
 
 export const metadata = { title: "Telegram" };
@@ -13,6 +14,29 @@ type Channel = {
   enabled: boolean; last_error: string; failed_at: string | null;
 };
 type AlertRules = { treasury_low_cents: number; stale_minutes: number; large_withdrawal_cents: number };
+type QueueStatus = {
+  pending: number; stuck: boolean; oldest_pending_at: string | null; last_error: string | null; last_sent_at: string | null;
+  dispatch_url: string | null; last_call: { status: number | null; error: string | null; at: string } | null;
+};
+
+function DeliveryStatus({ status }: { status: QueueStatus }) {
+  const call = status.last_call;
+  const callFailed = call && (call.error || !call.status || call.status >= 300);
+  const stuck = status.stuck;
+  return <section className={`house-admin-card space-y-1 rounded-xl border p-4 text-sm ${stuck || callFailed ? "border-amber-400/40 bg-amber-950/20" : "border-white/10 bg-black/30"}`}>
+    <h2 className="font-semibold">Estado de envío</h2>
+    <p className="text-slate-300">Avisos esperando: <strong className="text-white">{status.pending}</strong>
+      {status.oldest_pending_at && ` · el más viejo del ${date.format(new Date(status.oldest_pending_at))}`}
+      {status.last_sent_at && ` · último enviado el ${date.format(new Date(status.last_sent_at))}`}</p>
+    <p className="text-slate-300">La base avisa a: <strong className="break-all text-white">{status.dispatch_url ?? "todavía no se configuró"}</strong></p>
+    {call && <p className={callFailed ? "text-amber-100" : "text-slate-300"}>
+      Última llamada de la base a la app ({date.format(new Date(call.at))}): {call.error ? `falló: ${call.error}` : `respondió ${call.status}`}
+      {call.status === 401 && " · la firma no coincide: revisá TELEGRAM_SECRET en Vercel."}
+      {call.status === 404 && " · la app publicada todavía no tiene la ruta de envío: falta publicar los cambios."}
+    </p>}
+    {status.last_error && <p className="text-amber-100">Último error de Telegram: {status.last_error}</p>}
+  </section>;
+}
 
 const field = "w-full rounded-lg border border-white/15 bg-[#0c1730] px-3 py-2";
 const small = "rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/10 disabled:opacity-50";
@@ -82,13 +106,15 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
   return <HouseGate params={params}>{async (slug) => {
     const account = await adminPageSession(slug);
     if (!account) return null;
-    const [channels, [rules]] = await Promise.all([
+    await configureTelegramDispatch().catch(() => undefined);
+    const [channels, [rules], status] = await Promise.all([
       supabaseRequest<Channel[]>(
         `/rest/v1/telegram_channels?select=kind,bot_username,link_code,chat_id,chat_title,enabled,last_error,failed_at&casino_id=eq.${account.casino.id}`, "service",
       ),
       supabaseRequest<AlertRules[]>(
         `/rest/v1/telegram_alert_rules?select=treasury_low_cents,stale_minutes,large_withdrawal_cents&casino_id=eq.${account.casino.id}`, "service",
       ),
+      supabaseRequest<QueueStatus>("/rest/v1/rpc/telegram_queue_status", "service", { target_casino: account.casino.id }).catch(() => null),
     ]);
     const alerts = rules ?? { treasury_low_cents: 0, stale_minutes: 15, large_withdrawal_cents: 0 };
     const byKind = new Map(channels.map((row) => [row.kind, row]));
@@ -104,6 +130,7 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
         formClassName="house-admin-card space-y-2 rounded-xl border border-sky-400/30 bg-black/30 p-4 text-sm" buttonClassName="rounded-lg bg-sky-600 px-4 py-2 font-semibold disabled:opacity-50">
         <p><strong>Modo local.</strong> La base de datos no puede llamar a esta computadora, así que los avisos automáticos esperan en la cola. Mandalos desde acá para probar. En el sitio publicado salen solos.</p>
       </HouseSubmissionForm>}
+      {status && channels.some((row) => row.chat_id) && <DeliveryStatus status={status} />}
       {account.casino.status === "active" && telegramKinds.map((kind) => <ChannelCard key={kind} kind={kind} channel={byKind.get(kind)} />)}
       {account.casino.status === "active" && <HouseSubmissionForm action={saveTelegramAlerts} label="Guardar alertas"
         formClassName="house-admin-card space-y-3 rounded-xl border border-white/10 bg-[#142440] p-4">
