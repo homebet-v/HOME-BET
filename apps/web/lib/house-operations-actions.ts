@@ -8,6 +8,7 @@ import { parseDepositAmount } from "./deposits";
 import { formatChips, parseHouseChipAssignment } from "./house-chips";
 import { missingWithdrawalDeposit, playerCashRules } from "./house-cash-rules";
 import { recordHousePanelAccess } from "./house-panel-activity";
+import { flushTelegramSoon } from "./telegram-flush";
 import {
   withdrawalPayout, withdrawalRequestCents, type WithdrawalPayoutData, type WithdrawalQueueFilter, type WithdrawalQueueItem,
 } from "./withdrawals";
@@ -172,6 +173,7 @@ export async function loadAdminPlayerRequestHistory(
 }
 
 export async function recordManualPlayerOperation(form: FormData) {
+  flushTelegramSoon();
   const playerId = String(form.get("playerId") ?? "");
   const reference = String(form.get("reference") ?? "");
   const operation = form.get("operation");
@@ -224,6 +226,7 @@ export async function recordManualPlayerOperation(form: FormData) {
 }
 
 export async function updateAdminPlayerRestriction(playerId: string, restriction: Restriction, enabled: boolean) {
+  flushTelegramSoon();
   const account = await operationsAccount();
   if (!account || !uuid.test(playerId) || typeof enabled !== "boolean" ||
     !["deposit", "withdrawal", "permanent", "ip"].includes(restriction))
@@ -301,6 +304,7 @@ export async function saveIdentityBasics(form: FormData) {
 }
 
 export async function submitIdentity(form: FormData) {
+  flushTelegramSoon();
   const slug = await surfaceSlug("casa");
   const account = slug ? await playerIdentitySession(slug) : null;
   if (!account || account.session.profile.verified_at || account.details.verification_decision === "rejected" ||
@@ -445,6 +449,7 @@ export async function saveHouseCashRules(form: FormData) {
 }
 
 export async function submitDeposit(form: FormData) {
+  flushTelegramSoon();
   const slug = await surfaceSlug("casa");
   const account = slug ? await playerAccount(slug) : null;
   if (!account) return { ok: false, message: "Ingresá con una cuenta verificada para solicitar una carga." };
@@ -484,6 +489,7 @@ export async function submitDeposit(form: FormData) {
 }
 
 export async function submitWithdrawal(form: FormData) {
+  flushTelegramSoon();
   const slug = await surfaceSlug("casa");
   const account = slug ? await playerAccount(slug) : null;
   if (!account) return { ok: false, message: "Ingresá con una cuenta verificada para pedir un retiro." };
@@ -568,6 +574,7 @@ export async function loadHouseWithdrawalDetail(id: string) {
 }
 
 export async function reviewWithdrawal(id: string, decision: "accepted" | "rejected", explanation = "") {
+  flushTelegramSoon();
   if (typeof id !== "string" || !uuid.test(id) || (decision !== "accepted" && decision !== "rejected")) {
     return { ok: false, message: "No se pudo actualizar el retiro." };
   }
@@ -619,6 +626,7 @@ export async function openDepositReceipt(id: string) {
 }
 
 export async function resolveDeposit(id: string, decision: "reviewing" | "accepted" | "rejected", reason = "") {
+  flushTelegramSoon();
   const account = await operationsAccount();
   if (account?.casino.status !== "active" || !uuid.test(id)) return false;
   try {
