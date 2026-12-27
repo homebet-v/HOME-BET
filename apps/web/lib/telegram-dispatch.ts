@@ -1,7 +1,12 @@
 import "server-only";
-import { formatNotice, type NoticeData } from "./telegram-format";
-import { classifyTelegramError, decryptBotToken, telegramApi, type TelegramReply } from "./telegram";
-import { signedHouseDocument, supabaseRequest } from "./supabase";
+import { escapeTelegram, formatNotice, type NoticeData } from "./telegram-format";
+import { classifyTelegramError, decryptBotToken, telegramApi, telegramUpload, type TelegramReply } from "./telegram";
+import { downloadHouseDocument, supabaseRequest } from "./supabase";
+
+function extensionOf(path: string, type: string) {
+  const known: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "application/pdf": ".pdf" };
+  return known[type] ?? (/\.(jpe?g|png|webp|pdf)$/i.exec(path)?.[0].toLowerCase() ?? "");
+}
 
 type Claimed = {
   id: number; kind: string; event: string; attempts: number; data: NoticeData;
@@ -28,15 +33,21 @@ export async function sendNotice(token: string, chatId: string, event: string, d
   const notice = formatNotice(event, data);
   const message = { chat_id: chatId, parse_mode: "HTML", disable_web_page_preview: true };
   if (notice.receiptPath) {
-    const url = await signedHouseDocument(notice.receiptPath, 600).catch(() => null);
-    if (url) {
-      const photo = await telegramApi(token, "sendPhoto", { ...message, photo: url, caption: notice.text });
+    const receipt = await downloadHouseDocument(notice.receiptPath).catch(() => null);
+    let problem = "no se encontró el archivo";
+    if (receipt) {
+      const filename = `comprobante${extensionOf(notice.receiptPath, receipt.type)}`;
+      const fields = { chat_id: chatId, parse_mode: "HTML", caption: notice.text };
+      const photo = await telegramUpload(token, "sendPhoto", fields, "photo", receipt, filename);
       if (photo.ok || classifyTelegramError(photo) !== "drop") return photo;
-      // Not an image Telegram can show (a PDF, for example): send it as a file.
-      const file = await telegramApi(token, "sendDocument", { ...message, document: url, caption: notice.text });
+      // Telegram refused it as a photo (format or size): send it as a file, which keeps the original.
+      const file = await telegramUpload(token, "sendDocument", fields, "document", receipt, filename);
       if (file.ok || classifyTelegramError(file) !== "drop") return file;
+      problem = file.description ?? photo.description ?? "Telegram no lo aceptó";
     }
-    return telegramApi(token, "sendMessage", { ...message, text: `${notice.text}\n\n<i>No se pudo adjuntar el comprobante: miralo en el panel.</i>` });
+    return telegramApi(token, "sendMessage", {
+      ...message, text: `${notice.text}\n\n<i>No se pudo adjuntar el comprobante (${escapeTelegram(problem)}): miralo en el panel.</i>`,
+    });
   }
   return telegramApi(token, "sendMessage", { ...message, text: notice.text });
 }

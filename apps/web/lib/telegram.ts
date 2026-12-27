@@ -65,6 +65,24 @@ export async function telegramApi<T>(token: string, method: string, body: object
   }
 }
 
+/** Sends a file in the request itself, so Telegram does not have to download it. */
+export async function telegramUpload<T>(
+  token: string, method: string, fields: Record<string, string>, field: string, file: Blob, filename: string,
+): Promise<TelegramReply<T>> {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  form.set(field, file, filename);
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST", body: form, cache: "no-store", signal: AbortSignal.timeout(30000),
+    });
+    const reply = await response.json().catch(() => null) as TelegramReply<T> | null;
+    return reply ?? { ok: false, error_code: response.status, description: `HTTP ${response.status}` };
+  } catch (error) {
+    return { ok: false, error_code: 0, description: error instanceof Error ? error.message : "Sin conexión" };
+  }
+}
+
 /** How a failed send should be handled. */
 export function classifyTelegramError(reply: TelegramReply<unknown>): "retry" | "fatal" | "drop" {
   const code = reply.error_code ?? 0;

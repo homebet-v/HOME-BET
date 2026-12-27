@@ -109,6 +109,18 @@ export async function deleteHouseDocument(path: string) {
   await supabaseRequest(`/storage/v1/object/${documentBucket}/${path}`, "service", undefined, "DELETE");
 }
 
+/** Reads a private document with the service key, for the server to forward it. */
+export async function downloadHouseDocument(path: string): Promise<Blob> {
+  const projectUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!projectUrl || !key) throw new Error("Supabase no está configurado.");
+  const headers = new Headers({ apikey: key });
+  if (key.startsWith("eyJ")) headers.set("Authorization", `Bearer ${key}`);
+  const response = await fetch(new URL(`/storage/v1/object/${documentBucket}/${path}`, projectUrl), { headers, cache: "no-store" });
+  if (!response.ok) throw new Error(`Supabase HTTP ${response.status}`);
+  return response.blob();
+}
+
 export async function signedHouseDocument(path: string, expiresIn = 120) {
   const { signedURL } = await supabaseRequest<{ signedURL: string }>(
     `/storage/v1/object/sign/${documentBucket}/${path}`, "service", { expiresIn },
