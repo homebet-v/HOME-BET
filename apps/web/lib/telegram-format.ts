@@ -48,10 +48,16 @@ function payout(data: NoticeData) {
   return text(data.destination) ? `Destino: ${escapeTelegram(data.destination)}` : null;
 }
 
-function depositAccount(data: NoticeData) {
-  const account = data.account as { bankName?: string; alias?: string; holderName?: string } | null;
-  if (!account || typeof account !== "object") return null;
-  return `Transfirió a: ${escapeTelegram([account.bankName, account.alias, account.holderName].filter(Boolean).join(" · "))}`;
+const clock = new Intl.DateTimeFormat("es-PY", {
+  day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Asuncion",
+});
+
+/** "27/12 · 17:04", in Paraguay time. */
+function time(value: unknown): string | null {
+  const stamp = typeof value === "string" ? Date.parse(value) : Number.NaN;
+  if (!Number.isFinite(stamp)) return null;
+  const parts = Object.fromEntries(clock.formatToParts(new Date(stamp)).map((part) => [part.type, part.value]));
+  return `${parts.day}/${parts.month} · ${parts.hour}:${parts.minute}`;
 }
 
 const blockedLabels: Record<string, string> = { cuenta: "la cuenta", cargas: "las cargas", retiros: "los retiros" };
@@ -63,14 +69,20 @@ export function formatNotice(event: string, data: NoticeData): { text: string; r
   const reason = text(data.reason) ? `Motivo: ${escapeTelegram(data.reason)}` : null;
   const message = (() => {
     switch (event) {
-      case "deposit_created": return lines(
-        `🟡 <b>Carga nueva${number}</b>`,
-        `Jugador: ${player(data)}`,
-        `Monto: <b>${chips(data.amount_cents)}</b>`,
-        text(data.bonus) && `Bono: ${escapeTelegram(data.bonus)}${cents(data.bonus_cents) ? ` (+${chips(data.bonus_cents)})` : ""}`,
-        depositAccount(data),
-        !data.receipt_path && "Sin comprobante adjunto.",
-      );
+      case "deposit_created": {
+        const bonus = cents(data.bonus_cents);
+        return lines(
+          `🟡 <b>Carga nueva${number}</b>`,
+          time(data.created_at) && `🕒 ${time(data.created_at)}`,
+          `👤 ${escapeTelegram(text(data.player) || "Jugador sin nombre")}`,
+          Boolean(data.player_number) && `🆔 ID <code>${escapeTelegram(data.player_number)}</code>`,
+          `💰 Monto: <b>${chips(data.amount_cents)}</b>`,
+          bonus > 0 && `🎁 ${escapeTelegram(text(data.bonus) || "Bono")}: +${chips(bonus)}`,
+          bonus > 0 && "━━━━━━━━━━━━━━",
+          bonus > 0 && `Total a acreditar: <b>${chips(cents(data.amount_cents) + bonus)}</b>`,
+          !data.receipt_path && "Sin comprobante adjunto.",
+        );
+      }
       case "deposit_accepted": return lines(`✅ <b>Carga${number} aprobada</b>`, `Jugador: ${player(data)}`,
         `Monto: <b>${chips(data.amount_cents)}</b>${cents(data.bonus_cents) ? ` + bono ${chips(data.bonus_cents)}` : ""}`,
         reviewer && `Aprobó: ${reviewer}`);

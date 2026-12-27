@@ -2,19 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { escapeTelegram, formatNotice, isBotToken, readLinkCode } from "./telegram-format.ts";
 
-test("deposit notice carries number, player id and receipt", () => {
+test("deposit notice: time, name, id below, amount and bonus on their own lines", () => {
   const notice = formatNotice("deposit_created", {
     house: "Khairobet", number: 1234, player: "Ana <b>", player_number: 20045, amount_cents: 5000000,
-    bonus: "Bono 20%", bonus_cents: 1000000, receipt_path: "casa/jugador/deposits/x.png",
+    bonus: "Bono 20%", bonus_cents: 1000000, receipt_path: "casa/jugador/deposits/x.png", created_at: "2026-12-27T20:04:00Z",
     account: { bankName: "Ueno", alias: "0981", holderName: "Casa" },
   });
   assert.equal(notice.receiptPath, "casa/jugador/deposits/x.png");
-  assert.match(notice.text, /Carga nueva #1234/);
-  assert.match(notice.text, /Ana &lt;b&gt; · ID <code>20045<\/code>/);
-  assert.match(notice.text, /Monto: <b>50\.000 fichas<\/b>/);
-  assert.match(notice.text, /Bono 20% \(\+10\.000 fichas\)/);
-  assert.match(notice.text, /Transfirió a: Ueno · 0981 · Casa/);
-  assert.match(notice.text, /<i>Khairobet<\/i>$/);
+  assert.deepEqual(notice.text.split("\n"), [
+    "🟡 <b>Carga nueva #1234</b>",
+    "🕒 27/12 · 17:04",
+    "👤 Ana &lt;b&gt;",
+    "🆔 ID <code>20045</code>",
+    "💰 Monto: <b>50.000 fichas</b>",
+    "🎁 Bono 20%: +10.000 fichas",
+    "━━━━━━━━━━━━━━",
+    "Total a acreditar: <b>60.000 fichas</b>",
+    "<i>Khairobet</i>",
+  ]);
+});
+
+test("deposit without bonus has no total", () => {
+  const notice = formatNotice("deposit_created", { number: 5, player: "Luis", player_number: 20001, amount_cents: 3000000, receipt_path: "x", created_at: "2026-12-27T20:10:00Z" });
+  assert.doesNotMatch(notice.text, /Bono|Total/);
+  assert.match(notice.text, /💰 Monto: <b>30\.000 fichas<\/b>/);
 });
 
 test("only new deposits attach the receipt", () => {
