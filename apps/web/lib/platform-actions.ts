@@ -8,6 +8,7 @@ import { cashierAuthEmail, readCashierAccess } from "./cashier-auth";
 import { isSlug, resolveHost } from "./tenant";
 import { housePasswordUserPath, passwordAccountName, passwordChangeError } from "./house-passwords";
 import { recordHousePanelAccess } from "./house-panel-activity";
+import { isReferralCode, linkMessages, normalizeReferralCode, type LinkResult } from "./referrals";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
 import { adminSession, cashierSession, casinoBySlug, homeSession, housePlayers, operationsSession, type Casino } from "./platform";
 import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, tokenHints, type Session } from "./supabase";
@@ -113,6 +114,14 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
         return { ok: false, message: "Esta conexión está bloqueada en la casa." };
       const name = String(form.get("name") ?? "").trim();
       if (name.length < 2 || name.length > 80) return { ok: false, message: "Ingresá tu nombre." };
+      const referral = normalizeReferralCode(String(form.get("referral") ?? ""));
+      if (referral) {
+        if (!isReferralCode(referral)) return { ok: false, message: "Revisá el código de recomendador: son 6 letras y números." };
+        const status = await supabaseRequest<string>("/rest/v1/rpc/referral_code_status", "service", {
+          target_casino: casino.id, entered_code: referral,
+        });
+        if (status !== "valid") return { ok: false, message: linkMessages[status === "disabled" ? "disabled" : "invalid"] };
+      }
 
       try {
         // Check that the reconciliation function is available before writing to Auth.
@@ -128,6 +137,12 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
       const userId = user.id ?? user.user?.id;
       if (!userId || !await ensurePlayerProfile(userId, casino.id)) {
         return { ok: false, message: "No se pudo vincular la cuenta a esta casa. Probá ingresar con tu CI." };
+      }
+      if (referral) {
+        const linked = await supabaseRequest<LinkResult>("/rest/v1/rpc/link_referral", "service", {
+          target_casino: casino.id, target_player: userId, entered_code: referral,
+        }).catch((): LinkResult => "denied");
+        if (linked !== "linked") return { ok: true, message: "Cuenta creada. El código de recomendador no se pudo registrar: podés ponerlo al verificar tu cuenta." };
       }
       return { ok: true, message: "Cuenta creada. Ingresá con tu CI para enviar los datos de verificación." };
     }

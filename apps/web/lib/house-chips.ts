@@ -1,4 +1,4 @@
-import { parseDepositAmount } from "./deposits";
+import { parseDepositAmount } from "./deposits.ts";
 
 const quantity = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
 const hundred = BigInt(100);

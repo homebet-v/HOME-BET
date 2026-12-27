@@ -10,6 +10,7 @@ import { HouseGate } from "@/components/house-gate";
 import { HouseBonusesSkeleton } from "@/components/house-skeletons";
 import { NavIcon } from "@/components/nav-icon";
 import { houseBonusCards } from "@/lib/house-operations";
+import { playerReferralOverview } from "@/lib/referral-data";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { portalPath } from "@/lib/support-path";
 
@@ -29,12 +30,20 @@ export default function BonusesPage({ params, searchParams }: { params: Promise<
     const amount = fromDeposit && typeof monto === "string" && /^\d{1,7}(?:[.,]\d{0,2})?$/.test(monto) ? monto : "";
     const depositHref = (bonusId?: string) => `/cargar?${new URLSearchParams({ ...(bonusId ? { bono: bonusId } : {}), ...(amount ? { monto: amount } : {}) })}`;
     const auth = player.session.auth;
-    const bonuses = auth !== "service" ? await houseBonusCards(player.casino.id, auth) : [];
+    const [bonuses, referrals] = await Promise.all([
+      auth !== "service" ? houseBonusCards(player.casino.id, auth) : [],
+      playerReferralOverview(player.casino.id, player.session.profile.id).catch(() => null),
+    ]);
 
     return <section className="mx-auto max-w-lg space-y-4 p-4 text-white">
       <h1 className="flex items-center gap-2 text-xl font-semibold"><NavIcon href="/bonos" />Bonos</h1>
       {fromDeposit && <Link href={depositHref()} className="flex min-h-10 items-center justify-center rounded-lg border border-violet-400/35 bg-[#241438] px-4 text-sm font-semibold text-violet-100">Continuar sin bono</Link>}
       {wallet?.welcomeBonus && <WelcomeBonusCard bonus={wallet.welcomeBonus} />}
+      {referrals?.enabled && <Link href={portalPath("/recomendados", player.base)} className="flex items-center gap-3 rounded-xl border border-violet-400/30 bg-[#211433] p-4 hover:border-violet-300/60">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-violet-500/20 text-violet-100"><NavIcon href="/recomendados" /></span>
+        <span className="min-w-0 flex-1"><strong className="block">Recomendados</strong><span className="text-sm text-white/75">Invitá a tus amigos y ganá fichas con su primera carga.</span></span>
+        <span aria-hidden="true" className="text-xl text-violet-200">›</span>
+      </Link>}
       {player.base ? <p className="text-sm text-slate-300">Los bonos se consultan desde la cuenta del jugador.</p>
         : bonuses.length ? <ul className="grid gap-3">
           {bonuses.map((bonus) => <li key={bonus.id}>

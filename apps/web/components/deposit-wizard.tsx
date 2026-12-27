@@ -8,6 +8,7 @@ import { NavIcon } from "@/components/nav-icon";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
 import { assignDepositAccount } from "@/lib/house-operations-actions";
 import { parseDepositAmount } from "@/lib/deposits";
+import { formatChips } from "@/lib/house-chips";
 import type { ConfiguredDepositAccount } from "@/lib/deposit-account";
 
 const field = "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-2";
@@ -42,12 +43,14 @@ function DepositBonusPicker({ bonuses, value, amount, onChange, themeCard, disab
   </div>;
 }
 
-export function DepositWizard({ action, bonuses, initialBonus = "", initialAmount = "", themeCard = false }: {
+export function DepositWizard({ action, bonuses, initialBonus = "", initialAmount = "", themeCard = false, minimumCents = 0 }: {
   action: (data: FormData) => Promise<{ ok: boolean; message: string }>;
   bonuses: readonly { id: string; name: string }[];
   initialBonus?: string;
   initialAmount?: string;
   themeCard?: boolean;
+  /** The house's smallest deposit, 0 when it has none. */
+  minimumCents?: number;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -80,6 +83,10 @@ export function DepositWizard({ action, bonuses, initialBonus = "", initialAmoun
     if (assignmentLock.current) return;
     if (cents === null) {
       setError("Ingresá el monto de la carga.");
+      return;
+    }
+    if (cents < minimumCents) {
+      setError(`La carga mínima es de ${formatChips(minimumCents)} fichas.`);
       return;
     }
     assignmentLock.current = true;
@@ -121,7 +128,7 @@ export function DepositWizard({ action, bonuses, initialBonus = "", initialAmoun
       <div className={themeCard ? "relative space-y-4 px-5 pt-10 pb-4 text-center" : "space-y-4"}>
       <div>
         <h2 className={themeCard ? "text-xl font-semibold" : "font-semibold"}>¿Cuánto querés cargar?</h2>
-        <p className={themeCard ? "mt-1.5 text-sm leading-6 text-slate-200" : "mt-1 text-xs leading-5 text-slate-400"}>Escribí el monto. En el paso siguiente vas a ver a qué cuenta transferir.</p>
+        <p className={themeCard ? "mt-1.5 text-sm leading-6 text-slate-200" : "mt-1 text-xs leading-5 text-slate-400"}>Escribí el monto. En el paso siguiente vas a ver a qué cuenta transferir.{minimumCents > 0 ? ` Mínimo ${formatChips(minimumCents)} fichas.` : ""}</p>
       </div>
       <label className={themeCard ? "mx-auto grid w-11/12 gap-1.5 text-base" : "grid gap-1 text-sm"}>Monto en fichas
         <input name="amount-entry" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); continueFromAmount(); } }} className={themeCard ? "w-full rounded-lg border border-white/20 bg-slate-950 px-3 py-3 text-center text-lg" : field} />

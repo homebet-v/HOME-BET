@@ -2,8 +2,11 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { HouseGate } from "@/components/house-gate";
 import { PlayerIdentityForm } from "@/components/player-identity-form";
+import { ReferralCodeForm } from "@/components/referral-code-form";
 import { defaultAppearance, palettes } from "@/lib/appearance";
 import { readPlayerIdentity } from "@/lib/house-operations";
+import { playerReferralOverview } from "@/lib/referral-data";
+import { describeReward } from "@/lib/referrals";
 import { portalPlayer } from "@/lib/player-support";
 import { emptyDetails } from "@/lib/verification";
 
@@ -14,7 +17,11 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
     const account = await portalPlayer(slug);
     if (!account) return <Link className="inline-block p-4 underline" href="/cuenta">Ingresá con tu CI para verificar tu cuenta</Link>;
     const { casino, session } = account;
-    const details = await readPlayerIdentity(casino.id, session.profile.id, session.auth);
+    const [details, referrals] = await Promise.all([
+      readPlayerIdentity(casino.id, session.profile.id, session.auth),
+      account.base ? null : playerReferralOverview(casino.id, session.profile.id).catch(() => null),
+    ]);
+    const referralRules = referrals?.can_enter_code ? referrals.rules : null;
     if (!details) return <p className="p-4">No se pudieron leer los datos de la cuenta.</p>;
     const theme = defaultAppearance(casino.name);
     const palette = palettes[theme.palette];
@@ -52,6 +59,9 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
         </p>
       </header>
 
+      {referralRules && <ReferralCodeForm extra={describeReward({
+        mode: referralRules.referred_mode, value: referralRules.referred_value, capCents: referralRules.referred_cap_cents,
+      })} />}
       {details.verification_reason && <p className="rounded-[6px] border border-white/10 bg-black p-4 text-sm text-amber-100">{details.verification_reason}</p>}
       {verified || waiting || rejected || account.base
         ? <section className="space-y-3 rounded-[6px] border border-white/10 bg-black p-4 sm:p-6">

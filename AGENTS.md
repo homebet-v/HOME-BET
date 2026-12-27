@@ -74,6 +74,10 @@ El saldo no es una columna que se pisa. La verdad es `public.ledger_entries` (`a
 
 `public.player_wallets` es el resumen del ledger por jugador. Lo escriben solo los triggers del ledger, en la misma transacción. Para leer un saldo usá esa tabla o `read_player_wallet`: no sumes ni recorras `ledger_entries`. Al ledger solo se le agregan filas: `update` y `truncate` están bloqueados, y borrar una fila (rechazar un retiro) reconstruye el saldo de ese jugador. `recompute_player_wallet` rearma un saldo desde el ledger, y `verify_player_wallet` frena un retiro si los dos no coinciden.
 
+Los recomendados (`0092_referrals.sql`) se pagan solos al aprobarse la primera carga que alcanza el mínimo: el trigger `qualify_referral_deposit` sobre `deposit_requests` y el barrido `sweep_referrals` llaman a `pay_referral`. Cada referido guarda una copia de las reglas vigentes al poner el código, y cada premio tiene su `adjustment_ref` único, así que no se puede pagar dos veces. Al tocar ese pago, respetá el orden de locks: primero billeteras, después tesorería. La aprobación de la carga ya tiene la tesorería tomada, por eso ahí la billetera del recomendador se pide con `nowait` y, si está ocupada, paga el barrido. Una falta de fichas en la casa nunca frena la carga.
+
+`house_cash_rules` (`0093_house_cash_rules.sql`) guarda la carga mínima y lo que un jugador tiene que tener cargado antes de su primer retiro; 0 apaga cada regla. Los triggers sobre `deposit_requests` y `withdrawal_requests` las aplican con `PT412`, así que valen aunque la app no las revise. No limitan las cargas ni los retiros manuales del cajero, y las cargas manuales cuentan para el requisito.
+
 El navegador no escribe `ledger_entries` ni `game_rounds`. Eso lo hace el servidor con la service role. Esa clave no lleva prefijo `NEXT_PUBLIC` y no entra a un Client Component.
 
 Roles en `public.profiles`:

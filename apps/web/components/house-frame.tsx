@@ -73,7 +73,10 @@ export function HouseFrame({ appearance, preview = false, loginBanner, children 
   const profileHref = portalPath("/cuenta", account?.supportBase);
   const chargeHref = portalPath("/cargar", account?.supportBase);
   const total = account?.balanceCents ?? 0;
-  const [accessOpen, setAccessOpen] = useState(false);
+  // A referral link (?ref=CODE) opens the sign-up form with the code filled in.
+  const referralLink = useSyncExternalStore(() => () => undefined, () => new URLSearchParams(window.location.search).has("ref"), () => false);
+  const [accessChoice, setAccessOpen] = useState<boolean | null>(null);
+  const accessOpen = accessChoice ?? referralLink;
   const palette = palettes[appearance.palette];
   const kairoViolet = appearance.palette === "kairo" ? "#961aff" : undefined;
   const topbarStyle: CSSProperties | undefined = kairoViolet ? {

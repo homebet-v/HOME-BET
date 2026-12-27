@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { configuredDepositAccount, depositAccountFields, type DepositAccountRow, type BankCardRow } from "./deposit-account";
 import { parseDepositAmount } from "./deposits";
-import { parseHouseChipAssignment } from "./house-chips";
+import { formatChips, parseHouseChipAssignment } from "./house-chips";
+import { missingWithdrawalDeposit, playerCashRules } from "./house-cash-rules";
 import { recordHousePanelAccess } from "./house-panel-activity";
 import {
   withdrawalPayout, withdrawalRequestCents, type WithdrawalPayoutData, type WithdrawalQueueFilter, type WithdrawalQueueItem,
@@ -403,6 +404,36 @@ export async function assignDepositAccount() {
   return rows.length ? configuredDepositAccount(rows[randomInt(rows.length)], account.casino.id) : null;
 }
 
+function depositMinimumMessage(minimum: number) {
+  return `La carga mínima es de ${formatChips(minimum)} fichas.`;
+}
+
+function withdrawalDepositMessage(missing: number) {
+  return `Para tu primer retiro te faltan ${formatChips(missing)} fichas en cargas aprobadas.`;
+}
+
+export async function saveHouseCashRules(form: FormData) {
+  const account = await adminAccount();
+  if (!account || account.casino.status !== "active") return { ok: false, message: "No autorizado." };
+  const read = (name: string) => {
+    const text = String(form.get(name) ?? "").trim();
+    return text === "" || /^0+(?:[.,]0{1,2})?$/.test(text) ? 0 : parseHouseChipAssignment(text);
+  };
+  try {
+    const minimum = read("minDeposit");
+    const withdrawal = read("withdrawalDeposit");
+    if (minimum > 100000000 || withdrawal > 100000000) return { ok: false, message: "El monto supera el máximo permitido." };
+    const saved = await supabaseRequest<boolean>("/rest/v1/rpc/save_house_cash_rules", account.session.auth, {
+      target_casino: account.casino.id, min_deposit: minimum, withdrawal_deposit: withdrawal,
+    });
+    if (!saved) return { ok: false, message: "No se pudieron guardar los montos." };
+    revalidatePath(`/s/admin/${account.casino.slug}/cuentas`);
+    return { ok: true, message: "Montos guardados." };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error && !error.message.startsWith("Supabase") ? error.message : "No se pudieron guardar los montos." };
+  }
+}
+
 export async function submitDeposit(form: FormData) {
   const slug = await surfaceSlug("casa");
   const account = slug ? await playerAccount(slug) : null;
@@ -414,6 +445,8 @@ export async function submitDeposit(form: FormData) {
     if (!(receipt instanceof File)) return { ok: false, message: "Adjuntá una imagen del comprobante." };
     const amount = parseDepositAmount(String(form.get("amount") ?? ""));
     if (amount > 100000000) return { ok: false, message: "El importe supera el máximo de la solicitud." };
+    const { min_deposit_cents: minimum } = await playerCashRules(account.casino.id, account.session.profile.id);
+    if (amount < minimum) return { ok: false, message: depositMinimumMessage(minimum) };
     const bonus = String(form.get("bonus") ?? "");
     if (bonus && !uuid.test(bonus)) return { ok: false, message: "Elegí un bono válido." };
     const destination = String(form.get("account") ?? "");
@@ -435,6 +468,7 @@ export async function submitDeposit(form: FormData) {
     return { ok: true, message: "Carga enviada a revisión." };
   } catch (error) {
     if (error instanceof Error && error.message === "Supabase HTTP 423") return { ok: false, message: blocked };
+    if (error instanceof Error && error.message === "Supabase HTTP 412") return { ok: false, message: "El monto no llega a la carga mínima de la casa." };
     return { ok: false, message: "No se pudo enviar la carga. Revisá el monto, el bono y el comprobante." };
   }
 }
@@ -462,6 +496,8 @@ export async function submitWithdrawal(form: FormData) {
       account: String(form.get("account") ?? ""),
       identity: String(form.get("identity") ?? ""),
     });
+    const missing = missingWithdrawalDeposit(await playerCashRules(account.casino.id, account.session.profile.id));
+    if (missing > 0 && !same) return { ok: false, message: withdrawalDepositMessage(missing) };
     const amount = withdrawalRequestCents(parseDepositAmount(String(form.get("amount") ?? "")), account.withdrawableCents, 0);
     if (same) return same.requested_cents === amount && same.destination === payout.summary
       ? { ok: true, message: "El retiro ya está registrado." }
@@ -476,6 +512,7 @@ export async function submitWithdrawal(form: FormData) {
     return { ok: true, message: "Retiro enviado. Esas fichas ya salieron de tu saldo." };
   } catch (error) {
     if (error instanceof Error && error.message === "Supabase HTTP 423") return { ok: false, message: blocked };
+    if (error instanceof Error && error.message === "Supabase HTTP 412") return { ok: false, message: "Para tu primer retiro necesitás una carga aprobada." };
     if (error instanceof Error && !error.message.startsWith("Supabase")) return { ok: false, message: error.message };
     return { ok: false, message: "No se pudo enviar el retiro. Revisá el monto y los datos de pago." };
   }

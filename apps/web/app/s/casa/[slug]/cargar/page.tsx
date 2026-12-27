@@ -9,6 +9,7 @@ import { houseLoginBanner } from "@/lib/house-lobby-banners";
 import { casinoBySlug } from "@/lib/platform";
 import { submitDeposit } from "@/lib/house-operations-actions";
 import { houseBonuses } from "@/lib/house-operations";
+import { playerCashRules } from "@/lib/house-cash-rules";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { portalPath } from "@/lib/support-path";
 
@@ -40,7 +41,10 @@ export default function LoadPage({ params, searchParams }: {
       </section>;
     }
     const { auth } = account.session;
-    const bonuses = auth === "service" ? [] : await houseBonuses(account.casino.id, auth);
+    const [bonuses, cashRules] = await Promise.all([
+      auth === "service" ? [] : houseBonuses(account.casino.id, auth),
+      playerCashRules(account.casino.id, account.session.profile.id),
+    ]);
     const { bono, monto } = await searchParams;
     const initialAmount = typeof monto === "string" && /^\d{1,7}(?:[.,]\d{0,2})?$/.test(monto) ? monto : "";
     const selectedBonus = bonuses.find((bonus) => bonus.id === bono)?.id ?? "";
@@ -49,7 +53,7 @@ export default function LoadPage({ params, searchParams }: {
       {showWizard ? null : <h1 className="text-xl font-semibold">Cargar fichas</h1>}
       {account.restrictions.deposit_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Las cargas están bloqueadas para esta cuenta.</p> : null}
       {showWizard ? <DepositWizard key={`${selectedBonus}:${initialAmount}`} action={submitDeposit} bonuses={bonuses}
-        initialBonus={selectedBonus} initialAmount={initialAmount} themeCard={slug === "kairobet"} /> : null}
+        initialBonus={selectedBonus} initialAmount={initialAmount} themeCard={slug === "kairobet"} minimumCents={cashRules.min_deposit_cents} /> : null}
     </section>;
   }}</HouseGate>;
 }

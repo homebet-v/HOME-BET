@@ -1,7 +1,9 @@
 import { HouseGate } from "@/components/house-gate";
 import { HouseSubmissionForm } from "@/components/house-submission-form";
 import { DepositBankCardPicker } from "@/components/deposit-bank-card-picker";
-import { addBankCard, saveDepositAccount } from "@/lib/house-operations-actions";
+import { addBankCard, saveDepositAccount, saveHouseCashRules } from "@/lib/house-operations-actions";
+import { houseCashRules } from "@/lib/house-cash-rules";
+import { formatChips } from "@/lib/house-chips";
 import { bankCardImage, configuredDepositAccount, type BankCardArtwork, type BankCardRow, type ConfiguredDepositAccount, type DepositAccountRow } from "@/lib/deposit-account";
 import { operationsSession } from "@/lib/platform";
 import { supabaseRequest } from "@/lib/supabase";
@@ -24,14 +26,16 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
   return <HouseGate params={params}>{async (slug) => {
     const account = await operationsSession(slug);
     if (!account) return null;
-    const [rows, artwork] = await Promise.all([
+    const [rows, artwork, cashRules] = await Promise.all([
       supabaseRequest<DepositAccountRow[]>(
         `/rest/v1/house_deposit_accounts?select=id,enabled,holder_name,identity_number,alias,bank_name,card_image_path,updated_at&casino_id=eq.${account.casino.id}&order=created_at.asc,id.asc`, account.session.auth,
       ),
       account.cashier ? Promise.resolve([]) : supabaseRequest<BankCardRow[]>(
         `/rest/v1/house_bank_cards?select=id,bank_name,image_path&casino_id=eq.${account.casino.id}&order=bank_name.asc,created_at.asc,id.asc`, account.session.auth,
       ),
+      houseCashRules(account.casino.id, account.session.auth),
     ]);
+    const amount = (cents: number) => cents ? String(cents / 100) : "";
     const cards: BankCardArtwork[] = artwork.map(row => ({ id: row.id, bankName: row.bank_name, image: bankCardImage(row.image_path, account.casino.id) }));
     const accounts = rows.map(row => ({ ...configuredDepositAccount(row, account.casino.id), updatedAt: row.updated_at }));
     return <section className="max-w-2xl space-y-4">
@@ -39,6 +43,23 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
         <h1 className="text-xl font-semibold">Cuentas de carga</h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">La casa asigna una cuenta activa automáticamente al jugador cuando va a transferir.</p>
       </div>
+      {account.cashier ? <p className="house-admin-card rounded-xl border border-white/10 p-4 text-sm text-slate-300">
+        Carga mínima: <strong className="text-white">{cashRules.min_deposit_cents ? `${formatChips(cashRules.min_deposit_cents)} fichas` : "sin mínimo"}</strong>
+        {" · "}Para el primer retiro: <strong className="text-white">{cashRules.first_withdrawal_deposit_cents ? `${formatChips(cashRules.first_withdrawal_deposit_cents)} fichas cargadas` : "sin requisito"}</strong>
+      </p> : <HouseSubmissionForm action={saveHouseCashRules} label="Guardar montos" formClassName="house-admin-card space-y-3 rounded-xl border border-white/10 p-4">
+        <h2 className="font-semibold">Montos de cargas y retiros</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm">Carga mínima (fichas)
+            <input name="minDeposit" inputMode="decimal" defaultValue={amount(cashRules.min_deposit_cents)} placeholder="Sin mínimo" className={field} />
+            <span className="text-xs text-slate-400">El jugador no puede pedir una carga menor.</span>
+          </label>
+          <label className="grid gap-1 text-sm">Cargado antes del primer retiro (fichas)
+            <input name="withdrawalDeposit" inputMode="decimal" defaultValue={amount(cashRules.first_withdrawal_deposit_cents)} placeholder="Sin requisito" className={field} />
+            <span className="text-xs text-slate-400">Suma de cargas aprobadas que necesita para pedir su primer retiro.</span>
+          </label>
+        </div>
+        <p className="text-xs text-slate-400">Vacío o 0 lo desactiva. Las cargas y retiros manuales del cajero no tienen estos límites, y las cargas manuales cuentan para el requisito.</p>
+      </HouseSubmissionForm>}
       {!account.cashier && <details open className="house-admin-card rounded-xl border border-white/10">
         <summary className="cursor-pointer px-4 py-3 font-semibold">Bóveda de tarjetas bancarias</summary>
         <div className="space-y-3 px-4 pb-4">

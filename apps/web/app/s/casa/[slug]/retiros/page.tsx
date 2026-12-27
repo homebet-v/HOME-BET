@@ -10,6 +10,7 @@ import { submitWithdrawal } from "@/lib/house-operations-actions";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { portalPath } from "@/lib/support-path";
 import { supabaseRequest } from "@/lib/supabase";
+import { missingWithdrawalDeposit, playerCashRules } from "@/lib/house-cash-rules";
 import { withdrawalPayoutFields, withdrawalStatusLabels, type WithdrawalPayoutData, type WithdrawalStatus } from "@/lib/withdrawals";
 
 const chips = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 });
@@ -33,10 +34,11 @@ export default function WithdrawalsPage({ params }: { params: Promise<{ slug: st
       <Link href={portalPath("/verificacion", player.base)} className="block rounded-[6px] border border-white/10 bg-black px-4 py-3 text-sm font-semibold">{player.base ? "Ver verificación" : "Completar verificación"}</Link>
     </section>;
 
-    const requests = await supabaseRequest<(WithdrawalPayoutData & { id: string; status: WithdrawalStatus; requested_cents: number; reason: string })[]>(
+    const [requests, cashRules] = await Promise.all([supabaseRequest<(WithdrawalPayoutData & { id: string; status: WithdrawalStatus; requested_cents: number; reason: string })[]>(
       `/rest/v1/withdrawal_requests?select=id,status,requested_cents,destination,reason,payout_method,holder_name,bank_name,account_number,payout_identity&player_id=eq.${account.session.profile.id}&casino_id=eq.${account.casino.id}&order=created_at.desc&limit=20`,
       account.session.auth,
-    );
+    ), playerCashRules(account.casino.id, account.session.profile.id)]);
+    const missingDeposit = missingWithdrawalDeposit(cashRules);
     const open = requests.find((row) => row.status === "pending" || row.status === "reviewing");
     const withdrawable = account.withdrawableCents;
     const themeCard = slug === "kairobet";
@@ -50,7 +52,10 @@ export default function WithdrawalsPage({ params }: { params: Promise<{ slug: st
       <div className={themeCard ? "mt-2 space-y-1 text-sm text-slate-200" : "mt-2 space-y-1 text-xs text-slate-400"}>{payoutLines(open).map((line) => <p key={line}>{line}</p>)}</div>
     </div> : null;
     const ask = account.restrictions.withdrawal_blocked ? <p role="status" className="rounded-lg border border-amber-400/30 bg-black p-4 text-sm text-amber-200">Los retiros están bloqueados para esta cuenta.</p>
-      : open || account.base ? null : withdrawable > 0 ? <WithdrawalRequest action={submitWithdrawal} available={chips.format(withdrawable / 100)} themeCard={themeCard} /> : <p className={themeCard ? "text-sm leading-6 text-slate-200" : "text-sm leading-6 text-slate-300"}>Todavía no hay premios para retirar. Cuando ganes, el pedido se hace desde acá.</p>;
+      : open || account.base ? null : missingDeposit > 0 && withdrawable > 0 ? <div className={themeCard ? "space-y-2 text-sm leading-6 text-slate-200" : "space-y-3 rounded-[6px] border border-amber-400/30 bg-black p-4 text-sm leading-6 text-amber-100"}>
+        <p>Para tu primer retiro necesitás cargas aprobadas por al menos <strong>{chips.format(cashRules.first_withdrawal_deposit_cents / 100)} fichas</strong>. Te faltan <strong>{chips.format(missingDeposit / 100)} fichas</strong>.</p>
+        <Link href={portalPath("/cargar", player.base)} className={`flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold ${themeCard ? "kairo-account-action" : "bg-[color:var(--casino-accent)] text-black"}`}>Cargar fichas</Link>
+      </div> : withdrawable > 0 ? <WithdrawalRequest action={submitWithdrawal} available={chips.format(withdrawable / 100)} themeCard={themeCard} /> : <p className={themeCard ? "text-sm leading-6 text-slate-200" : "text-sm leading-6 text-slate-300"}>Todavía no hay premios para retirar. Cuando ganes, el pedido se hace desde acá.</p>;
 
     return <section className={themeCard ? "mx-auto max-w-lg space-y-4 px-3 pt-1 text-white" : "mx-auto max-w-lg space-y-4 p-4 text-white"}>
       <div className={themeCard ? "flex h-[calc(100dvh-10.5rem)] flex-col gap-2 overflow-hidden" : "space-y-4"}>

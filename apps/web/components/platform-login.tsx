@@ -1,14 +1,30 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { authenticate, endSession } from "@/lib/platform-actions";
+import { isReferralCode, normalizeReferralCode } from "@/lib/referrals";
+
+const referralKey = "hb-referral";
+const keepSnapshot = () => () => {};
+
+function sharedReferral() {
+  const linked = normalizeReferralCode(new URLSearchParams(window.location.search).get("ref") ?? "");
+  if (isReferralCode(linked)) return linked;
+  const saved = sessionStorage.getItem(referralKey) ?? "";
+  return isReferralCode(saved) ? saved : "";
+}
 
 export function PlatformLogin({ player = false }: { player?: boolean }) {
   const router = useRouter();
-  const [register, setRegister] = useState(false);
+  const [registerChoice, setRegister] = useState<boolean | null>(null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  // A shared link (?ref=CODE) fills the code and opens the sign-up form. The
+  // code survives moving around the house until the player signs up.
+  const shared = useSyncExternalStore(keepSnapshot, sharedReferral, () => "");
+  useEffect(() => { if (shared) sessionStorage.setItem(referralKey, shared); }, [shared]);
+  const register = registerChoice ?? (player && shared !== "");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,6 +38,7 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
       setMessage(result.message);
       if (result.ok && register) {
         element.reset();
+        sessionStorage.removeItem(referralKey);
         setRegister(false);
       } else if (result.ok) {
         router.replace(result.next ?? "/");
@@ -58,6 +75,9 @@ export function PlatformLogin({ player = false }: { player?: boolean }) {
       : <label className="grid gap-1.5">Correo de acceso<input name="email" type="email" autoComplete="username" required className={field} /></label>}
     <label className="grid gap-1.5">Contraseña<input key={String(register)} name="password" type="password" required minLength={8} maxLength={72} autoComplete={register ? "new-password" : "current-password"} className={field} /></label>
     {register && <label className="grid gap-1.5">Confirmar contraseña<input name="confirmation" type="password" required minLength={8} maxLength={72} autoComplete="new-password" className={field} /></label>}
+    {register && player && <label className="grid gap-1.5">Código de recomendador <span className="text-xs text-white/70">Opcional. Te lo pasa quien te invitó.</span>
+      <input key={shared} name="referral" defaultValue={shared} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={12} placeholder="Ej. 7F3K9Q" className={`${field} uppercase tracking-widest`} />
+    </label>}
     <button disabled={pending} className={`min-h-11 w-full rounded-xl px-4 py-2.5 font-bold disabled:opacity-50 ${submitClass}`}>
       {pending ? "Procesando…" : register ? "Registrarse" : "Ingresar"}
     </button>
