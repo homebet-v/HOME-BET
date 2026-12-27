@@ -15,7 +15,7 @@ function MenuIcon() {
 export function AdminShell({ name, kairo = false, cashier = false, children }: { name: string; kairo?: boolean; cashier?: boolean; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const identityAppearance = defaultAppearance(name);
-  const displayName = kairo ? "Betcore Kairo" : name;
+  const displayName = kairo ? "Betcore Khairo" : name;
   const panelName = cashier ? "Panel de caja" : "Panel de la casa";
   const menuLabel = cashier ? "Menú de operaciones" : "Menú de administración";
   const drawer = useRef<HTMLDialogElement>(null);
