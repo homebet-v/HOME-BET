@@ -3,7 +3,7 @@ import { HouseSubmissionForm } from "@/components/house-submission-form";
 import { formatChips } from "@/lib/house-chips";
 import { supabaseRequest } from "@/lib/supabase";
 import { telegramConfigured } from "@/lib/telegram";
-import { linkTelegramChat, removeTelegram, saveTelegramAlerts, saveTelegramBot, setTelegramEnabled, testTelegram } from "@/lib/telegram-actions";
+import { linkTelegramChat, removeTelegram, saveTelegramAlerts, saveTelegramBot, sendPendingTelegram, setTelegramEnabled, testTelegram } from "@/lib/telegram-actions";
 import { telegramKindLabels, telegramKinds, type TelegramKind } from "@/lib/telegram-format";
 
 export const metadata = { title: "Telegram" };
@@ -100,6 +100,10 @@ export default function Page({ params }: { params: Promise<{ slug: string }> }) 
       {!telegramConfigured() && <p role="status" className="rounded-xl border border-amber-400/30 bg-black/30 p-4 text-sm text-amber-100">
         Falta configurar <code>TELEGRAM_SECRET</code> en el servidor. Hasta entonces no se pueden conectar bots.
       </p>}
+      {process.env.NODE_ENV !== "production" && telegramConfigured() && <HouseSubmissionForm action={sendPendingTelegram} label="Enviar avisos pendientes"
+        formClassName="house-admin-card space-y-2 rounded-xl border border-sky-400/30 bg-black/30 p-4 text-sm" buttonClassName="rounded-lg bg-sky-600 px-4 py-2 font-semibold disabled:opacity-50">
+        <p><strong>Modo local.</strong> La base de datos no puede llamar a esta computadora, así que los avisos automáticos esperan en la cola. Mandalos desde acá para probar. En el sitio publicado salen solos.</p>
+      </HouseSubmissionForm>}
       {account.casino.status === "active" && telegramKinds.map((kind) => <ChannelCard key={kind} kind={kind} channel={byKind.get(kind)} />)}
       {account.casino.status === "active" && <HouseSubmissionForm action={saveTelegramAlerts} label="Guardar alertas"
         formClassName="house-admin-card space-y-3 rounded-xl border border-white/10 bg-[#142440] p-4">

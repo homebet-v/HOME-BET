@@ -47,7 +47,8 @@ async function deliver(notice: Claimed): Promise<Outcome> {
   try {
     token = decryptBotToken(notice.token_cipher);
   } catch {
-    return { outcome: "fatal", error: "No se pudo leer el token del bot. Conectalo de nuevo.", retry: 0 };
+    // Saved with another TELEGRAM_SECRET (another environment). Leave it for one that can read it.
+    return { outcome: "retry", error: "Este servidor no puede leer el token: revisá que TELEGRAM_SECRET sea el mismo en todos lados.", retry: 300 };
   }
   let reply = await sendNotice(token, notice.chat_id, notice.event, notice.data);
   const moved = reply.parameters?.migrate_to_chat_id;

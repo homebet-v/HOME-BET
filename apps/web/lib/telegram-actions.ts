@@ -7,7 +7,7 @@ import { parseHouseChipAssignment } from "./house-chips";
 import { adminSession } from "./platform";
 import { supabaseRequest } from "./supabase";
 import { decryptBotToken, dispatchSecret, encryptBotToken, telegramApi, telegramConfigured } from "./telegram";
-import { sendNotice } from "./telegram-dispatch";
+import { dispatchTelegramNotices, sendNotice } from "./telegram-dispatch";
 import { escapeTelegram, isBotToken, readLinkCode, telegramKindLabels, telegramKinds, type TelegramKind } from "./telegram-format";
 import { surfaceOrigin } from "./tenant";
 
@@ -33,8 +33,12 @@ function linkCode() {
   return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
 }
 
-/** Tells the database where to call the sender. */
+/**
+ * Tells the database where to call the sender. Only the production deployment
+ * does it: local development shares the database and cannot be reached from it.
+ */
 async function configureDispatch() {
+  if (process.env.VERCEL_ENV !== "production") return;
   await supabaseRequest("/rest/v1/rpc/configure_telegram_dispatch", "service", {
     target_url: `${surfaceOrigin("home", null, process.env.NEXT_PUBLIC_ROOT_DOMAIN)}/telegram/dispatch`,
     target_secret: dispatchSecret(),
@@ -145,6 +149,16 @@ export async function testTelegram(form: FormData): Promise<Result> {
   } catch {
     return { ok: false, message: "No se pudo enviar la prueba." };
   }
+}
+
+/** Local development only: the database cannot call this machine, so send what is waiting from here. */
+export async function sendPendingTelegram(): Promise<Result> {
+  const account = await adminAccount();
+  if (!account || process.env.NODE_ENV === "production") return { ok: false, message: "No autorizado." };
+  if (!telegramConfigured()) return notConfigured;
+  const sent = await dispatchTelegramNotices(20000);
+  refresh(account.casino.slug);
+  return { ok: true, message: sent ? `Se procesaron ${sent} avisos.` : "No hay avisos pendientes." };
 }
 
 export async function setTelegramEnabled(form: FormData): Promise<Result> {
