@@ -7,11 +7,12 @@ import { PlayerChatBubble } from "@/components/player-chat-bubble";
 import { PlayerCashbackCards } from "@/components/player-cashback-cards";
 import { PlayerDepositNotices } from "@/components/player-deposit-notices";
 import { PlayerPresence } from "@/components/player-presence";
+import { PlayerSessionReplaced } from "@/components/player-session-replaced";
 import { PlayerSessionProvider } from "@/components/player-session";
 import { PlayerSupportExpiry } from "@/components/player-support-expiry";
 import { WelcomePopupDialog } from "@/components/welcome-popup";
 import { nextWelcomePopup } from "@/lib/house-welcome-popups";
-import { casinoBySlug } from "@/lib/platform";
+import { casinoBySlug, playerSessionReplaced } from "@/lib/platform";
 import { portalAccount, portalPlayer } from "@/lib/player-support";
 import { supportHeader } from "@/lib/support-path";
 import { surfaceOrigin } from "@/lib/tenant";
@@ -38,8 +39,9 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
     <h1 className="text-xl font-semibold">Acceso de soporte vencido</h1>
     <a className="text-sky-300 underline" href={adminUrl}>Volver al panel</a>
   </section>;
+  const sessionReplaced = !player && !request.has(supportHeader) && await playerSessionReplaced(slug);
   const content = <Suspense fallback={<HouseFrameFromHost />}>
-    <CasaContent house={house} player={player} account={portalAccount(slug)}>{children}</CasaContent>
+    <CasaContent house={house} player={player} account={portalAccount(slug)} sessionReplaced={sessionReplaced}>{children}</CasaContent>
   </Suspense>;
   const popup = player && !player.base && player.session.auth !== "service"
     ? await nextWelcomePopup(house.id, player.session.auth).catch(() => null)
@@ -49,10 +51,11 @@ async function CasaFrame({ params, children }: { params: Promise<{ slug: string 
     : content;
 }
 
-async function CasaContent({ house, player, account: accountPromise, children }: {
+async function CasaContent({ house, player, account: accountPromise, sessionReplaced, children }: {
   house: NonNullable<Awaited<ReturnType<typeof casinoBySlug>>>;
   player: Awaited<ReturnType<typeof portalPlayer>>;
   account: ReturnType<typeof portalAccount>;
+  sessionReplaced: boolean;
   children: ReactNode;
 }) {
   const [account, loginBanner] = await Promise.all([accountPromise, player ? null : houseLoginBanner(house.id, "service").catch(() => null)]);
@@ -61,6 +64,7 @@ async function CasaContent({ house, player, account: accountPromise, children }:
   return (
     <PlayerSessionProvider key={support || house.slug} account={player ? { displayName: player.session.profile.display_name, identityNumber: player.session.profile.identity_number, balanceCents: account?.balanceCents ?? null, verified: Boolean(account), supportBase: support } : null}>
       {!support && <GameAssetCache />}
+      {sessionReplaced && <PlayerSessionReplaced />}
       {player && !support && <PlayerDepositNotices key={`deposit-notices-${player.session.profile.id}`} />}
       {player && !support && <PlayerPresence key={`presence-${player.session.profile.id}`} />}
       <HouseFrame appearance={appearance} loginBanner={loginBanner}>

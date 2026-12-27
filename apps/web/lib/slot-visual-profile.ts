@@ -3,6 +3,9 @@ import type { SlotGame, SlotTheme } from "@homebet/proveedores/catalog";
 const sharedArt: Readonly<Record<string, string>> = {
   "chilli-heat": "volcan-obsidiana",
   "clover-fest": "emerald-fortune",
+  "snake-fortune": "neon-ninja",
+  "rabbit-fortune": "neon-nights",
+  "hiphop-panda": "neon-nights",
   "tiger-fortune": "guardian-jade",
   pinata: "festival-faroles",
 };

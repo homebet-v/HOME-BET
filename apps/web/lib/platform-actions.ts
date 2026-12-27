@@ -10,7 +10,7 @@ import { housePasswordUserPath, passwordAccountName, passwordChangeError } from 
 import { recordHousePanelAccess } from "./house-panel-activity";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
 import { adminSession, cashierSession, casinoBySlug, homeSession, housePlayers, operationsSession, type Casino } from "./platform";
-import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, type Session } from "./supabase";
+import { sessionCookie, sessionCookieOptions, sessionValues, supabaseConfigured, supabaseRequest, tokenHints, type Session } from "./supabase";
 
 type ActionResult = { message: string; ok: boolean; next?: string };
 type PasswordSession = Session & { user: { id: string } };
@@ -23,6 +23,24 @@ async function ensurePlayerProfile(userId: string | null, casinoId: string) {
 
 function signInWithPassword(email: string, password: string) {
   return supabaseRequest<PasswordSession>("/auth/v1/token?grant_type=password", "public", { email, password });
+}
+
+// A player keeps one session: signing in closes the others, on any device.
+// Admins, cashiers and superadmins keep theirs.
+async function keepOnlyThisPlayerSession(casinoId: string, session: PasswordSession) {
+  const { sessionId } = tokenHints(session.access_token);
+  if (!sessionId) return false;
+  try {
+    // Close the other sessions first, so the devices that get the broadcast
+    // are already signed out when they reload.
+    await supabaseRequest("/auth/v1/logout?scope=others", { token: session.access_token }, {});
+    await supabaseRequest("/rest/v1/rpc/claim_player_session", "service", {
+      target_casino: casinoId, target_player: session.user.id, target_session: sessionId,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function storeSession(session: Session, host: string) {
@@ -141,6 +159,10 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
       if (ip) await supabaseRequest("/rest/v1/rpc/record_player_connection_ip", "service", {
         target_casino: casino.id, target_player: session.user.id, source_ip: ip,
       }).catch(() => {});
+      if (!await keepOnlyThisPlayerSession(casino.id, session)) {
+        await supabaseRequest("/auth/v1/logout?scope=local", { token: session.access_token }, {}).catch(() => {});
+        return { ok: false, message: "No se pudo ingresar. Probá de nuevo." };
+      }
     }
     await storeSession(session, host);
     if (isPlayer && casino) {

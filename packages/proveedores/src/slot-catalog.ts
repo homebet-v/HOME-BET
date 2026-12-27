@@ -585,7 +585,64 @@ const tigerFortune: SlotGame = {
   symbols: ["Loto azul", "Durazno", "Farol rojo", "Amuleto de jade", "Sol dorado", "Tigre blanco", "Cofre de bono", "Cinco giros gratis"],
 };
 
-export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame, chilliHeat, pinata, tigerFortune];
+const snakeFortune: SlotGame = {
+  slug: "snake-fortune",
+  name: "Snake Fortune",
+  tagline: "La serpiente cantante ilumina el escenario de neón · 3×3 y cinco líneas fijas.",
+  engine: "3x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  accent: "#36efb7",
+  banner: "/images/slots/snake-fortune/cover.webp",
+  cover: "/images/slots/snake-fortune/cover.webp",
+  loading: "/images/slots/snake-fortune/cover.webp",
+  titleImage: "/images/slots/snake-fortune/title.webp",
+  sprite: "/images/slots/snake-fortune/symbols.webp",
+  icon: "/images/slots/snake-fortune/icon.webp",
+  symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
+  symbols: ["Flor de cerezo", "Bambú", "Abanico", "Micrófono dorado", "Gorra roja", "Serpiente cantante", "Cofre de bono", "Cinco giros gratis"],
+};
+
+const hiphopPanda: SlotGame = {
+  slug: "hiphop-panda",
+  name: "HipHop Panda",
+  tagline: "El panda mezcla sus mejores ritmos bajo las luces de la ciudad · 3×3 y cinco líneas fijas.",
+  engine: "3x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  accent: "#ffce3a",
+  banner: "/images/slots/hiphop-panda/cover.webp",
+  cover: "/images/slots/hiphop-panda/cover.webp",
+  loading: "/images/slots/hiphop-panda/cover.webp",
+  titleImage: "/images/slots/hiphop-panda/title.webp",
+  sprite: "/images/slots/hiphop-panda/symbols.webp",
+  icon: "/images/slots/hiphop-panda/icon.webp",
+  symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
+  symbols: ["Nota musical", "Zapatilla roja", "Auriculares", "Disco de vinilo", "Radio dorada", "Panda DJ", "Cofre de bono", "Cinco giros gratis"],
+};
+
+const rabbitFortune: SlotGame = {
+  slug: "rabbit-fortune",
+  name: "Rabbit Fortune",
+  tagline: "El conejo patina entre las luces de la ciudad · 3×3 y cinco líneas fijas.",
+  engine: "3x3",
+  providerSlug: "lumen",
+  batch: 5,
+  version: "1.0.0",
+  accent: "#ff5ba8",
+  banner: "/images/slots/rabbit-fortune/cover.webp",
+  cover: "/images/slots/rabbit-fortune/cover.webp",
+  loading: "/images/slots/rabbit-fortune/cover.webp",
+  titleImage: "/images/slots/rabbit-fortune/title.webp",
+  sprite: "/images/slots/rabbit-fortune/symbols.webp",
+  icon: "/images/slots/rabbit-fortune/icon.webp",
+  symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
+  symbols: ["Zanahoria", "Patín", "Ovillo rosa", "Gorra roja", "Trofeo de oro", "Conejo patinador", "Cofre de bono", "Cinco giros gratis"],
+};
+
+export const slotPlayableGames: readonly SlotGame[] = [...slotGames, ...slotEditionIIGames, ...slotEditionIIIGames, cloverFestGame, chilliHeat, pinata, tigerFortune, snakeFortune, hiphopPanda, rabbitFortune];
 
 const jokersGame: SlotGame = {
   slug: "bufon-de-onix",

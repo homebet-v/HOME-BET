@@ -41,7 +41,7 @@ export function PlayerChatBubble({ houseName, slug }: { houseName: string; slug:
   }, []);
 
   const fullHistory = publicPath(pathname || "/").replace(/\/$/, "") === "/mensajes";
-  useHouseMessageRealtime({ enabled: open && Boolean(account) && !fullHistory, onMessage: () => void refresh() });
+  useHouseMessageRealtime({ enabled: open && Boolean(account) && !fullHistory, on: { message_created: () => void refresh() } });
   useEffect(() => {
     if (!open || account || fullHistory) return;
     const timer = window.setInterval(() => void refresh(), 5000);

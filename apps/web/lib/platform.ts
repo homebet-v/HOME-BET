@@ -4,7 +4,7 @@ import { catalog } from "./game-library";
 import { cache } from "react";
 import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { sessionCookie, supabaseConfigured, supabaseRequest } from "./supabase";
+import { sessionCookie, supabaseConfigured, supabaseRequest, tokenHints } from "./supabase";
 import { supportHeader } from "./support-path";
 import { playerPortalRestrictions, trustedPlayerIp } from "./player-restrictions";
 import { readCashierAccess } from "./cashier-auth";
@@ -53,15 +53,6 @@ export const authenticatedUser = cache(async () => {
   return { auth, user };
 });
 
-function profileSubjectHint(token: string): string | null {
-  try {
-    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown };
-    return typeof payload.sub === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.sub) ? payload.sub : null;
-  } catch {
-    return null;
-  }
-}
-
 function readProfile(id: string, auth: { token: string }) {
   return supabaseRequest<Profile[]>(
     `/rest/v1/profiles?select=id,casino_id,role,display_name,identity_number,created_at,verified_at&id=eq.${id}`, auth,
@@ -74,7 +65,7 @@ export const platformSession = cache(async () => {
 
   // The token payload is only a lookup hint. Supabase still verifies the
   // session, the query uses its RLS, and the returned identity must match.
-  const subject = profileSubjectHint(token);
+  const subject = tokenHints(token).subject;
   const identityPromise = authenticatedUser();
   const profilePromise = subject ? readProfile(subject, { token }).catch(() => null) : null;
   const identity = await identityPromise;
@@ -94,6 +85,20 @@ export const playerHouseSession = cache(async (slug: string) => {
   const restrictions = await playerPortalRestrictions(casino.id, session.profile.id, trustedPlayerIp(request));
   if (restrictions.permanently_blocked || restrictions.ip_blocked) return null;
   return { casino, session, restrictions };
+});
+
+// Only players keep one session: signing in elsewhere closes the others. When
+// the session cookie no longer opens the house, this tells whether a newer
+// sign-in replaced it, so the page can say why the player was signed out.
+export const playerSessionReplaced = cache(async (slug: string) => {
+  const token = await sessionToken();
+  if (!token || !supabaseConfigured()) return false;
+  const { subject, sessionId } = tokenHints(token);
+  const casino = subject && sessionId ? await casinoBySlug(slug) : null;
+  if (!casino) return false;
+  return supabaseRequest<boolean>("/rest/v1/rpc/player_session_replaced", "service", {
+    target_casino: casino.id, target_player: subject, target_session: sessionId,
+  }).catch(() => false);
 });
 
 export const playerAccount = cache(async (slug: string) => {

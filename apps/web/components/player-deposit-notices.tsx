@@ -48,8 +48,11 @@ export function PlayerDepositNotices() {
     }
   }, [router]);
 
+  // This is the player's always-open channel, so it also carries the notice
+  // that the account was opened on another device: the house page shows it.
   useHouseMessageRealtime({
-    enabled: true, event: "deposit_credited", onMessage: sync,
+    enabled: true,
+    on: { deposit_credited: sync, session_replaced: () => router.refresh() },
     onConnectionChange: (online) => { connected.current = online; },
   });
 

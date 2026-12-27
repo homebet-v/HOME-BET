@@ -37,6 +37,19 @@ export async function supabaseRequest<T>(
   return (data ? JSON.parse(data) : null) as T;
 }
 
+const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Reads an access token without verifying it. Use the result only as a hint: Supabase verifies the token. */
+export function tokenHints(token: string): { subject: string | null; sessionId: string | null } {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { sub?: unknown; session_id?: unknown };
+    const uuid = (value: unknown) => typeof value === "string" && uuidPattern.test(value) ? value : null;
+    return { subject: uuid(payload.sub), sessionId: uuid(payload.session_id) };
+  } catch {
+    return { subject: null, sessionId: null };
+  }
+}
+
 export function sessionValues(session: Session) {
   return {
     [sessionCookie.access]: session.access_token,

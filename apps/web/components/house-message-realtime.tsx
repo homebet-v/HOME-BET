@@ -4,32 +4,45 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { loadHouseMessageRealtimeSession } from "@/lib/house-message-actions";
 
-export function useHouseMessageRealtime({ enabled, playerId, event = "message_created", onMessage, onConnectionChange }: {
+export type HouseRealtimeEvent = "message_created" | "deposit_credited" | "session_replaced";
+type Listeners = Partial<Record<HouseRealtimeEvent, () => void>>;
+
+// Broadcasts sent while the channel was not subscribed are lost. This says
+// when each listener must check again on its own.
+const catchUp: Record<HouseRealtimeEvent, "subscribe" | "reconnect" | "never"> = {
+  message_created: "reconnect",
+  deposit_credited: "subscribe",
+  // The house page checks the session every time it renders.
+  session_replaced: "never",
+};
+
+export function useHouseMessageRealtime({ enabled, playerId, on, onConnectionChange }: {
   enabled: boolean;
   playerId?: string;
-  event?: "message_created" | "deposit_credited";
-  onMessage: () => void;
+  on: Listeners;
   onConnectionChange?: (connected: boolean) => void;
 }) {
-  const callback = useRef(onMessage);
+  const listeners = useRef(on);
   const connectionCallback = useRef(onConnectionChange);
-  useEffect(() => { callback.current = onMessage; }, [onMessage]);
+  useEffect(() => { listeners.current = on; }, [on]);
   useEffect(() => { connectionCallback.current = onConnectionChange; }, [onConnectionChange]);
+  const eventKey = (Object.keys(on) as HouseRealtimeEvent[]).sort().join(",");
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!enabled || !url || !key) return;
+    const events = eventKey ? eventKey.split(",") as HouseRealtimeEvent[] : [];
+    if (!enabled || !url || !key || !events.length) return;
 
     let stopped = false;
     let cleanup: (() => void) | undefined;
-    let pending: ReturnType<typeof setTimeout> | undefined;
-    function notify() {
-      if (stopped || pending !== undefined) return;
-      pending = setTimeout(() => {
-        pending = undefined;
-        if (!stopped) callback.current();
-      }, 200);
+    const pending = new Map<HouseRealtimeEvent, ReturnType<typeof setTimeout>>();
+    function notify(event: HouseRealtimeEvent) {
+      if (stopped || pending.has(event)) return;
+      pending.set(event, setTimeout(() => {
+        pending.delete(event);
+        if (!stopped) listeners.current[event]?.();
+      }, 200));
     }
 
     async function connect(endpoint: string, publicKey: string) {
@@ -55,18 +68,22 @@ export function useHouseMessageRealtime({ enabled, playerId, event = "message_cr
       cleanup = () => { void client.removeAllChannels(); };
       await client.setAuth(initial.token);
       if (stopped) return;
-      client.channel(initial.topic, { config: { private: true } })
-        .on("broadcast", { event }, ({ payload }) => {
+      const channel = client.channel(initial.topic, { config: { private: true } });
+      for (const event of events) {
+        channel.on("broadcast", { event }, ({ payload }) => {
           if (payload?.senderId === initial.actorId || (playerId && payload?.playerId !== playerId)) return;
-          notify();
-        })
-        .subscribe(status => {
-          if (stopped) return;
-          connectionCallback.current?.(status === "SUBSCRIBED");
-          if (status !== "SUBSCRIBED") return;
-          if (connectedBefore || event === "deposit_credited") notify();
-          connectedBefore = true;
+          notify(event);
         });
+      }
+      channel.subscribe(status => {
+        if (stopped) return;
+        connectionCallback.current?.(status === "SUBSCRIBED");
+        if (status !== "SUBSCRIBED") return;
+        for (const event of events) {
+          if (catchUp[event] === "subscribe" || (catchUp[event] === "reconnect" && connectedBefore)) notify(event);
+        }
+        connectedBefore = true;
+      });
     }
 
     void connect(url, key).catch(() => {
@@ -75,14 +92,14 @@ export function useHouseMessageRealtime({ enabled, playerId, event = "message_cr
     return () => {
       stopped = true;
       connectionCallback.current?.(false);
-      clearTimeout(pending);
+      for (const timer of pending.values()) clearTimeout(timer);
       cleanup?.();
     };
-  }, [enabled, event, playerId]);
+  }, [enabled, eventKey, playerId]);
 }
 
 export function RefreshHouseMessages({ playerId }: { playerId?: string }) {
   const router = useRouter();
-  useHouseMessageRealtime({ enabled: true, playerId, onMessage: () => router.refresh() });
+  useHouseMessageRealtime({ enabled: true, playerId, on: { message_created: () => router.refresh() } });
   return null;
 }

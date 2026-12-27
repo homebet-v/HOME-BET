@@ -72,6 +72,8 @@ No copies el juego dentro de cada casa. No pongas un segundo Supabase en el cami
 
 El saldo no es una columna que se pisa. La verdad es `public.ledger_entries` (`amount_cents` distinto de cero: apuesta, premio, ajuste).
 
+`public.player_wallets` es el resumen del ledger por jugador. Lo escriben solo los triggers del ledger, en la misma transacción. Para leer un saldo usá esa tabla o `read_player_wallet`: no sumes ni recorras `ledger_entries`. Al ledger solo se le agregan filas: `update` y `truncate` están bloqueados, y borrar una fila (rechazar un retiro) reconstruye el saldo de ese jugador. `recompute_player_wallet` rearma un saldo desde el ledger, y `verify_player_wallet` frena un retiro si los dos no coinciden.
+
 El navegador no escribe `ledger_entries` ni `game_rounds`. Eso lo hace el servidor con la service role. Esa clave no lleva prefijo `NEXT_PUBLIC` y no entra a un Client Component.
 
 Roles en `public.profiles`:
