@@ -28,6 +28,7 @@ const icons: Record<string, ReactNode> = {
   "/admin": <><path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6l8-3Z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
   "/apariencia": <><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.5 1.5 0 0 1 1.1-2.5H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3Z" /><circle cx="7.5" cy="10" r=".7" /><circle cx="11" cy="6.5" r=".7" /><circle cx="16" cy="8" r=".7" /><circle cx="6.5" cy="15" r=".7" /></>,
   "/juegos": <><rect x="4" y="4" width="16" height="16" rx="4" transform="rotate(-8 12 12)" /><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" strokeWidth="2.8" /></>,
+  "/telegram": <><path d="M21 4 3 11l6 2.5L18 7l-6.5 8L17 20Z" /><path d="m9 13.5.5 5 2.5-3.5" /></>,
   "/dominio": <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18M5 7h14M5 17h14" /></>,
   "/recomendados": <><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M17 8v6m-3-3h6" /></>,
   "/bonos": <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12" /><path d="M12 8H8a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h4a2.5 2.5 0 1 0-2.5-2.5L12 8Z" /></>,

@@ -78,6 +78,8 @@ Los recomendados (`0092_referrals.sql`) se pagan solos al aprobarse la primera c
 
 `house_cash_rules` (`0093_house_cash_rules.sql`) guarda la carga mínima y lo que un jugador tiene que tener cargado antes de su primer retiro; 0 apaga cada regla. Los triggers sobre `deposit_requests` y `withdrawal_requests` las aplican con `PT412`, así que valen aunque la app no las revise. No limitan las cargas ni los retiros manuales del cajero, y las cargas manuales cuentan para el requisito.
 
+Los avisos de Telegram (`0094_telegram_notices.sql`) son solo avisos: desde Telegram no se aprueba nada. Un evento se encola en `telegram_outbox` con `queue_telegram`, dentro de su propia transacción y con una `dedupe_key` única. Para un aviso nuevo, sumá un trigger que llame a `queue_telegram`, sus datos en `telegram_notice_data` y su texto en `lib/telegram-format.ts`. No mandes a Telegram desde un trigger ni desde una acción. La app envía desde `/telegram/dispatch` en el host de Home; la llaman `pg_net` al confirmarse la transacción y `telegram_tick` cada minuto. Los tokens de los bots se guardan cifrados con `TELEGRAM_SECRET`, que también firma esa llamada: cambiarlo obliga a conectar los bots de nuevo.
+
 El navegador no escribe `ledger_entries` ni `game_rounds`. Eso lo hace el servidor con la service role. Esa clave no lleva prefijo `NEXT_PUBLIC` y no entra a un Client Component.
 
 Roles en `public.profiles`:

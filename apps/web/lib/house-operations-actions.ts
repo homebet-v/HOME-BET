@@ -30,6 +30,15 @@ async function surfaceSlug(surface: "admin" | "casa") {
   return request.get("x-homebet-surface") === surface ? request.get("x-homebet-slug") : null;
 }
 
+/**
+ * A failed withdrawal may come from a stored balance that no longer matches
+ * the history. The failed transaction cannot leave an alert, so ask again.
+ */
+async function reportWalletMismatch(casinoId: string, playerId: string) {
+  await supabaseRequest("/rest/v1/rpc/report_wallet_mismatch", "service", { target_casino: casinoId, target_player: playerId })
+    .catch(() => undefined);
+}
+
 async function adminAccount() {
   const slug = await surfaceSlug("admin");
   return slug ? adminSession(slug) : null;
@@ -209,6 +218,7 @@ export async function recordManualPlayerOperation(form: FormData) {
     if (code === "Supabase HTTP 422" && deposit) return { ok: false, message: "La tesorería de la casa no tiene fichas suficientes." };
     if (code === "Supabase HTTP 423") return { ok: false, message: "La cuenta tiene bloqueada esta operación." };
     if (code === "Supabase HTTP 404") return { ok: false, message: "Las operaciones manuales todavía no están habilitadas en la base de datos." };
+    if (!deposit) await reportWalletMismatch(account.casino.id, playerId);
     return { ok: false, message: "No se pudo confirmar la operación. Reintentá con el mismo monto." };
   }
 }
@@ -513,6 +523,7 @@ export async function submitWithdrawal(form: FormData) {
   } catch (error) {
     if (error instanceof Error && error.message === "Supabase HTTP 423") return { ok: false, message: blocked };
     if (error instanceof Error && error.message === "Supabase HTTP 412") return { ok: false, message: "Para tu primer retiro necesitás una carga aprobada." };
+    if (error instanceof Error && error.message.startsWith("Supabase")) await reportWalletMismatch(account.casino.id, account.session.profile.id);
     if (error instanceof Error && !error.message.startsWith("Supabase")) return { ok: false, message: error.message };
     return { ok: false, message: "No se pudo enviar el retiro. Revisá el monto y los datos de pago." };
   }
@@ -580,6 +591,12 @@ export async function reviewWithdrawal(id: string, decision: "accepted" | "rejec
       : "Retiro rechazado. Las fichas reservadas se devolvieron al saldo.";
     return { ok: true, message };
   } catch {
+    if (decision === "accepted") {
+      const [row] = await supabaseRequest<{ player_id: string }[]>(
+        `/rest/v1/withdrawal_requests?select=player_id&casino_id=eq.${account.casino.id}&id=eq.${id}`, "service",
+      ).catch(() => []);
+      if (row) await reportWalletMismatch(account.casino.id, row.player_id);
+    }
     const message = decision === "accepted"
       ? "No se pudo confirmar el pago."
       : "No se pudo rechazar el retiro.";

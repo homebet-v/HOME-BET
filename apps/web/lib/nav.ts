@@ -38,6 +38,7 @@ export const managementNav = [
   { href: "/apariencia", label: "Apariencia" },
   { href: "/juegos", label: "Juegos" },
   { href: "/dominio", label: "Dominio" },
+  { href: "/telegram", label: "Telegram" },
   { href: "/admin/cajeros", label: "Cajeros" },
   { href: "/admin/contrasenas", label: "Contraseñas" },
 ] as const;
