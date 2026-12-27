@@ -17,18 +17,21 @@ const verificationColors: Record<VerificationStatus, string> = {
   unverified: "bg-slate-600 text-white",
 };
 
-export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false }: {
-  players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean;
+export function RegistrationReview({ players, houseName, mode = "registrations", kairo = false, canManage = false }: {
+  players: DirectoryPlayer[]; houseName: string; mode?: "registrations" | "players"; kairo?: boolean; canManage?: boolean;
 }) {
   const router = useRouter();
   const [refreshing, startRefresh] = useTransition();
-  const rows = mode === "players" ? players : players.filter((row) => row.status === "pending");
-  const [filter, setFilter] = useState<VerificationStatus | "">("");
+  const [filter, setFilter] = useState<VerificationStatus | "disabled" | "">("");
+  // Disabled accounts leave every list but their own filter.
+  const rows = mode === "players"
+    ? players.filter((row) => filter === "disabled" ? row.disabledAt : !row.disabledAt)
+    : players.filter((row) => row.status === "pending" && !row.disabledAt);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const filtered = rows.filter((row) => (!filter || row.status === filter) && `${row.ci} ${row.details.firstName} ${row.details.lastName} ${row.details.email}`.toLocaleLowerCase("es").includes(query.toLocaleLowerCase("es").trim()));
+  const filtered = rows.filter((row) => (!filter || filter === "disabled" || row.status === filter) && `${row.ci} ${row.details.firstName} ${row.details.lastName} ${row.details.email}`.toLocaleLowerCase("es").includes(query.toLocaleLowerCase("es").trim()));
   const pageCount = Math.max(1, Math.ceil(filtered.length / 15));
   const currentPage = Math.min(page, pageCount);
   const start = (currentPage - 1) * 15;
@@ -57,14 +60,14 @@ export function RegistrationReview({ players, houseName, mode = "registrations",
       </button>
       <h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">Perfil del usuario</h1>
     </div>
-    <AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} />
+    <AdminPlayerProfile key={selected.id} player={selected} houseName={houseName} canManage={canManage} />
   </div>;
   return <div className={`space-y-2 ${kairo ? "kairo-player-list-bold" : ""}`} data-screen={mode === "players" ? "admin-jugadores" : "admin-registros"}>
     <header className="flex flex-wrap items-center justify-between gap-2"><h1 ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">{mode === "players" ? "Jugadores" : "Registros"}</h1><p role="status" className="text-[10px] text-slate-400"><strong className="text-slate-200">{filtered.length}</strong> / {rows.length} usuarios</p>{mode === "registrations" && <p className="mt-2 text-sm text-slate-400">Solicitudes pendientes de verificar de esta casa.</p>}</header>
     <div className={`house-admin-card player-list min-w-0 overflow-hidden rounded-lg border border-white/10 bg-[#171f31] ${styles.list}`}>
       <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 bg-[#202c44] p-1.5">
         <label className="min-w-[120px] flex-1"><span className="sr-only">Buscar usuario</span><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="CI, nombre o correo" className={`${control} w-full`} /></label>
-        {mode === "players" && <label className="w-36 min-w-0 shrink-0 sm:w-40"><span className="sr-only">Estado de verificación</span><select value={filter} onChange={(event) => { setFilter(event.target.value as VerificationStatus | ""); setPage(1); }} className={`${control} w-full`}>{(["", "pending", "verified", "denied", "rejected", "unverified"] as const).map((status) => <option key={status} value={status}>{status ? verificationLabels[status] : "Todos los estados"}</option>)}</select></label>}
+        {mode === "players" && <label className="w-36 min-w-0 shrink-0 sm:w-40"><span className="sr-only">Estado de verificación</span><select value={filter} onChange={(event) => { setFilter(event.target.value as VerificationStatus | "disabled" | ""); setPage(1); }} className={`${control} w-full`}>{(["", "pending", "verified", "denied", "rejected", "unverified"] as const).map((status) => <option key={status} value={status}>{status ? verificationLabels[status] : "Todos los estados"}</option>)}<option value="disabled">Deshabilitadas</option></select></label>}
         <button type="button" disabled={refreshing} onClick={() => startRefresh(() => router.refresh())} className="px-2 py-2 text-xs text-sky-300 hover:underline disabled:opacity-50">
           {refreshing ? "Actualizando…" : "Actualizar"}
         </button>

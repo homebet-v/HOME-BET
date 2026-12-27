@@ -9,6 +9,7 @@ import { formatChips, parseHouseChipAssignment } from "./house-chips";
 import { missingWithdrawalDeposit, playerCashRules } from "./house-cash-rules";
 import { recordHousePanelAccess } from "./house-panel-activity";
 import { flushTelegramSoon } from "./telegram-flush";
+import type { WelcomeBonus } from "./welcome-bonus";
 import {
   withdrawalPayout, withdrawalRequestCents, type WithdrawalPayoutData, type WithdrawalQueueFilter, type WithdrawalQueueItem,
 } from "./withdrawals";
@@ -67,7 +68,7 @@ export async function loadAdminPlayer(playerId: string) {
   const { casino, session } = account;
   type ProfileRow = { identity_files: Partial<IdentityPhotos>; player_number?: number };
   const profileQuery = `&id=eq.${playerId}&role=eq.player&casino_id=eq.${casino.id}`;
-  const [rows, notes, restrictions] = await Promise.all([
+  const [rows, notes, restrictions, grants, wallets] = await Promise.all([
     supabaseRequest<ProfileRow[]>(`/rest/v1/profiles?select=identity_files,player_number${profileQuery}`, session.auth)
       .catch((error: unknown) => {
         if (!(error instanceof Error) || error.message !== "Supabase HTTP 400") throw error;
@@ -79,8 +80,17 @@ export async function loadAdminPlayer(playerId: string) {
     supabaseRequest<HousePlayerRestrictions[]>("/rest/v1/rpc/read_house_player_restrictions", session.auth, {
       target_casino: casino.id, target_player: playerId,
     }).catch(() => null),
+    supabaseRequest<Omit<WelcomeBonus, "balance_cents">[]>(
+      `/rest/v1/welcome_bonus_grants?select=status,amount_cents,target_cents,max_wager_cents,max_credit_cents,played_cents,credited_cents,expires_at&casino_id=eq.${casino.id}&player_id=eq.${playerId}`,
+      session.auth,
+    ).catch(() => null),
+    supabaseRequest<{ welcome_cents: number }[]>(
+      `/rest/v1/player_wallets?select=welcome_cents&casino_id=eq.${casino.id}&player_id=eq.${playerId}`, session.auth,
+    ).catch(() => null),
   ]);
   if (!rows[0]) return null;
+  const grant = grants?.[0];
+  const rollover: WelcomeBonus | null = grant ? { ...grant, balance_cents: wallets?.[0]?.welcome_cents ?? 0 } : null;
   const prefix = `${casino.id}/${playerId}/identity/`;
   const files = rows[0].identity_files;
   const available = photoKeys.filter((key) => files[key]?.startsWith(prefix));
@@ -90,7 +100,8 @@ export async function loadAdminPlayer(playerId: string) {
   }));
   return {
     playerNumber: rows[0].player_number ?? null,
-    available, adminNote: notes ? notes[0]?.note ?? "" : null, restrictions: restrictions?.[0] ?? null,
+    available, adminNote: notes ? notes[0]?.note ?? "" : null, restrictions: restrictions?.[0] ?? null, rollover,
+    rolloverLoaded: grants !== null,
     previews: Object.fromEntries(previews) as Partial<Record<keyof IdentityPhotos, string | null>>,
   };
 }
@@ -243,6 +254,29 @@ export async function updateAdminPlayerRestriction(playerId: string, restriction
   const [settings] = await supabaseRequest<HousePlayerRestrictions[]>("/rest/v1/rpc/read_house_player_restrictions", auth, target);
   revalidatePath(`/s/casa/${account.casino.slug}`, "layout");
   return { settings: settings ?? null, message: enabled ? "Bloqueo activado." : "Bloqueo levantado." };
+}
+
+export async function setAdminPlayerDisabled(playerId: string, disable: boolean, reason: string) {
+  flushTelegramSoon();
+  const account = await adminAccount();
+  if (!account || typeof playerId !== "string" || !uuid.test(playerId) || typeof disable !== "boolean") {
+    return { ok: false, message: "Solo un administrador de la casa puede deshabilitar cuentas." };
+  }
+  const target = { target_casino: account.casino.id, target_player: playerId };
+  try {
+    const saved = await supabaseRequest<boolean>("/rest/v1/rpc/set_player_disabled", account.session.auth, {
+      ...target, disable, reason: typeof reason === "string" ? reason.trim().slice(0, 300) : "",
+    });
+    if (!saved) return { ok: false, message: "No se pudo cambiar el estado de la cuenta." };
+    const [settings] = await supabaseRequest<HousePlayerRestrictions[]>("/rest/v1/rpc/read_house_player_restrictions", account.session.auth, target);
+    refreshPlayers(account.casino.slug);
+    return {
+      ok: true, settings: settings ?? null,
+      message: disable ? "Cuenta deshabilitada. El jugador ya no puede ingresar." : "Cuenta habilitada. El jugador puede volver a ingresar.",
+    };
+  } catch {
+    return { ok: false, message: "No se pudo cambiar el estado de la cuenta." };
+  }
 }
 
 export async function openPlayerDocument(playerId: string, key: keyof IdentityPhotos) {

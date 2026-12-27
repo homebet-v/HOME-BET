@@ -9,8 +9,11 @@ export type PortalRestrictions = {
   withdrawal_blocked: boolean;
   permanently_blocked: boolean;
   ip_blocked: boolean;
+  disabled: boolean;
 };
-export type HousePlayerRestrictions = PortalRestrictions & { has_ip: boolean };
+export type HousePlayerRestrictions = Omit<PortalRestrictions, "disabled"> & {
+  has_ip: boolean; disabled_at: string | null; disabled_reason: string; disabled_by_name: string | null;
+};
 
 export function trustedPlayerIp(request: Headers) {
   if (process.env.VERCEL !== "1") return null;

@@ -167,9 +167,11 @@ export async function authenticate(form: FormData): Promise<ActionResult> {
     }
     if (isPlayer && casino) {
       const restrictions = await playerPortalRestrictions(casino.id, session.user.id, ip);
-      if (restrictions.permanently_blocked || restrictions.ip_blocked) {
+      if (restrictions.disabled || restrictions.permanently_blocked || restrictions.ip_blocked) {
         await supabaseRequest("/auth/v1/logout?scope=local", { token: session.access_token }, {}).catch(() => {});
-        return { ok: false, message: "El acceso a esta casa está bloqueado. Contactá con la administración." };
+        return { ok: false, message: restrictions.disabled
+          ? "Esta cuenta está deshabilitada. Contactá con la administración de la casa."
+          : "El acceso a esta casa está bloqueado. Contactá con la administración." };
       }
       if (ip) await supabaseRequest("/rest/v1/rpc/record_player_connection_ip", "service", {
         target_casino: casino.id, target_player: session.user.id, source_ip: ip,

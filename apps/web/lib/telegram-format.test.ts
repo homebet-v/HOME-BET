@@ -44,6 +44,7 @@ test("withdrawal notice shows bank data", () => {
 test("alerts read well", () => {
   assert.match(formatNotice("treasury_low", { available_cents: 100000, threshold_cents: 500000 }).text, /Quedan <b>1\.000 fichas<\/b>/);
   assert.match(formatNotice("player_blocked", { player: "Ana", blocked: ["cargas", "retiros"] }).text, /Se bloquearon las cargas, los retiros\./);
+  assert.match(formatNotice("player_disabled", { player: "Ana", player_number: 20001, reason: "Multicuenta", actor_name: "Admin" }).text, /Cuenta deshabilitada[\s\S]*Motivo: Multicuenta[\s\S]*Por: Admin/);
   assert.match(formatNotice("channel_failing", { channel: "deposits", error: "Forbidden" }).text, /canal de Cargas/);
 });
 

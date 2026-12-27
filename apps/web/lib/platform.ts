@@ -83,7 +83,7 @@ export const playerHouseSession = cache(async (slug: string) => {
   const [casino, session] = await Promise.all([casinoBySlug(slug), platformSession()]);
   if (casino?.status !== "active" || session?.profile.role !== "player" || session.profile.casino_id !== casino.id) return null;
   const restrictions = await playerPortalRestrictions(casino.id, session.profile.id, trustedPlayerIp(request));
-  if (restrictions.permanently_blocked || restrictions.ip_blocked) return null;
+  if (restrictions.disabled || restrictions.permanently_blocked || restrictions.ip_blocked) return null;
   return { casino, session, restrictions };
 });
 

@@ -121,6 +121,10 @@ export function formatNotice(event: string, data: NoticeData): { text: string; r
           blocked.length ? `Se bloquearon ${escapeTelegram(blocked.join(", "))}.` : null,
           text(data.actor_name) && `Por: ${escapeTelegram(data.actor_name)}`);
       }
+      case "player_disabled": return lines(`⛔ <b>Cuenta deshabilitada</b>`, `Jugador: ${player(data)}`,
+        text(data.reason) && `Motivo: ${escapeTelegram(data.reason)}`, text(data.actor_name) && `Por: ${escapeTelegram(data.actor_name)}`);
+      case "player_enabled": return lines(`✅ <b>Cuenta habilitada de nuevo</b>`, `Jugador: ${player(data)}`,
+        text(data.actor_name) && `Por: ${escapeTelegram(data.actor_name)}`);
       case "ip_blocked": return lines(`🔒 <b>IP bloqueada</b>`, `IP: <code>${escapeTelegram(data.ip)}</code>`,
         `Último jugador en usarla: ${player(data)}`, text(data.actor_name) && `Por: ${escapeTelegram(data.actor_name)}`);
       case "channel_failing": {

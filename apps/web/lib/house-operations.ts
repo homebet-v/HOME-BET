@@ -12,8 +12,9 @@ type DirectoryRow = {
   identity_details: Partial<IdentityDetails>; verification_decision: "pending" | "denied" | "rejected";
   verification_reason: string; verification_submitted_at: string | null;
   created_at: string; verified_at: string | null; last_sign_in_at: string | null; balance_cents: number; withdrawable_cents: number;
+  disabled_at: string | null;
 };
-export type DirectoryPlayer = Registration & { balanceCents: number; withdrawableCents: number };
+export type DirectoryPlayer = Registration & { balanceCents: number; withdrawableCents: number; disabledAt: string | null };
 export type PlayerMovementDeposit = { requested_cents: number; bonus_cents: number };
 export type PlayerMovement = {
   id: string;
@@ -74,7 +75,7 @@ export async function housePlayerDirectory(slug: string, mode: "full" | "deposit
     details: { ...emptyDetails, firstName: row.display_name ?? "", ...row.identity_details },
     photos: emptyPhotos, status: row.verified_at ? "verified" : row.verification_decision,
     balanceCents: row.balance_cents, withdrawableCents: row.withdrawable_cents, reason: row.verification_reason, submittedAt: row.verification_submitted_at,
-    createdAt: row.created_at, lastSignInAt: row.last_sign_in_at ?? undefined,
+    createdAt: row.created_at, lastSignInAt: row.last_sign_in_at ?? undefined, disabledAt: row.disabled_at ?? null,
   })) };
 }
 

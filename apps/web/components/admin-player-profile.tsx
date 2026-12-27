@@ -8,6 +8,8 @@ import { PlayerCashbackHistory } from "@/components/player-cashback-history";
 import { PlayerMovementHistory } from "@/components/player-movement-history";
 import { PlayerRequestHistory } from "@/components/player-request-history";
 import { PlayerRestrictionControls } from "@/components/player-restriction-controls";
+import { PlayerDisableControl } from "@/components/player-disable-control";
+import { AdminPlayerRollover } from "@/components/admin-player-rollover";
 import { PlayerStatisticsCard } from "@/components/player-statistics-card";
 import { WalletBreakdown } from "@/components/wallet-breakdown";
 import { SkeletonLines } from "@/components/data-skeleton";
@@ -16,6 +18,7 @@ import {
   loadAdminPlayer, openPlayerDocument, reviewAdminPlayer, saveAdminPlayer, saveAdminPlayerNote,
 } from "@/lib/house-operations-actions";
 import type { DirectoryPlayer } from "@/lib/house-operations";
+import type { HousePlayerRestrictions } from "@/lib/player-restrictions";
 import { verificationLabels } from "@/lib/verification";
 
 const dates = new Intl.DateTimeFormat("es-PY", { dateStyle: "short", timeStyle: "short", timeZone: "America/Asuncion" });
@@ -41,7 +44,7 @@ function Heading({ icon, children, inline = false }: { icon: string; children: R
   return <h3 className={`flex items-center gap-2 text-sm font-semibold ${inline ? "" : "mb-3"}`}><NavIcon href={icon} />{children}</h3>;
 }
 
-export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPlayer; houseName: string }) {
+export function AdminPlayerProfile({ player, houseName, canManage = false }: { player: DirectoryPlayer; houseName: string; canManage?: boolean }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const passwordDialog = useRef<HTMLDialogElement>(null);
@@ -52,6 +55,7 @@ export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPla
   const [noteMessage, setNoteMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [activityVersion, setActivityVersion] = useState(0);
+  const [restrictionChange, setRestrictionChange] = useState<HousePlayerRestrictions | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -77,11 +81,17 @@ export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPla
   const name = [player.details.firstName, player.details.lastName].filter(Boolean).join(" ") || "Jugador";
   const verificationForm = `verification-${player.id}`;
   const canApprove = player.status !== "verified" && Boolean(player.submittedAt) && activity?.available.length === 3;
+  const restrictions = restrictionChange ?? activity?.restrictions ?? null;
+  const disabledAt = restrictions ? restrictions.disabled_at : player.disabledAt;
   return <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#111b2f]">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-4">
       <div className="flex items-center gap-3"><NavIcon href="/perfil" /><div><h2 className="font-semibold">{name}</h2><p className="text-xs text-slate-400">CI {player.ci || "sin registrar"} · {houseName}</p></div></div>
       <span className={`rounded-full border px-3 py-1 text-xs ${player.status === "verified" ? "border-emerald-700 bg-emerald-700 text-white" : "border-amber-400/25 text-amber-200"}`}>{verificationLabels[player.status]}</span>
     </header>
+    {disabledAt && <p role="status" className="border-b border-red-500/30 bg-red-950/40 px-4 py-3 text-sm text-red-100">
+      <strong>Cuenta deshabilitada</strong> desde el {date(disabledAt)}{restrictions?.disabled_by_name ? ` por ${restrictions.disabled_by_name}` : ""}.
+      {restrictions?.disabled_reason ? ` Motivo: ${restrictions.disabled_reason}.` : ""} No puede ingresar; sus datos siguen guardados.
+    </p>}
     <div className="grid items-start gap-3 p-3 lg:grid-cols-2">
       <div className="min-w-0 space-y-3">
         <section className={card}>
@@ -102,6 +112,9 @@ export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPla
         <section className={card}>
           <Heading icon="/fichas">Saldo y fichas</Heading>
           <WalletBreakdown totalCents={player.balanceCents} withdrawableCents={player.withdrawableCents} />
+          {activity ? activity.rolloverLoaded ? <AdminPlayerRollover bonus={activity.rollover} />
+            : <p role="status" className="text-xs text-slate-400">No se pudo cargar el rollover.</p>
+            : <SkeletonLines label="Cargando rollover" lines={2} />}
           <ManualPlayerOperations playerId={player.id} playerName={name} withdrawableCents={player.withdrawableCents}
             actionClassName={accountAction} onSaved={() => {
               setActivityVersion((version) => version + 1);
@@ -139,6 +152,8 @@ export function AdminPlayerProfile({ player, houseName }: { player: DirectoryPla
             <PlayerRequestHistory playerId={player.id} playerName={name} kind="deposit" triggerClassName={accountAction} />
             <PlayerRequestHistory playerId={player.id} playerName={name} kind="withdrawal" triggerClassName={accountAction} />
             <PlayerCashbackHistory playerId={player.id} playerName={name} triggerClassName={accountAction} />
+            {canManage && restrictions && <PlayerDisableControl key={player.id} playerId={player.id} playerName={name}
+              restrictions={restrictions} className={accountAction} onChange={setRestrictionChange} />}
           </div>
         </section>
       </div>
