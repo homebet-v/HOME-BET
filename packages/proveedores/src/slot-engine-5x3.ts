@@ -20,7 +20,7 @@ const PAYLINES: readonly (readonly number[])[] = [...mirroredRows, ...additional
 
 const engine = createFiveReelEngine({ rows: 3, paylines: PAYLINES, paytable: PAYTABLE });
 export { COLUMNS, PAYLINES, PAYTABLE };
-export const { ROWS, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, spin } = engine;
+export const { ROWS, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, ODDS, evaluateGrid, expectedRtp, spin } = engine;
 
 const jokersConfig = {
   rows: 3 as const,

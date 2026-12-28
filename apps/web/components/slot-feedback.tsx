@@ -39,7 +39,7 @@ export function WinningLines({ board, wins, columns = 3, paylines = PAYLINES }: 
   </svg>;
 }
 
-function AnimatedPrizeAmount({ amount, format, duration = 1400 }: { amount: number; format: (amount: number) => string; duration?: number }) {
+export function AnimatedPrizeAmount({ amount, format, duration = 1400 }: { amount: number; format: (amount: number) => string; duration?: number }) {
   const number = useRef<HTMLSpanElement>(null);
   const [countDuration] = useState(duration);
   useEffect(() => {

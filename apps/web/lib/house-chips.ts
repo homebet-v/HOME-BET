@@ -17,3 +17,12 @@ export function parseHouseChipAssignment(value: string): number {
   const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/;
   return parseDepositAmount(grouped.test(amount) ? amount.replaceAll(".", "") : amount);
 }
+
+/** Below this an active house is flagged in Home: 500 chips. */
+export const lowHouseChipsCents = 50_000;
+
+export function houseChipStatus(status: "active" | "suspended", availableCents: number) {
+  if (status === "suspended") return "suspended" as const;
+  if (availableCents === 0) return "empty" as const;
+  return availableCents < lowHouseChipsCents ? "low" as const : "ready" as const;
+}

@@ -3,7 +3,7 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /** Reserve the measured title and controls, then fit the square reels in the rest. */
-export function useSlotViewport(player: RefObject<HTMLDivElement | null>, ready: boolean, layout: string, sound: boolean, autoOpen: boolean, rulesOpen: boolean, aspect = 1) {
+export function useSlotViewport(player: RefObject<HTMLDivElement | null>, ready: boolean, layout: string, autoOpen: boolean, rulesOpen: boolean, aspect = 1) {
   useLayoutEffect(() => {
     const root = player.current;
     const main = root?.querySelector<HTMLElement>(".slot-play-area");
@@ -64,5 +64,5 @@ export function useSlotViewport(player: RefObject<HTMLDivElement | null>, ready:
     }
     window.addEventListener("resize", schedule);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); changes?.disconnect(); window.removeEventListener("resize", schedule); };
-  }, [player, ready, layout, sound, autoOpen, rulesOpen, aspect]);
+  }, [player, ready, layout, autoOpen, rulesOpen, aspect]);
 }

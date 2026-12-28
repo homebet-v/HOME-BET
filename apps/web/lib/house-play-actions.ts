@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { jokersCashJackpotSlugs as cashJackpotGames, slotDemoOnlyGames, slotGameBySlug } from "@homebet/proveedores/catalog";
 import { isCashJackpotTrigger } from "@homebet/proveedores/jokers-cash-jackpot";
+import { validateOdds } from "@homebet/proveedores/odds";
 import { spinRoulette, spinPrismRoulette, newRouletteSession, type RouletteBet, type RouletteRound } from "@homebet/proveedores/roulette-engine";
 import { rouletteThemeBySlug } from "@homebet/proveedores/roulette-catalog";
 import { canCashOutMines, cashOutMines, MINES_BOARD_SIZE, MINES_HOUSE_BETS, MINES_OPTIONS, minesRoundView, openMinesRound, revealMinesCell, type MineCount, type MinesRound, type MinesSessionView } from "@homebet/proveedores/mines-engine";
@@ -103,15 +104,23 @@ async function serviceRpc(name: string, body: object) {
 
 type SlotStateRow = { free_spins: unknown; feature_bet_cents: unknown; feature_rtp_bps: unknown; pending_bonus_cents: unknown };
 const stateColumns = "free_spins,feature_bet_cents,feature_rtp_bps,pending_bonus_cents";
+// The workshop's newest table for the game; none means the engine's own weights.
+type PublishedOdds = { version: number; odds: unknown; rtp_bps: number };
+const oddsColumns = "game_odds_versions(version,odds,rtp_bps)";
 
 async function publishedGame(house: string, slug: string, playerId?: string) {
   if (!slugPattern.test(slug) || slug.endsWith("-")) return null;
   type PublishedLink = {
     casino_id: string;
-    games: { id: string; player_slot_states?: (SlotStateRow & { casino_id: string })[]; game_versions: { id: string; published_at: string | null }[] };
+    games: {
+      id: string; player_slot_states?: (SlotStateRow & { casino_id: string })[]; game_versions: { id: string; published_at: string | null }[];
+      game_odds_versions?: PublishedOdds[];
+    };
   };
   const query = new URLSearchParams({
-    select: "casino_id,casinos!inner(slug),games!inner(id,game_versions(id,published_at))",
+    select: `casino_id,casinos!inner(slug),games!inner(id,game_versions(id,published_at),${oddsColumns})`,
+    "games.game_odds_versions.order": "version.desc",
+    "games.game_odds_versions.limit": "1",
     "casinos.slug": `eq.${house}`,
     "games.slug": `eq.${slug}`,
     "games.status": "eq.published",
@@ -119,7 +128,7 @@ async function publishedGame(house: string, slug: string, playerId?: string) {
     limit: "1",
   });
   if (playerId) {
-    query.set("select", `casino_id,casinos!inner(slug,profiles!profiles_casino_id_fkey!inner(id)),games!inner(id,game_versions(id,published_at),player_slot_states(casino_id,${stateColumns}))`);
+    query.set("select", `casino_id,casinos!inner(slug,profiles!profiles_casino_id_fkey!inner(id)),games!inner(id,game_versions(id,published_at),${oddsColumns},player_slot_states(casino_id,${stateColumns}))`);
     query.set("casinos.status", "eq.active");
     query.set("casinos.profiles.id", `eq.${playerId}`);
     query.set("casinos.profiles.role", "eq.player");
@@ -129,7 +138,11 @@ async function publishedGame(house: string, slug: string, playerId?: string) {
   const [link] = await supabaseRequest<PublishedLink[]>(`/rest/v1/casino_games?${query}`, "service");
   if (!link || !uuid.test(link.games.id)) return null;
   const version = link.games.game_versions.filter((item) => item.published_at && uuid.test(item.id)).sort((left, right) => (right.published_at ?? "").localeCompare(left.published_at ?? ""))[0];
-  return version ? { casinoId: link.casino_id, id: link.games.id, versionId: version.id, state: link.games.player_slot_states?.find(row => row.casino_id === link.casino_id) } : null;
+  return version ? {
+    casinoId: link.casino_id, id: link.games.id, versionId: version.id,
+    state: link.games.player_slot_states?.find(row => row.casino_id === link.casino_id),
+    odds: link.games.game_odds_versions?.[0] ?? null,
+  } : null;
 }
 
 async function slotState(casinoId: string, playerId: string, gameId: string, balanceCents: number): Promise<HouseSlotView> {
@@ -175,15 +188,26 @@ async function readCashJackpot(casinoId: string, playerId: string, gameId: strin
   return row ? parseHouseCashJackpot(row) : undefined;
 }
 
-function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, iceChoice: number) {
+/** The odds a spin uses. A stored table that no longer fits the engine stops the game rather than pay with other odds. */
+function slotOdds(gameSlug: string, odds: PublishedOdds | null, iceChoice = 0) {
   const catalogGame = houseSlotGame(gameSlug);
   if (!catalogGame) throw new Error("Este juego no está habilitado en la casa.");
+  const engine = slotEngineProfile(catalogGame, iceChoice);
+  if (!odds) return { catalogGame, engine, plan: undefined, version: null, rtpBps: HOUSE_RTP_BPS };
+  const plan = validateOdds(engine.odds, odds.odds);
+  if (plan.rtpBps !== odds.rtp_bps) throw new Error("La tabla de probabilidades del juego no coincide.");
+  return { catalogGame, engine, plan, version: odds.version, rtpBps: plan.rtpBps };
+}
+
+function chargeSpin(gameSlug: string, view: HouseSlotView, betCents: number, iceChoice: number, odds: PublishedOdds | null) {
+  const { catalogGame, engine, plan, version } = slotOdds(gameSlug, odds, iceChoice);
   if (view.pendingBonusCents != null) throw new Error("Elegí el premio del bono antes de girar.");
   if (view.freeSpins === 0 && view.balanceCents < betCents) throw new Error("No hay fichas suficientes.");
   const before = sessionForSpin(view);
-  const engine = slotEngineProfile(catalogGame, iceChoice);
-  const after = engine.spin(before, betCents, HOUSE_RTP_BPS);
-  return { before, charge: spinCharge(before, after, engine.bets, (catalogGame.themeSlug ?? catalogGame.slug) === "bufon-de-onix") };
+  const after = engine.spin(before, betCents, HOUSE_RTP_BPS, plan);
+  const charge = spinCharge(before, after, engine.bets, (catalogGame.themeSlug ?? catalogGame.slug) === "bufon-de-onix");
+  // Each round records which published table it was played with.
+  return { before, charge: { ...charge, round: { ...charge.round, oddsVersion: version } } };
 }
 
 export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlotView>> {
@@ -197,7 +221,8 @@ export async function loadHouseSlot(slug: string): Promise<HouseResult<HouseSlot
       slotState(account.casino.id, playerId, game.id, account.balanceCents),
       cashJackpotGames.has(slug) ? readCashJackpot(account.casino.id, playerId, game.id) : undefined,
     ]);
-    return { ok: true, state: jackpot ? { ...state, jackpot } : state };
+    const { rtpBps } = slotOdds(slug, game.odds);
+    return { ok: true, state: jackpot ? { ...state, jackpot, rtpBps } : { ...state, rtpBps } };
   } catch (error) {
     return fail(shownError(error));
   }
@@ -219,7 +244,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
     // The engine only needs enough chips to model one stake. Settlement locks
     // the player's ledger, checks the actual balance and returns the committed amount.
     const view = slotView(game.state, betCents);
-    const first = chargeSpin(slug, view, betCents, iceChoice);
+    const first = chargeSpin(slug, view, betCents, iceChoice, game.odds);
     const cashRoundDetail = (round: typeof first.charge.round) =>
       cashJackpotGames.has(slug) ? { ...round, cashJackpot: isCashJackpotTrigger(round) } : round;
     const body = {
@@ -244,7 +269,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
     } catch (error) {
       if (!(error instanceof Error) || error.message !== "La jugada cambió. Probá de nuevo.") throw error;
       const fresh = await slotState(game.casinoId, playerId, game.id, betCents);
-      const again = chargeSpin(slug, fresh, betCents, iceChoice);
+      const again = chargeSpin(slug, fresh, betCents, iceChoice, game.odds);
       settled = await serviceRpc("settle_house_slot", {
         ...body,
         stake_cents: again.charge.stakeCents,
@@ -258,7 +283,7 @@ export async function playHouseSlot(slug: string, roundId: string, betCents: num
         round_detail: cashRoundDetail(again.charge.round),
       });
     }
-    const state = parseHouseSlotView(settled);
+    const state = { ...parseHouseSlotView(settled), rtpBps: game.odds?.rtp_bps ?? HOUSE_RTP_BPS };
     if (cashJackpotGames.has(slug) && state.lastRound && isCashJackpotTrigger(state.lastRound)) {
       const jackpot = await readCashJackpot(game.casinoId, playerId, game.id, roundId);
       if (jackpot) return { ok: true, state: { ...state, jackpot } };

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs, usesFastReelSpin } from "./slot-reel-motion.ts";
+import { chilliReelLanding, downwardReelStrip, fastReelStepMs, mobileCruiseStepMs, mobileLiveLanding, reelLandingMs, reelOffsetPercent, reelTravel, staggeredReelStopMs, usesFastReelSpin } from "./slot-reel-motion.ts";
 
 const rows = 3;
 const cycleRows = 8;
@@ -99,6 +99,24 @@ test("Clover Fest usa la misma animación rápida de Jokers en sus tres rodillos
   for (const speed of [1, 2, 3] as const) {
     for (let column = 0; column < 3; column++) {
       assert.equal(staggeredReelStopMs(speed, column, "clover-fest"), staggeredReelStopMs(speed, column, "bufon-de-onix"));
+    }
+  }
+});
+
+test("Chilli Heat frena de izquierda a derecha y mantiene el resultado al rebotar", () => {
+  const cycle = [3, 0, 5, 4, 1, 0, 2, 1];
+  const result = [7, 5, 6];
+  for (const speed of [1, 2, 3] as const) {
+    let previousStop = 0;
+    for (let column = 0; column < 5; column++) {
+      const { travel, duration, cruiseMs, reboundMs } = chilliReelLanding(speed, column);
+      assert.ok(cruiseMs > 0 && cruiseMs < duration - reboundMs);
+      assert.ok(duration - reboundMs > previousStop, "la columna anterior ya debe estar quieta");
+      const strip = downwardReelStrip(rows, result, cycle, travel);
+      assert.deepEqual(strip.slice(travel), cycle.slice(0, rows));
+      assert.deepEqual(strip.slice(0, rows), result);
+      assert.ok(travel - cycle.length >= rows);
+      previousStop = duration;
     }
   }
 });

@@ -244,19 +244,45 @@ export async function creditChips(form: FormData): Promise<ActionResult> {
 }
 
 
-export async function createCasino(form: FormData): Promise<ActionResult> {
+export async function createCasino(form: FormData): Promise<ActionResult & { id?: string; slug?: string }> {
   const request = await headers();
   const session = await homeSession();
   if (request.get("x-homebet-surface") !== "home" || !session) return { ok: false, message: "Acceso denegado." };
   const name = String(form.get("name") ?? "").trim();
   const slug = String(form.get("slug") ?? "").trim().toLowerCase();
-  if (name.length < 2 || name.length > 80 || !isSlug(slug) || resolveHost(`${slug}.localhost`).kind !== "casa")
+  if (name.length < 2 || name.length > 80 || !isSlug(slug) || slug === "nueva" || resolveHost(`${slug}.localhost`).kind !== "casa")
     return { ok: false, message: "Ingresá un nombre y un slug válido para la casa." };
   try {
-    await supabaseRequest("/rest/v1/casinos", session.auth, { name, slug });
-    return { ok: true, message: "Casa creada." };
+    const [created] = await supabaseRequest<{ id: string }[]>(
+      "/rest/v1/casinos?select=id", session.auth, { name, slug }, "POST", { Prefer: "return=representation" },
+    );
+    revalidatePath("/s/home/casas");
+    return { ok: true, message: "Casa creada.", id: created?.id, slug };
   } catch {
     return { ok: false, message: "No se pudo crear la casa. Comprobá que el slug esté disponible." };
+  }
+}
+
+/** Suspends or reactivates a house. Nothing is deleted: players, balances and history stay. */
+export async function setCasinoStatus(form: FormData): Promise<ActionResult> {
+  const request = await headers();
+  const session = await homeSession();
+  if (request.get("x-homebet-surface") !== "home" || !session) return { ok: false, message: "Acceso denegado." };
+  const id = String(form.get("casino") ?? "");
+  const status = String(form.get("status") ?? "");
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || (status !== "active" && status !== "suspended"))
+    return { ok: false, message: "Revisá la casa y el estado." };
+  try {
+    const rows = await supabaseRequest<{ slug: string }[]>(
+      `/rest/v1/casinos?id=eq.${id}&select=slug`, session.auth, { status }, "PATCH", { Prefer: "return=representation" },
+    );
+    if (!rows.length) return { ok: false, message: "La casa ya no está disponible." };
+    revalidatePath("/s/home/casas", "layout");
+    revalidatePath(`/s/casa/${rows[0].slug}`, "layout");
+    revalidatePath(`/s/admin/${rows[0].slug}`, "layout");
+    return { ok: true, message: status === "active" ? "Casa reactivada." : "Casa suspendida." };
+  } catch {
+    return { ok: false, message: "No se pudo cambiar el estado. Volvé a intentar." };
   }
 }
 
@@ -343,7 +369,10 @@ export async function assignHouseAdmin(form: FormData): Promise<ActionResult> {
       await supabaseRequest("/auth/v1/admin/users", "service", { email, password, email_confirm: true });
       result = await assign();
     }
-    if (result === "assigned") return { ok: true, message: "Administrador asignado. Ya puede ingresar al panel de esta casa." };
+    if (result === "assigned") {
+      revalidatePath("/s/home/casas", "layout");
+      return { ok: true, message: "Administrador asignado. Ya puede ingresar al panel de esta casa." };
+    }
     if (result === "user_not_found")
       return { ok: false, message: "Ese correo todavía no tiene cuenta. Ingresá una contraseña inicial para crearla." };
     if (result === "role_conflict")

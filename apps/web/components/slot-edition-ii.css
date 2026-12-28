@@ -107,7 +107,7 @@
 .slot-player:is([data-game-theme="bufon-de-onix"], [data-game="buffalo-thunder-ii"]) .slot-board-stage {
   margin-top: clamp(12px, calc(50dvh - min(30vw, 136px) - 86px), min(280px, max(24px, calc(100dvh - 500px))));
 }
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-game-header {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"], [data-game="chilli-heat"]) .jokers-game-header {
   position: sticky;
   z-index: 25;
   top: 0;
@@ -274,6 +274,231 @@
 }
 
 
+.slot-player[data-game="chilli-heat"] {
+  --jokers-control-edge: #ffb13d;
+  --jokers-control-face: radial-gradient(circle at 50% 30%, #bb3616, #651209 72%);
+  --jokers-control-ink: #fff3cb;
+  --jokers-control-glow: inset 0 0 13px #ff982a66;
+  --jokers-control-shadow: 0 3px 8px #310609b3;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-play-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-play-area > * {
+  flex-shrink: 0;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-board-stage {
+  margin-top: 0;
+  margin-inline: auto;
+}
+
+.slot-player[data-game="chilli-heat"] .chilli-win-amount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 16px);
+  height: clamp(34px, 5dvh, 48px);
+  container-type: inline-size;
+  color: #ffdf65;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 2px 0 #650e13, 0 0 5px #370608, 0 0 12px #80120b;
+}
+
+.chilli-win-label {
+  font: 900 min(7cqw, 3.1dvh, 26px)/1 "Arial Black", system-ui, sans-serif;
+  letter-spacing: .035em;
+  transform: skewX(-7deg);
+  color: #ffe465;
+  -webkit-text-stroke: 3px #80110b;
+  paint-order: stroke fill;
+  text-shadow: 0 -1px #fff8bf, 0 2px #e9650c, 0 4px #761009, 0 5px 4px #3a0309;
+}
+
+.chilli-win-amount .slot-prize-number {
+  font-size: min(clamp(30px, 4.8dvh, 44px), calc(84cqw / var(--prize-characters)));
+  white-space: nowrap;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-themed-frame .slot-reels {
+  border: 4px solid transparent;
+  background:
+    radial-gradient(ellipse at 50% 30%, #751b32, #500e22 65%, #360a18) padding-box,
+    linear-gradient(165deg, #ffec91, #d38216 24%, #fff7bb 42%, #f5b638 60%, #ac520a 84%, #ffd45e) border-box;
+  box-shadow: 0 0 0 1px #6c2809, inset 0 0 0 1px #6b230d, 0 4px 12px #3b080a80;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reel-window {
+  --bar-width: 5px;
+  column-gap: var(--bar-width);
+  /* Cada tramo incluye un rodillo y su separador. El último separador queda fuera. */
+  background: linear-gradient(to right,
+    transparent calc(100% - var(--bar-width)),
+    #8b3e0a calc(100% - var(--bar-width)),
+    #ffe993 calc(100% - 3px),
+    #e39b22 calc(100% - 1px),
+    #8b3e0a
+  ) left center / calc((100% + var(--bar-width)) / 5) 100% repeat-x;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reel,
+.slot-player[data-game="chilli-heat"] .slot-reel .slot-cell {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reel::after {
+  content: none;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reel .slot-symbol {
+  filter: drop-shadow(0 2px 3px #280509aa);
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reels:has(.slot-winning) {
+  contain: layout;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reel:has(.slot-winning),
+.slot-player[data-game="chilli-heat"] .slot-cell.slot-winning {
+  overflow: visible;
+  z-index: 1;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-winning::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #fff5a8 0%, #ffca46bd 40%, #ff80004d 68%, transparent 100%);
+  opacity: .6;
+}
+
+.slot-player[data-game="chilli-heat"] .slot-reel .slot-winning .slot-symbol {
+  filter: drop-shadow(0 0 3px #fff5ab) drop-shadow(0 0 5px #ff9813);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot-player[data-game="chilli-heat"] .slot-reel-window {
+    --chilli-win-pulse: 880ms ease-in-out 440ms infinite backwards;
+  }
+
+  .slot-player[data-game="chilli-heat"] .slot-reel-window[data-quick-auto] {
+    --chilli-win-pulse: 440ms ease-in-out 90ms infinite backwards;
+  }
+
+  .slot-player[data-game="chilli-heat"] .slot-reel .slot-winning .slot-symbol {
+    animation: chilli-win-pop var(--chilli-win-pulse);
+  }
+
+  .slot-player[data-game="chilli-heat"] .slot-winning::before {
+    animation: chilli-win-glow var(--chilli-win-pulse);
+  }
+}
+
+@keyframes chilli-win-pop {
+  0%, 100% { transform: scale(1); }
+  42% { transform: scale(1.2); }
+  72% { transform: scale(.98); }
+}
+
+@keyframes chilli-win-glow {
+  0%, 100% { opacity: .48; transform: scale(.86); }
+  42% { opacity: 1; transform: scale(1.16); }
+}
+
+.slot-player[data-game="chilli-heat"] .slot-control-dock.slot-control-dock-theme .slot-layout-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+}
+
+.slot-player[data-game="chilli-heat"] .jokers-speed-arrows > span::before { background: #d87946; }
+.slot-player[data-game="chilli-heat"] .jokers-speed-arrows > [data-lit] { filter: drop-shadow(0 0 3px #ffb13da6); }
+.slot-player[data-game="chilli-heat"] .jokers-speed-arrows > [data-lit]::before { background: var(--jokers-control-ink); }
+
+.slot-player[data-game="chilli-heat"] .jokers-game-header {
+  background: transparent;
+}
+
+.chilli-banner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(108px, 20dvh, 168px);
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background:
+    linear-gradient(#3a120c, #3a120c) padding-box,
+    linear-gradient(165deg, #ffec91, #d38216 28%, #fff7bb 48%, #f5b638 68%, #ac520a) border-box;
+  box-shadow: 0 8px 16px #2a070a99;
+}
+
+.chilli-banner-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 16%;
+}
+
+.chilli-banner-logo {
+  position: relative;
+  z-index: 1;
+  width: min(94%, 620px);
+  height: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 5px #1a0508d0);
+}
+
+.chilli-loading-copy {
+  color: #ffe7a2;
+}
+
+.chilli-loading-track {
+  height: 16px;
+  overflow: hidden;
+  border: 2px solid #ffd56a;
+  border-radius: 999px;
+  background: linear-gradient(#5a160e, #2a0708);
+  box-shadow: inset 0 2px 5px #000a, 0 0 12px #ff6a1a66;
+}
+
+.chilli-loading-fill {
+  background:
+    linear-gradient(#b7ff6a, #3f9a16) right / 14px 100% no-repeat,
+    linear-gradient(90deg, #ff3b16, #ff8a00 42%, #ffd24a 78%, #fff1a4);
+  box-shadow: inset 0 1px 0 #fff6, 0 0 8px #ff7a18;
+}
+
+.slot-player[data-game="chilli-heat"] .jokers-game-island {
+  border-color: #ffb13d;
+  background: linear-gradient(180deg, #602414, #2d0e13);
+  box-shadow: 0 0 12px #ff691955, 0 3px 8px #0009;
+}
+
+.slot-player[data-game="chilli-heat"] .jokers-game-balance small {
+  color: #ffda86;
+}
+
+.slot-player[data-game="chilli-heat"] .jokers-game-island > button {
+  border-color: #ffb13d;
+  background: linear-gradient(180deg, #c7401c, #7e160e);
+  color: #fff3cb;
+}
+
+.slot-player[data-game="chilli-heat"] .jokers-game-island > button:hover,
+.slot-player[data-game="chilli-heat"] .jokers-game-island > .slot-lumen-header-button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: #c6420e;
+  box-shadow: 0 0 6px #ffb13d88;
+}
+
 .slot-player[data-game="clover-fest"] .jokers-game-header {
   background: transparent;
 }
@@ -359,19 +584,19 @@
   filter: drop-shadow(0 2px 3px #150820b3);
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::before,
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::after {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"], [data-game="chilli-heat"]) .jokers-control-art::before,
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"], [data-game="chilli-heat"]) .jokers-control-art::after {
   content: "";
   position: absolute;
   mask: var(--jokers-control-mask) center / contain no-repeat;
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::before {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"], [data-game="chilli-heat"]) .jokers-control-art::before {
   inset: 0;
   background: var(--jokers-control-edge);
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"]) .jokers-control-art::after {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="buffalo-thunder-ii"], [data-game="chilli-heat"]) .jokers-control-art::after {
   inset: 1px;
   background: var(--jokers-control-face);
   box-shadow: var(--jokers-control-glow);
@@ -419,7 +644,7 @@
   outline-offset: 3px;
 }
 
-.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"]) .slot-control-dock.slot-control-dock-theme .slot-layout-grid > .jokers-spin-button {
+.slot-player:is([data-game-theme="bufon-de-onix"], [data-game="clover-fest"], [data-game="chilli-heat"]) .slot-control-dock.slot-control-dock-theme .slot-layout-grid > .jokers-spin-button {
   display: block;
   padding: 0;
   border: 1px solid var(--jokers-control-edge);

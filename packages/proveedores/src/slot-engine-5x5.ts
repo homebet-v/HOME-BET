@@ -26,4 +26,4 @@ for (const [a,b,c] of prefixes) {
 }
 export const PAYLINES: readonly (readonly number[])[] = paths.map(rows => rows.map((row,column) => row * COLUMNS + column));
 const engine = createFiveReelEngine({ rows: ROWS, paylines: PAYLINES, paytable: PAYTABLE });
-export const { SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, evaluateGrid, expectedRtp, spin } = engine;
+export const { SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, ODDS, evaluateGrid, expectedRtp, spin } = engine;

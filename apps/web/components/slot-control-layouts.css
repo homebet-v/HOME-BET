@@ -32,7 +32,6 @@
 
 /* Reserve enough screen height for the taller layouts before sizing the reels. */
 .slot-player:is([data-control-layout="central-bar"], [data-control-layout="low-center"]) { --slot-height-budget: 484px; }
-.slot-player:is([data-control-layout="central-bar"], [data-control-layout="low-center"]):has(.slot-volume) { --slot-height-budget: 528px; }
 @media (max-width: 360px) {
   .slot-control-dock.slot-control-dock-theme .slot-layout-grid { --layout-spin-size: 96px; --layout-bet-size: 64px; gap: 6px; }
   .slot-control-dock.slot-control-dock-theme .slot-layout-grid .slot-secondary-controls button { font-size: 9px; padding-inline: 4px; }
@@ -40,5 +39,4 @@
 @media (max-height: 760px) {
   .slot-control-dock.slot-control-dock-theme .slot-layout-grid { --layout-spin-size: 96px; --layout-bet-size: 64px; }
   .slot-player:is([data-control-layout="central-bar"], [data-control-layout="low-center"]) { --slot-height-budget: 440px; }
-  .slot-player:is([data-control-layout="central-bar"], [data-control-layout="low-center"]):has(.slot-volume) { --slot-height-budget: 472px; }
 }

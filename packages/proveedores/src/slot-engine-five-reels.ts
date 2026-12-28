@@ -1,5 +1,6 @@
 /** Shared accounting and fixed-line evaluation for five-reel demo engines. */
 import { BETS, FREE_SPINS_AWARD, newSession, settleBonus, validateRtp, type LineWin, type RandomInt, type SlotRound, type SlotSession } from "@homebet/proveedores/engine";
+import { baseOneIn, comboId, ODDS_SCALE, pickCombo, type SlotCombo, type SlotOddsPlan, type SlotOddsTable } from "@homebet/proveedores/odds";
 export { BETS, FREE_SPINS_AWARD, newSession, settleBonus };
 
 /** Uniform rejection sampling; supports ticket pools above the 32-bit range. */
@@ -71,6 +72,36 @@ export function createFiveReelEngine(config: {
   const freeTicketCount = weightedPayout * 10000;
   const FEATURE_TICKETS = TICKET_COUNT / 100;
   const freeSpinTickets = freeSpinsAward > 0 ? FEATURE_TICKETS : 0;
+  // The workshop table: one row per symbol and count, its lines drawn evenly.
+  const COMBO_OUTCOMES: (typeof OUTCOMES[number])[][] = [];
+  const COMBOS: SlotCombo[] = [];
+  for (const outcome of OUTCOMES) {
+    const id = comboId(outcome.symbol, outcome.count);
+    let index = COMBOS.findIndex(combo => combo.id === id);
+    if (index < 0) {
+      index = COMBOS.push({ id, symbol: outcome.symbol, count: outcome.count, pays: PAYTABLE[outcome.symbol][outcome.count - minimumCount],
+        lineValue: 0, featureValue: 0, baseOneIn: 0 }) - 1;
+      COMBO_OUTCOMES.push([]);
+    }
+    COMBO_OUTCOMES[index].push(outcome);
+  }
+  COMBOS.forEach((combo, index) => {
+    const group = COMBO_OUTCOMES[index];
+    const weight = group.reduce((sum, outcome) => sum + outcome.weight, 0);
+    if (group.some(outcome => outcome.weight !== group[0].weight)) throw new Error("Las líneas de una combinación deben pesar igual.");
+    combo.lineValue = group.reduce((sum, outcome) => sum + outcome.multiplier, 0) / group.length;
+    combo.featureValue = specialSymbolsPay && combo.count >= 3
+      ? combo.symbol === 7 ? freeSpinsAward + jackpotAverageMultiplier : combo.symbol === 6 ? averageBonusMultiplier : 0 : 0;
+    combo.baseOneIn = baseOneIn((9600 - randomFeatureRtpBps) * weight / TICKET_COUNT);
+  });
+  const ODDS: SlotOddsTable = {
+    combos: COMBOS,
+    fixed: {
+      scatterTickets: Math.round((9600 - randomFeatureRtpBps) * jackpotScatterWeight * ODDS_SCALE / TICKET_COUNT), scatterValue: jackpotAverageMultiplier,
+      freeSpinTickets: Math.round(freeSpinTickets * ODDS_SCALE / TICKET_COUNT), freeSpinsValue: freeSpinsAward,
+      bonusTickets: Math.round(FEATURE_TICKETS * ODDS_SCALE / TICKET_COUNT), bonusValue: averageBonusMultiplier,
+    },
+  };
   const safe = (value: number) => Number.isSafeInteger(value) && value >= 0;
   function draw(rng: RandomInt, max: number) {
     const value = rng(max);
@@ -119,7 +150,7 @@ export function createFiveReelEngine(config: {
     }
     throw new Error(`No se pudo crear una grilla 5×${ROWS} coherente. La ronda no se cobró.`);
   }
-  function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, bets: readonly number[] = BETS): SlotSession {
+  function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, bets: readonly number[] = BETS, plan?: SlotOddsPlan): SlotSession {
     if (session.pendingBonus) throw new Error("Terminá el bono antes de girar.");
     validateRtp(rtpBps);
     if (!bets.includes(requestedBetCents)) throw new Error("Apuesta no permitida.");
@@ -130,20 +161,36 @@ export function createFiveReelEngine(config: {
     const rtp = isFree ? session.featureRtpBps : rtpBps;
     validateRtp(rtp);
     if (!isFree && session.balanceCents < bet) throw new Error("No hay suficientes fichas demo.");
-    const ticket = draw(rng, isFree ? freeTicketCount : TICKET_COUNT);
-    let threshold = 0;
+    if (plan && (plan.normal.length !== COMBOS.length || plan.free.length !== COMBOS.length)) throw new Error("La tabla de probabilidades no corresponde a este juego.");
     let outcome: typeof OUTCOMES[number] | undefined;
-    for (const candidate of OUTCOMES) { threshold += (isFree ? 10000 : rtp - randomFeatureRtpBps) * candidate.weight; if (ticket < threshold) { outcome = candidate; break; } }
-    let kind: SlotRound["kind"] = outcome ? "win" : "loss";
-    const scatterJackpot = !outcome && !isFree && ticket < threshold + (rtp - randomFeatureRtpBps) * jackpotScatterWeight;
+    let kind: SlotRound["kind"];
+    let scatterJackpot: boolean;
+    if (plan) {
+      const ticket = draw(rng, ODDS_SCALE);
+      const { index, threshold } = pickCombo(isFree ? plan.free : plan.normal, ticket);
+      if (index >= 0) { const group = COMBO_OUTCOMES[index]; outcome = group[draw(rng, group.length)]; }
+      kind = outcome ? "win" : "loss";
+      const { scatterTickets, freeSpinTickets: freeTickets, bonusTickets } = plan.fixed;
+      scatterJackpot = !outcome && !isFree && ticket < threshold + scatterTickets;
+      if (!outcome && !isFree && !scatterJackpot) {
+        if (ticket < threshold + scatterTickets + freeTickets) kind = "free-spins";
+        else if (ticket < threshold + scatterTickets + freeTickets + bonusTickets) kind = "bonus";
+      }
+    } else {
+      const ticket = draw(rng, isFree ? freeTicketCount : TICKET_COUNT);
+      let threshold = 0;
+      for (const candidate of OUTCOMES) { threshold += (isFree ? 10000 : rtp - randomFeatureRtpBps) * candidate.weight; if (ticket < threshold) { outcome = candidate; break; } }
+      kind = outcome ? "win" : "loss";
+      scatterJackpot = !outcome && !isFree && ticket < threshold + (rtp - randomFeatureRtpBps) * jackpotScatterWeight;
+      if (!outcome && !isFree && !scatterJackpot) {
+        threshold += (rtp - randomFeatureRtpBps) * jackpotScatterWeight;
+        if (ticket < threshold + freeSpinTickets) kind = "free-spins";
+        else if (ticket < threshold + freeSpinTickets + FEATURE_TICKETS) kind = "bonus";
+      }
+    }
     if (specialSymbolsPay && !isFree && outcome && outcome.count >= 3) {
       if (outcome.symbol === 7 && freeSpinsAward > 0) kind = "free-spins";
       if (outcome.symbol === 6) kind = "bonus";
-    }
-    if (!outcome && !isFree && !scatterJackpot) {
-      threshold += (rtp - randomFeatureRtpBps) * jackpotScatterWeight;
-      if (ticket < threshold + freeSpinTickets) kind = "free-spins";
-      else if (ticket < threshold + freeSpinTickets + FEATURE_TICKETS) kind = "bonus";
     }
     const { grid, wins } = makeGrid(rng, kind, outcome, scatterJackpot);
     const payoutCents = wins.reduce((sum, win) => sum + bet * win.multiplier, 0);
@@ -159,5 +206,5 @@ export function createFiveReelEngine(config: {
   if (!Number.isSafeInteger(TICKET_COUNT) || TICKET_COUNT <= 0 || !Number.isInteger(FEATURE_TICKETS)) throw new Error("Distribución de premios inválida.");
   const allWeights = OUTCOMES.reduce((sum, outcome) => sum + outcome.weight, 0);
   if (10000 * allWeights > freeTicketCount || (9800 - randomFeatureRtpBps) * (allWeights + jackpotScatterWeight) + freeSpinTickets + FEATURE_TICKETS > TICKET_COUNT) throw new Error("La distribución supera los tickets disponibles.");
-  return { COLUMNS, ROWS, PAYLINES, PAYTABLE, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, jackpotScatterWeight, evaluateGrid, expectedRtp, spin };
+  return { COLUMNS, ROWS, PAYLINES, PAYTABLE, SYMBOL_WEIGHTS, COUNT_WEIGHTS, OUTCOMES, TICKET_COUNT, FEATURE_TICKETS, jackpotScatterWeight, ODDS, evaluateGrid, expectedRtp, spin };
 }

@@ -29,7 +29,7 @@ export const slotThemes: Readonly<Record<string, SlotTheme>> = {
   "hiphop-panda": { motif: "brass", secondary: "#39d6ff", surface: "#041442", emblem: "♫", notes: [147, 220, 294], voice: "triangle", bonus: { item: "panda", title: "El ritmo del panda", symbol: 5 } },
   "tiger-fortune": { motif: "lantern", secondary: "#52ead6", surface: "#032322", emblem: "✥", notes: [196, 294, 392], voice: "triangle", bonus: { item: "tigre", title: "El tesoro del tigre", symbol: 5 } },
   "pinata": { motif: "paper", secondary: "#ffe259", surface: "#230938", emblem: "✦", notes: [392, 523, 659], voice: "triangle", bonus: { item: "guitarra", title: "Fiesta de confeti", symbol: 4 } },
-  "chilli-heat": { motif: "ember", secondary: "#ffda51", surface: "#251018", emblem: "✦", notes: [196, 294, 392], voice: "triangle", bonus: { item: "chile", title: "Fuego en la cocina", symbol: 4 } },
+  "chilli-heat": { motif: "ember", secondary: "#ffda51", surface: "#251018", emblem: "✦", notes: [196, 294, 392], voice: "triangle", bonus: { item: "chihuahua", title: "Fiesta del mariachi", symbol: 4 } },
   "volcan-obsidiana": { motif: "ember", secondary: "#fbbf24", surface: "#2b0e10", emblem: "◆", notes: [110, 165, 220], voice: "triangle", bonus: { item: "cristal", title: "El corazón del volcán", symbol: 4 } },
   "tren-constelaciones": { motif: "celestial", secondary: "#fcd34d", surface: "#12152e", emblem: "✦", notes: [330, 494, 659], voice: "triangle", bonus: { item: "boleto", title: "Tu próximo destino", symbol: 4 } },
   "reino-origami": { motif: "paper", secondary: "#fef3c7", surface: "#301e2b", emblem: "◇", notes: [659, 784, 988], voice: "triangle", bonus: { item: "grulla", title: "El pliegue secreto", symbol: 5 } },

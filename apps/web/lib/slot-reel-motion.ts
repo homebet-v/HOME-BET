@@ -64,6 +64,19 @@ export function staggeredReelStopMs(speed: ReelSpeed, column: number, gameSlug?:
   return staggeredFirstStopMs[speed] + intervals[speed] * column;
 }
 
+export const chilliStepMs = { 1: 30, 2: 20, 3: 12 } as const;
+
+/** Keep the reels at cruising speed until each column brakes over its last three cells. */
+export function chilliReelLanding(speed: ReelSpeed, column: number) {
+  const stepMs = chilliStepMs[speed];
+  const duration = staggeredReelStopMs(speed, column);
+  const reboundMs = { 1: 90, 2: 70, 3: 48 }[speed];
+  const brakeMs = 5 * stepMs;
+  const cruiseMs = duration - brakeMs - reboundMs;
+  const travel = Math.round(cruiseMs / stepMs) + 3;
+  return { duration, travel, cruiseMs, reboundMs };
+}
+
 /** Join the waiting loop at its current speed and brake continuously to zero. */
 export function mobileLiveLanding(speed: ReelSpeed, targetMs: number, start: number, travel: number) {
   const cruiseMs = (travel - start) * mobileCruiseStepMs[speed];

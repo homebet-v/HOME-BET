@@ -28,7 +28,6 @@
 .slot-control-dock.slot-control-dock-theme .slot-speed-control button { color: #c2cedb; }
 .slot-control-dock.slot-control-dock-theme .slot-speed-control button[aria-pressed="true"], .slot-control-dock.slot-control-dock-theme .slot-secondary-controls button[aria-pressed="true"], .slot-control-dock.slot-control-dock-theme .slot-secondary-controls button[aria-expanded="true"] { color: var(--slot-secondary); border-color: var(--slot-accent); background: color-mix(in srgb, var(--slot-accent) 14%, var(--slot-surface)); box-shadow: inset 0 0 12px color-mix(in srgb, var(--slot-accent) 9%, transparent); }
 .slot-control-dock.slot-control-dock-theme .slot-spin-button { border-radius: var(--dock-spin-radius); border-color: color-mix(in srgb, var(--slot-secondary) 80%, white); background: linear-gradient(140deg, var(--slot-secondary), var(--slot-accent) 65%); box-shadow: 0 4px 0 color-mix(in srgb, var(--slot-accent) 45%, #000), 0 0 20px color-mix(in srgb, var(--slot-accent) 16%, transparent), inset 0 1px 0 #ffffff80; }
-.slot-control-dock.slot-control-dock-theme .slot-volume { color: #c2cedb; }
 @media (hover: hover) {
   .slot-control-dock.slot-control-dock-theme .slot-secondary-controls button:hover:not(:disabled), .slot-control-dock.slot-control-dock-theme .slot-speed-control button:hover:not(:disabled), .slot-control-dock.slot-control-dock-theme .slot-bet-control .slot-bet-trigger:hover:not(:disabled) { border-color: var(--slot-secondary); background-color: color-mix(in srgb, var(--slot-accent) 10%, var(--slot-surface)); }
   .slot-control-dock.slot-control-dock-theme .slot-spin-button:hover:not(:disabled) { filter: brightness(1.08); }
@@ -104,11 +103,9 @@
 /* Notices overlay the reels; they never move the controls. */
 .slot-grid-notice { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 5; margin: 0; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--slot-accent) 35%, transparent); border-radius: 12px; background: #070a13ed; color: #e2e8f0; font-size: 11px; line-height: 1.5; text-align: center; pointer-events: none; }
 .slot-player { --slot-height-budget: 428px; }
-.slot-player:has(.slot-volume) { --slot-height-budget: 472px; }
 .slot-play-area .slot-board { max-width: min(460px, max(128px, calc(100dvh - var(--slot-height-budget)))); }
 @media (max-height: 760px) {
   .slot-player { --slot-height-budget: 372px; }
-  .slot-player:has(.slot-volume) { --slot-height-budget: 404px; }
   .slot-player .slot-play-area { padding-block: 8px; }
   .slot-control-dock.slot-control-dock-theme { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .slot-dock-brand { margin-bottom: 6px; }
@@ -116,7 +113,6 @@
   .slot-control-dock.slot-control-dock-theme .slot-balance-strip > div { padding-block: 4px; }
   .slot-control-dock.slot-control-dock-theme .slot-spin-button { width: 72px; height: 72px; justify-self: center; }
   .slot-control-dock.slot-control-dock-theme .slot-secondary-controls { margin-top: 8px; }
-  .slot-control-dock.slot-control-dock-theme .slot-volume, .slot-control-dock.slot-control-dock-theme .slot-volume input { min-height: 32px; }
 }
 
 

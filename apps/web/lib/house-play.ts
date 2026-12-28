@@ -15,6 +15,8 @@ export type HouseSlotView = {
   pendingBonusCents: number | null;
   lastRound: SlotRound | null;
   jackpot?: HouseCashJackpotView;
+  /** The RTP of the game's published odds table, shown to the player. */
+  rtpBps?: number;
 };
 
 export type HouseCashJackpotPick = { cell: number; multiplier: CashJackpotMultiplier };

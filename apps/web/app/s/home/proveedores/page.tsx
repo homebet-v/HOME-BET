@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ProviderRtpControl } from "@/components/provider-rtp-control";
 import { HomeHeading } from "@/components/home-heading";
 import { catalog, providers } from "@/lib/game-library";
 
@@ -8,7 +7,6 @@ export const metadata = { title: "Proveedores · Homebet" };
 export default function ProvidersPage() {
   return <div className="flex flex-col gap-10" data-screen="home-proveedores">
     <HomeHeading kicker="Juegos propios" title="Proveedores" lede="Una identidad para cada línea de juegos. Home crea las marcas y mantiene un catálogo compartido para sus casinos." />
-    <ProviderRtpControl />
     <div className="grid gap-5 sm:grid-cols-2">
       {providers.map((provider) => {
         const games = catalog.filter((game) => game.providerSlug === provider.slug);

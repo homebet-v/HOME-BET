@@ -1,6 +1,7 @@
 /* Shared polished presentation. Each game supplies its own artwork and palette. */
 .slot-player.slot-lumen-skin { width: 100%; max-width: 460px; margin-inline: auto; border: 2px solid color-mix(in srgb, var(--slot-accent) 40%, #3b4050); border-radius: 0; background: var(--slot-surface); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--slot-surface) 60%, #02050c), inset 0 0 22px color-mix(in srgb, var(--slot-accent) 12%, transparent); }
 .slot-lumen-skin > .slot-scene-image { opacity: 1; object-position: center; }
+.slot-lumen-skin[data-game="chilli-heat"] > .slot-scene-image { object-position: center 20%; }
 .slot-lumen-skin > .slot-scene-shade { background: linear-gradient(180deg, color-mix(in srgb, var(--slot-surface) 6%, transparent), transparent 30%, color-mix(in srgb, var(--slot-surface) 6%, transparent) 65%, transparent); }
 .slot-lumen-skin .slot-theme-header { min-height: 38px; padding: 5px 12px; background: linear-gradient(color-mix(in srgb, var(--slot-surface) 60%, transparent), color-mix(in srgb, var(--slot-surface) 12%, transparent)); border: 0; }
 .slot-lumen-skin .slot-theme-header p { font-size: 10px; letter-spacing: 0.08em; color: #f7dd9f; text-shadow: 0 1px 3px #000; }
@@ -122,8 +123,6 @@
 .slot-lumen-skin[data-control-layout="central-bar"] .slot-control-dock.slot-control-dock-theme .slot-layout-grid > .slot-secondary-controls { display: contents; }
 .slot-lumen-skin[data-control-layout="central-bar"] .slot-auto-action { grid-area: auto; }
 .slot-lumen-skin[data-control-layout="central-bar"] .slot-rules-action { grid-area: rules; }
-.slot-lumen-skin .slot-control-dock.slot-control-dock-theme .slot-volume { min-height: 32px; padding-inline: 8px; margin-top: 4px; border-radius: 12px; background: color-mix(in srgb, var(--slot-surface) 60%, transparent); }
-.slot-lumen-skin .slot-control-dock.slot-control-dock-theme .slot-volume input { min-height: 32px; }
 .slot-lumen-skin > footer { margin-top: auto; padding: 5px 8px; border: 0; color: #b4d4de; background: transparent; font-size: 8px; }
 .slot-lumen-skin .slot-prize-card { border-color: #ffdb70; background: radial-gradient(ellipse at top, color-mix(in srgb, var(--slot-accent) 28%, transparent), transparent), linear-gradient(145deg, color-mix(in srgb, var(--slot-surface) 90%, #02050c), color-mix(in srgb, var(--slot-surface) 60%, #02050c)); box-shadow: 0 0 24px color-mix(in srgb, var(--slot-accent) 25%, transparent); }
 @media (max-height: 760px) { .slot-lumen-skin .slot-control-dock.slot-control-dock-theme .slot-layout-grid { --layout-spin-size: 110px; } .slot-lumen-skin .slot-spin-icon { width: 50px !important; height: 50px !important; } }

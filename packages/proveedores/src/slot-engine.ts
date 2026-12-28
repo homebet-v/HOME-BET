@@ -1,4 +1,5 @@
 /** Motor demo 3x3. Importes enteros en centésimos. No tiene acceso a dinero real. */
+import { baseOneIn, comboId, ODDS_SCALE, pickCombo, type SlotOddsPlan, type SlotOddsTable } from "@homebet/proveedores/odds";
 export type RandomInt = (exclusiveMax: number) => number;
 export const BETS = [1000, 2500, 5000, 10000, 25000, 50000] as const;
 export const PAYLINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 4, 8], [6, 4, 2]] as const;
@@ -143,11 +144,23 @@ function mechanicGrid(rng: RandomInt, kind: SlotRound["kind"], symbol: number, m
   }
   throw new Error("No se pudo completar el tablero.");
 }
+/** The workshop table: one row per symbol. "center" has no random features. */
+export function classicOddsTable(mechanic?: SlotMechanic): SlotOddsTable {
+  const lineRtp = mechanic === "center" ? 9600 : 9600 - 800;
+  const featureTickets = mechanic === "center" ? 0 : Math.round(FEATURE_TICKETS * ODDS_SCALE / TICKET_COUNT);
+  return {
+    combos: MULTIPLIERS.map((multiplier, symbol) => ({
+      id: comboId(symbol, 3), symbol, count: 3, pays: multiplier, lineValue: multiplier, featureValue: 0,
+      baseOneIn: baseOneIn(lineRtp * WIN_WEIGHTS[symbol] / TICKET_COUNT),
+    })),
+    fixed: { scatterTickets: 0, scatterValue: 0, freeSpinTickets: featureTickets, freeSpinsValue: FREE_SPINS_AWARD, bonusTickets: featureTickets, bonusValue: 3 },
+  };
+}
 export function newSession(balanceCents = 1000000): SlotSession {
   if (!safe(balanceCents)) throw new Error("Saldo demo inválido.");
   return { balanceCents, freeSpins: 0, featureBetCents: 0, featureRtpBps: 9600, pendingBonus: null, lastRound: null, rounds: 0, totalBetCents: 0, totalPaidCents: 0 };
 }
-export function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, mechanic?: SlotMechanic, iceChoice = 0, allowedBets: readonly number[] = BETS): SlotSession {
+export function spin(session: SlotSession, requestedBetCents: number, rtpBps: number, rng: RandomInt = secureRandomInt, mechanic?: SlotMechanic, iceChoice = 0, allowedBets: readonly number[] = BETS, plan?: SlotOddsPlan): SlotSession {
   if (session.pendingBonus) throw new Error("Elegí un cofre para terminar el bono antes de girar.");
   validateRtp(rtpBps);
   if (!safe(requestedBetCents) || requestedBetCents === 0 || !allowedBets.includes(requestedBetCents)) throw new Error("Apuesta no permitida.");
@@ -158,16 +171,30 @@ export function spin(session: SlotSession, requestedBetCents: number, rtpBps: nu
   const rtp = isFree ? session.featureRtpBps : rtpBps;
   validateRtp(rtp);
   if (!safe(session.balanceCents) || (!isFree && session.balanceCents < bet)) throw new Error("No hay suficientes fichas demo.");
-  const ticket = draw(rng, TICKET_COUNT);
-  let threshold = 0, symbol = -1;
-  for (let i = 0; i < WIN_WEIGHTS.length; i++) {
-    threshold += (isFree ? 10000 : mechanic === "center" ? rtp : rtp - 800) * WIN_WEIGHTS[i];
-    if (ticket < threshold) { symbol = i; break; }
-  }
-  let kind: SlotRound["kind"] = symbol >= 0 ? "win" : "loss";
-  if (symbol < 0 && !isFree && mechanic !== "center") {
-    if (ticket < threshold + FEATURE_TICKETS) kind = "free-spins";
-    else if (ticket < threshold + 2 * FEATURE_TICKETS) kind = "bonus";
+  let symbol = -1;
+  let kind: SlotRound["kind"];
+  if (plan) {
+    if (plan.normal.length !== MULTIPLIERS.length || plan.free.length !== MULTIPLIERS.length) throw new Error("La tabla de probabilidades no corresponde a este juego.");
+    const ticket = draw(rng, ODDS_SCALE);
+    const { index, threshold } = pickCombo(isFree ? plan.free : plan.normal, ticket);
+    symbol = index;
+    kind = symbol >= 0 ? "win" : "loss";
+    if (symbol < 0 && !isFree && mechanic !== "center") {
+      if (ticket < threshold + plan.fixed.freeSpinTickets) kind = "free-spins";
+      else if (ticket < threshold + plan.fixed.freeSpinTickets + plan.fixed.bonusTickets) kind = "bonus";
+    }
+  } else {
+    const ticket = draw(rng, TICKET_COUNT);
+    let threshold = 0;
+    for (let i = 0; i < WIN_WEIGHTS.length; i++) {
+      threshold += (isFree ? 10000 : mechanic === "center" ? rtp : rtp - 800) * WIN_WEIGHTS[i];
+      if (ticket < threshold) { symbol = i; break; }
+    }
+    kind = symbol >= 0 ? "win" : "loss";
+    if (symbol < 0 && !isFree && mechanic !== "center") {
+      if (ticket < threshold + FEATURE_TICKETS) kind = "free-spins";
+      else if (ticket < threshold + 2 * FEATURE_TICKETS) kind = "bonus";
+    }
   }
   const frozen = mechanic === "ice" && isFree ? (iceChoice === 2 ? 2 : 0) : undefined;
   const { grid, wins } = mechanic ? mechanicGrid(rng, kind, Math.max(0,symbol), mechanic, frozen) : makeGrid(rng, kind, Math.max(0,symbol));

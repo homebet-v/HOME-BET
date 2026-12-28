@@ -8,7 +8,7 @@ import { homeCasinos, homeSession, publishedGames } from "@/lib/platform";
 export const metadata = { title: "Resumen · Homebet" };
 
 const shortcuts = [
-  { href: "/dominios", label: "Dominios" },
+  { href: "/casas", label: "Casinos" },
   { href: "/juegos", label: "Taller de juegos" },
 ] as const;
 
@@ -20,7 +20,7 @@ async function HomeOverview() {
     { title: "Casinos activos", value: houses.filter((house) => house.status === "active").length, href: "/casas", color: "#a253ff" },
     { title: "Juegos publicados", value: games.length, href: "/catalogo", color: "#9296b9" },
     { title: "Proveedores", value: providers.length, href: "/proveedores", color: "#a253ff" },
-    { title: "Movimientos de fichas", value: null, href: "/fichas", color: "#77a5d9" },
+    { title: "Cuentas de fichas", value: null, href: "/fichas", color: "#77a5d9" },
   ];
 
   return <section className="space-y-3 md:pl-[clamp(0px,calc(14vw_-_8.68rem),5rem)]" data-screen="home-resumen">
@@ -28,7 +28,7 @@ async function HomeOverview() {
       <h1 className="text-[25px] leading-tight font-bold tracking-tight text-[#e4e0ee] after:mt-1.5 after:block after:h-[3px] after:w-14 after:rounded-full after:bg-linear-to-r after:from-[#a854ff] after:via-[#a854ff] after:to-[#48265e] md:mt-1.5">
         Centro de operaciones
       </h1>
-      <Link href="/casas" className="inline-flex min-h-9 items-center rounded-xl bg-linear-to-br from-[#a45bff] to-[#8b43f7] px-4 text-sm font-semibold text-[#130927] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400">Crear casa</Link>
+      <Link href="/casas/nueva" className="inline-flex min-h-9 items-center rounded-xl bg-linear-to-br from-[#a45bff] to-[#8b43f7] px-4 text-sm font-semibold text-[#130927] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400">Crear casino</Link>
     </header>
     <div className="grid gap-3 min-[480px]:grid-cols-2 min-[1150px]:grid-cols-4">
       {cards.map((card) => <Link key={card.href} href={card.href} className="flex min-h-[74px] items-center justify-between gap-3 rounded-2xl border border-[#2a273b] bg-linear-to-br from-[#22212f] to-[#1a1924] px-3.5 py-2.5 shadow-[inset_0_1px_0_#ded2ff08] hover:border-[#7446a9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">

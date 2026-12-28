@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/slot-engine.ts",
+    "./odds": "./src/slot-odds.ts",
     "./catalog": "./src/slot-catalog.ts",
     "./layouts": "./src/slot-layouts.ts",
     "./engine-5x3": "./src/slot-engine-5x3.ts",

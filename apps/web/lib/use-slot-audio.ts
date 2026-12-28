@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { SlotTheme } from "@homebet/proveedores/catalog";
 import { emptyGameSounds, type GameSoundSet } from "@/lib/game-sound-files";
 
-type Cue = "spin" | "stop" | "win" | "bonus";
+type Cue = "spin" | "stop" | "impact" | "win" | "bonus";
 
 function media(src: string | null, loop: boolean) {
   if (!src || typeof Audio === "undefined") return null;
@@ -137,6 +137,23 @@ export function useSlotAudio(theme: SlotTheme, enabled: boolean, volume = 60, cl
       }
       const ctx = context.current;
       void ctx.resume().catch(() => { /* Audio may be unavailable. */ });
+      if (cue === "impact") {
+        const now = ctx.currentTime;
+        const hit = ctx.createOscillator();
+        const gain = ctx.createGain();
+        hit.type = "triangle";
+        hit.frequency.setValueAtTime(280 + column * 15, now);
+        hit.frequency.exponentialRampToValueAtTime(70, now + 0.055);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(0.9, now + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        hit.connect(gain);
+        gain.connect(master.current!);
+        hit.onended = () => { hit.disconnect(); gain.disconnect(); };
+        hit.start(now);
+        hit.stop(now + 0.08);
+        return;
+      }
       const noteColumn = Math.max(0, column);
       const notes = cue === "bonus" ? [...theme.notes, theme.notes[0] * 2]
         : cue === "win" ? theme.notes

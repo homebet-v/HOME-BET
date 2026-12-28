@@ -82,6 +82,12 @@ Los avisos de Telegram (`0094_telegram_notices.sql`) son solo avisos: desde Tele
 
 Una cuenta de jugador no se borra: se deshabilita (`player_restrictions.disabled_at`, con `set_player_disabled`, solo admins). Una cuenta deshabilitada no ingresa, no juega, no carga, no retira y no escribe al soporte, y sale de las listas. Sus datos, saldo e historial quedan, y se puede habilitar de nuevo. Un control nuevo de acceso o de operación tiene que tratar `disabled_at` igual que `permanently_blocked`.
 
+Casinos en Home (`/casas`) es una lista con una fila por casa y una ficha por casa en `/casas/<slug>`, con pestañas Resumen, Fichas, Administradores, Dominios y Estado. Se crea desde `/casas/nueva`, por eso el slug `nueva` no se acepta. `/dominios` redirige a la lista. La regla de saldo bajo (menos de 500 fichas) vive en `houseChipStatus` de `lib/house-chips.ts`, y la usan la lista y Cuentas de fichas. Suspender cambia `casinos.status` y no borra nada.
+
+El Taller de Home (`/juegos`) es una biblioteca: una fila por juego (las tres ediciones de una temática van juntas, `lib/taller-library.ts`) y una ficha por edición en `/juegos/slot/<slug>`, con pestañas Resumen, Probabilidades, Apariencia, Sonido y Publicación. Lo nuevo de un slot va en una pestaña de su ficha, no en la lista. `/juegos?demo=<slug>` sigue abriendo la demo, porque lo usa la vista móvil.
+
+Las probabilidades de los slots se publican desde la pestaña Probabilidades de la ficha (`0097_slot_odds.sql`, `packages/proveedores/src/slot-odds.ts`). Cada motor expone su tabla (`odds`: una fila por símbolo y cantidad, "sale 1 de cada N giros") y su `spin` acepta el plan que arma `validateOdds`. La última versión de `game_odds_versions` vale para todas las apuestas y todas las casas. Sin versión publicada, el motor usa sus pesos de siempre (96%). Una tabla que no valida contra el motor frena el juego: no se juega con otra tabla. Las probabilidades nunca dependen de la apuesta, del jugador ni de lo que pagó el juego antes. Un motor nuevo tiene que exponer `odds` y respetar el plan, con una prueba en `slot-odds.test.ts`.
+
 El navegador no escribe `ledger_entries` ni `game_rounds`. Eso lo hace el servidor con la service role. Esa clave no lleva prefijo `NEXT_PUBLIC` y no entra a un Client Component.
 
 Roles en `public.profiles`:

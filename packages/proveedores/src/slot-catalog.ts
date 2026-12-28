@@ -531,7 +531,7 @@ export const slotEditionIIIGames: readonly SlotGame[] = slotGames.map(createSlot
 const chilliHeat: SlotGame = {
   slug: "chilli-heat",
   name: "Chilli Heat",
-  tagline: "Una fiesta de sabores con la iguana chef · 5×3 y 25 líneas fijas.",
+  tagline: "El mariachi y su chihuahua en una fiesta de sabores · 5×3 y 25 líneas fijas.",
   engine: "5x3",
   providerSlug: "lumen",
   batch: 5,
@@ -540,11 +540,12 @@ const chilliHeat: SlotGame = {
   banner: "/images/slots/chilli-heat/cover.webp",
   cover: "/images/slots/chilli-heat/cover.webp",
   loading: "/images/slots/chilli-heat/cover.webp",
-  titleImage: "/images/slots/chilli-heat/title.webp",
-  sprite: "/images/slots/chilli-heat/symbols.webp",
-  icon: "/images/slots/chilli-heat/icon.webp",
+  scene: "/images/slots/chilli-heat/scene.png",
+  titleImage: "/images/slots/chilli-heat/logo.webp",
+  sprite: "/images/slots/chilli-heat/symbols.webp?v=2",
+  icon: "/images/slots/chilli-heat/icon.webp?v=2",
   symbolAtlas: { columns: 4, order: [0, 1, 2, 3, 4, 5, 6, 7] },
-  symbols: ["Lima", "Cebolla morada", "Taco", "Salsa picante", "Chile en llamas", "Iguana chef", "Estrella wild", "Regalo de giros gratis"],
+  symbols: ["J", "Q", "K", "A", "Chihuahua", "Mariachi", "Salsa picante WILD", "Vaso con lima · Giros gratis"],
 };
 
 const pinata: SlotGame = {

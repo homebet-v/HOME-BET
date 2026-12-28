@@ -7,8 +7,7 @@ export const homeSections = [
     label: "Casinos",
     items: [
       { href: "/casas", label: "Casinos" },
-      { href: "/dominios", label: "Dominios" },
-      { href: "/fichas", label: "Fichas" },
+      { href: "/fichas", label: "Cuentas de fichas" },
     ],
   },
   {
