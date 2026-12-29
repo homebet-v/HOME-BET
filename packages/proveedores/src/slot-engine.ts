@@ -8,7 +8,7 @@ export const WIN_WEIGHTS = [50, 25, 15, 6, 3, 1] as const;
 export const TICKET_COUNT = 3450000;
 export const FEATURE_TICKETS = 34500;
 export const FREE_SPINS_AWARD = 5;
-export type SlotMechanic = "center" | "cluster" | "gear" | "ice" | "forge";
+export type SlotMechanic = "center" | "cluster" | "gear" | "ice" | "forge" | "step";
 export type Grid = readonly number[];
 export type LineWin = { line: number; symbol: number; multiplier: number; count?: number; cells?: readonly number[] };
 export type SlotCascade = { initialGrid: Grid; removedCells: readonly number[]; fallRows: readonly number[]; payoutCents: number };
@@ -72,6 +72,43 @@ function makeGrid(rng: RandomInt, kind: SlotRound["kind"], symbol = 0): { grid: 
   }
   throw new Error("No se pudo crear una grilla coherente. La ronda no se cobró.");
 }
+// 3-4-3 grid: the middle reel has four cells, the side ones three, all the same size.
+// Cells are numbered reel by reel, top to bottom: left 0-2, middle 3-6, right 7-9.
+export const STEP_COLUMNS = [[0, 1, 2], [3, 4, 5, 6], [7, 8, 9]] as const;
+export const STEP_CELLS = 10;
+/** Ten fixed lines, left to right; each one only moves to a neighbouring cell. */
+export const STEP_PAYLINES = [[0, 3, 7], [0, 4, 7], [0, 4, 8], [1, 4, 7], [1, 4, 8], [1, 5, 8], [1, 5, 9], [2, 5, 8], [2, 5, 9], [2, 6, 9]] as const;
+
+export function evaluateStepGrid(grid: Grid): LineWin[] {
+  if (grid.length !== STEP_CELLS || grid.some((symbol) => !Number.isInteger(symbol) || symbol < 0 || symbol > 7)) throw new Error("Grilla inválida.");
+  const wins: LineWin[] = [];
+  STEP_PAYLINES.forEach((cells, line) => {
+    const symbols = cells.map((cell) => grid[cell]);
+    if (symbols.includes(7)) return;
+    const resolved = symbols.find((item) => item !== 6) ?? 5;
+    if (symbols.every((item) => item === resolved || item === 6)) wins.push({ line, symbol: resolved, multiplier: MULTIPLIERS[resolved] });
+  });
+  return wins;
+}
+
+/** The outcome is drawn first; the grid only shows it: one winning line, or none. */
+function stepGrid(rng: RandomInt, kind: SlotRound["kind"], symbol: number) {
+  const line = draw(rng, STEP_PAYLINES.length);
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    const grid = Array.from({ length: STEP_CELLS }, () => draw(rng, 6));
+    if (kind === "win") {
+      STEP_PAYLINES[line].forEach((cell) => { grid[cell] = symbol; });
+      if (draw(rng, 5) === 0) grid[STEP_PAYLINES[line][draw(rng, 3)]] = 6;
+    }
+    // One free-spin symbol per reel; three WILD in the middle reel, where no line holds two of them.
+    if (kind === "free-spins") STEP_COLUMNS.forEach((cells) => { grid[cells[draw(rng, cells.length)]] = 7; });
+    if (kind === "bonus") { const skip = draw(rng, 4); STEP_COLUMNS[1].forEach((cell, i) => { if (i !== skip) grid[cell] = 6; }); }
+    const wins = evaluateStepGrid(grid);
+    if (kind === "win" ? wins.length === 1 && wins[0].line === line && wins[0].symbol === symbol : wins.length === 0) return { grid, wins };
+  }
+  throw new Error("No se pudo crear una grilla coherente. La ronda no se cobró.");
+}
+
 export const ICE_COLUMNS = [[0, 6, 4], [3, 6, 5]] as const;
 const centerLine = [3, 4, 5];
 const gearCells = [0, 1, 4, 3];
@@ -126,6 +163,7 @@ function forgeGrid(rng: RandomInt, kind: SlotRound["kind"], symbol: number) {
 
 function mechanicGrid(rng: RandomInt, kind: SlotRound["kind"], symbol: number, mechanic: SlotMechanic, frozen?: number) {
   if (mechanic === "forge") return forgeGrid(rng, kind, symbol);
+  if (mechanic === "step") return stepGrid(rng, kind, symbol);
   if (mechanic === "gear" || (mechanic === "ice" && frozen === undefined)) return makeGrid(rng, kind, symbol);
   for (let attempt = 0; attempt < 5000; attempt++) {
     const grid = Array.from({length: 9}, () => draw(rng, 6));

@@ -511,6 +511,9 @@ html::-webkit-scrollbar-button {
 .slot-reel .slot-cell { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 10px; border: 1px solid #ffffff14; background: linear-gradient(#ffffff14, transparent); }
 .slot-reel-label { position: absolute; inset-inline: 0; bottom: 4px; text-align: center; font-size: 8px; font-weight: 900; letter-spacing: 0.1em; color: #fde68a; }
 .slot-reel .slot-winning { border-color: var(--slot-accent); box-shadow: inset 0 0 16px color-mix(in srgb, var(--slot-accent) 40%, transparent); }
+/* 3-4-3: every cell is the same size, so the four-cell middle reel stands half a cell above and below the side ones. */
+.slot-player[data-engine="3-4-3"] .slot-reel-window { align-items: center; }
+.slot-player[data-engine="3-4-3"] .slot-reel:nth-child(2) { aspect-ratio: 1 / 4; }
 
 /* Themed cabinets share the reel mechanics, while materials and atmosphere vary. */
 .slot-theme-header { background: linear-gradient(110deg, var(--slot-surface), #0006); }

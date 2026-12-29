@@ -524,6 +524,55 @@
   }
 }
 
+/* El fuego queda detrás del símbolo y se recorta en su propia casilla. */
+.chilli-wild-fire {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 62%, #ffcd35 5%, #ff7600aa 42%, #ff280040 60%, transparent 74%);
+}
+
+.chilli-wild-fire::before,
+.chilli-wild-fire::after,
+.chilli-wild-fire i {
+  content: "";
+  position: absolute;
+  bottom: 15%;
+  left: var(--root);
+  width: 26%;
+  height: var(--height);
+  transform-origin: 50% 100%;
+  transform: skewX(var(--lean));
+  border-radius: 100% 0 80% 25% / 78% 20% 80% 22%;
+  background: radial-gradient(ellipse at 42% 82%, #fffbd2 18%, #ffed49 42%, #ff9100 65%, #ff3700 86%);
+  box-shadow: 0 0 4px #ff5000, inset 0 0 3px #ff3500;
+}
+
+.chilli-wild-fire::before { --root: 5%; --height: 62%; --lean: 14deg; animation-delay: -.26s; }
+.chilli-wild-fire i:nth-child(1) { --root: 17%; --height: 79%; --lean: -4deg; animation-delay: -.58s; }
+.chilli-wild-fire i:nth-child(2) { --root: 35%; --height: 81%; --lean: -2deg; animation-delay: -.17s; }
+.chilli-wild-fire i:nth-child(3) { --root: 50%; --height: 77%; --lean: 4deg; animation-delay: -.44s; }
+.chilli-wild-fire::after { --root: 67%; --height: 63%; --lean: 1deg; animation-delay: -.08s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chilli-wild-fire::before,
+  .chilli-wild-fire::after,
+  .chilli-wild-fire i {
+    animation-name: chilli-flicker;
+    animation-duration: 780ms;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+
+@keyframes chilli-flicker {
+  0%, 100% { transform: skewX(var(--lean)) scale(.94, .69); opacity: .72; }
+  35% { transform: skewX(calc(var(--lean) - 7deg)) scale(.9, 1); opacity: 1; }
+  62% { transform: skewX(calc(var(--lean) + 4deg)) scale(1, .8); opacity: .86; }
+  80% { transform: skewX(var(--lean)) scale(.86, .93); opacity: 1; }
+}
+
 @keyframes chilli-jump {
   0% { transform: translateY(0) scale(1); }
   12% { transform: translateY(2%) scale(1.03, .95); }

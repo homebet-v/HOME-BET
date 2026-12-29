@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BETS, DEFAULT_RTP, FREE_SPINS_AWARD, MULTIPLIERS, PAYLINES, TICKET_COUNT, WIN_WEIGHTS, effectiveRtp, evaluateGrid, expectedRtp, newSession, settleBonus, spin } from "./slot-engine.ts";
+import { BETS, DEFAULT_RTP, FREE_SPINS_AWARD, MULTIPLIERS, PAYLINES, STEP_CELLS, STEP_COLUMNS, STEP_PAYLINES, TICKET_COUNT, WIN_WEIGHTS, classicOddsTable, effectiveRtp, evaluateGrid, evaluateStepGrid, expectedRtp, newSession, settleBonus, spin } from "./slot-engine.ts";
+import { baseOdds, validateOdds } from "./slot-odds.ts";
 
 function seeded(seed = 123456789) { return (max: number) => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % max; }; }
 function firstTicket(ticket: number, seed = 8451) { const rng = seeded(seed); let first = true; return (max: number) => { if (first) { first = false; assert.equal(max, TICKET_COUNT); return ticket; } return rng(max); }; }
@@ -143,4 +144,40 @@ test("Comet Forge solo paga pares opuestos a través del núcleo y conserva sus 
     }
   }
   assert.equal(visited.size, 4);
+});
+
+test("3-4-3: ten lines over 3, 4 and 3 cells, each moving only to a neighbouring cell", () => {
+  const reelOf = (cell: number) => STEP_COLUMNS.findIndex((cells) => (cells as readonly number[]).includes(cell));
+  const rowOf = (cell: number) => (STEP_COLUMNS[reelOf(cell)] as readonly number[]).indexOf(cell);
+  assert.deepEqual(STEP_COLUMNS.map((cells) => cells.length), [3, 4, 3]);
+  assert.equal(new Set(STEP_PAYLINES.map((line) => line.join())).size, 10);
+  for (const [left, middle, right] of STEP_PAYLINES) {
+    assert.deepEqual([reelOf(left), reelOf(middle), reelOf(right)], [0, 1, 2]);
+    // The middle cells sit half a step off the side ones: row r of a side reel touches middle rows r and r + 1.
+    assert.ok(rowOf(middle) - rowOf(left) === 0 || rowOf(middle) - rowOf(left) === 1);
+    assert.ok(rowOf(middle) - rowOf(right) === 0 || rowOf(middle) - rowOf(right) === 1);
+  }
+});
+
+test("3-4-3: every outcome draws a grid that shows exactly that outcome", () => {
+  let seed = 7;
+  const rng = (max: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % max; };
+  const table = classicOddsTable();
+  const plan = validateOdds(table, baseOdds(table));
+  const kinds = new Set<string>();
+  let session = newSession(1_000_000_000);
+  for (let i = 0; i < 4000; i++) {
+    if (session.pendingBonus) session = settleBonus(session);
+    session = spin(session, 1000, 9600, rng, "step", 0, BETS, plan);
+    const round = session.lastRound!;
+    kinds.add(round.kind);
+    assert.equal(round.grid.length, STEP_CELLS);
+    const wins = evaluateStepGrid(round.grid);
+    assert.deepEqual(wins, round.wins);
+    if (round.kind === "win") { assert.equal(wins.length, 1); assert.equal(round.payoutCents, round.betCents * wins[0].multiplier); }
+    else assert.equal(wins.length, 0);
+    if (round.kind === "free-spins") STEP_COLUMNS.forEach((cells) => assert.equal(cells.filter((cell) => round.grid[cell] === 7).length, 1));
+    if (round.kind === "bonus") assert.equal(STEP_COLUMNS[1].filter((cell) => round.grid[cell] === 6).length, 3);
+  }
+  assert.deepEqual([...kinds].sort(), ["bonus", "free-spins", "loss", "win"]);
 });

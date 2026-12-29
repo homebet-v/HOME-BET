@@ -29,6 +29,15 @@ const editionIIProfile = {
     editionII.spin(session, bet, rtp, wideRandomInt, classic.BETS, plan),
   rules: "25 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo avanza a la misma fila o a una vecina. Cada línea paga la mejor combinación una sola vez; los premios de distintas líneas se suman. Los multiplicadores se aplican a la apuesta total, sin dividirla entre 25.",
 };
+/** Vista inicial sin apuestas, premios ni símbolos de bono. */
+export function chilliOpeningGrid() {
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const grid = editionIIProfile.initialGrid.map(() => wideRandomInt(6));
+    if (!editionII.evaluateGrid(grid).length) return grid;
+  }
+  return editionIIProfile.initialGrid;
+}
+
 const featuredClassicProfile = {
   ...classicProfile,
   bets: HOUSE_BETS,
@@ -64,6 +73,25 @@ const editionIIIProfile = {
     editionIII.spin(session, bet, rtp, wideRandomInt, classic.BETS, plan),
   rules: "50 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo pasa a la misma fila o a una vecina. Se suman los premios de distintas líneas sobre la apuesta total.",
 };
+/** Motor 3-4-3: the middle reel has four cells and there are ten lines. Same symbols, prizes and odds table as the 3x3. */
+function stepProfile(bets: readonly number[]) {
+  return {
+    ...classicProfile, bets,
+    id: "3-4-3", edition: "3-4-3", rows: 4, reels: classic.STEP_COLUMNS, paylines: classic.STEP_PAYLINES,
+    initialGrid: [0, 1, 2, 3, 4, 5, 1, 2, 0, 3],
+    spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
+      classic.spin(session, bet, rtp, classic.secureRandomInt, "step", 0, bets, plan),
+    rules: "Los rodillos de los costados tienen 3 casillas y el del medio 4. Hay diez líneas fijas, de izquierda a derecha, que solo pasan a una casilla vecina. Tres símbolos iguales en una línea pagan, y el WILD reemplaza a cualquier símbolo normal. Se suman los premios de todas las líneas ganadoras y el multiplicador se aplica a tu apuesta total.",
+  };
+}
+const stepProfiles = { normal: stepProfile(classic.BETS), featured: stepProfile(HOUSE_BETS) };
+
+type BoardShape = { columns: number; rows: number; reels?: readonly (readonly number[])[] };
+/** The cells of one reel, top to bottom. Most boards are row by row; 3-4-3 lists its reels. */
+export function reelCells(engine: BoardShape, column: number): readonly number[] {
+  return engine.reels?.[column] ?? Array.from({ length: engine.rows }, (_, row) => row * engine.columns + column);
+}
+
 export const pilotMechanics = {
   "taller-de-cometas": { kind: "forge", rules: "La estrella central alimenta cuatro ejes. Dos símbolos normales iguales en extremos opuestos se fusionan a través del núcleo y pagan según la tabla." },
   "golden-sevens": { kind: "center", rules: "Solo paga la fila central. Tres iguales cierran el giro." },
@@ -74,6 +102,7 @@ export const pilotMechanics = {
 export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug" | "themeSlug">, iceChoice = 0, olympusPreview = false) {
   const featured = featuredSlugs.includes(game.slug);
   if (game.engine === "5x5") return editionIIIProfile;
+  if (game.engine === "3-4-3") return featured ? stepProfiles.featured : stepProfiles.normal;
   if (game.engine === "5x3") {
     if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return jokersCashJackpotSlugs.has(game.slug) ? jokersCashProfile : jokersProfile;
     if (game.slug === "olympus-gold-ii") return {

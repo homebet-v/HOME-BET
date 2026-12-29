@@ -8,7 +8,8 @@ import "./slot-prize-art.css";
 
 export const lineNames = ["Fila superior", "Fila central", "Fila inferior", "Diagonal descendente", "Diagonal ascendente"] as const;
 
-export function WinningLines({ board, wins, columns = 3, paylines = PAYLINES }: { board: RefObject<HTMLDivElement | null>; wins: readonly LineWin[]; columns?: number; paylines?: readonly (readonly number[])[] }) {
+/** `reels`: the cells of each reel, top to bottom, for boards whose reels differ in size (3-4-3). */
+export function WinningLines({ board, wins, columns = 3, paylines = PAYLINES, reels }: { board: RefObject<HTMLDivElement | null>; wins: readonly LineWin[]; columns?: number; paylines?: readonly (readonly number[])[]; reels?: readonly (readonly number[])[] }) {
   const svg = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const element = board.current;
@@ -18,8 +19,10 @@ export function WinningLines({ board, wins, columns = 3, paylines = PAYLINES }: 
       svg.current?.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
       wins.forEach((win, index) => {
         const points = (win.cells ?? paylines[win.line]).map((cell) => {
-          const column = element.querySelectorAll(".slot-reel")[cell % columns];
-          const tile = column?.querySelectorAll(".slot-cell")[Math.floor(cell / columns)];
+          const reel = reels ? reels.findIndex((cells) => cells.includes(cell)) : cell % columns;
+          const row = reels ? reels[reel]?.indexOf(cell) ?? -1 : Math.floor(cell / columns);
+          const column = element.querySelectorAll(".slot-reel")[reel];
+          const tile = column?.querySelectorAll(".slot-cell")[row];
           const rect = tile?.getBoundingClientRect();
           return rect ? `${rect.left - bounds.left + rect.width / 2},${rect.top - bounds.top + rect.height / 2}` : "0,0";
         }).join(" ");
@@ -30,7 +33,7 @@ export function WinningLines({ board, wins, columns = 3, paylines = PAYLINES }: 
     const observer = new ResizeObserver(update);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [board, wins, columns, paylines]);
+  }, [board, wins, columns, paylines, reels]);
   return <svg ref={svg} className="slot-paylines" aria-hidden="true" preserveAspectRatio="none">
     {wins.map((win, index) => <g key={win.line}>
       <polyline data-line={index} className="slot-payline-glow" />

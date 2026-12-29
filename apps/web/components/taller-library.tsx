@@ -25,7 +25,7 @@ export function TallerLibrary({ states, roulette, others, initialTab = "slots" }
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [family, setFamily] = useState<TallerFamily | "all">("all");
-  const [edition, setEdition] = useState<"all" | "I" | "II" | "III">("all");
+  const [edition, setEdition] = useState<"all" | "I" | "II" | "III" | "3-4-3">("all");
   const [status, setStatus] = useState<Status>("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -62,7 +62,7 @@ export function TallerLibrary({ states, roulette, others, initialTab = "slots" }
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-xs text-[#a5a0b9]">Edición</legend>
           <div className="flex flex-wrap gap-1.5">
-            {([["all", "Todas"], ["I", "I · 3×3"], ["II", "II · 5×3"], ["III", "III · 5×5"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={edition === id} onClick={() => filter(() => setEdition(id))} className={chip(edition === id)}>{label}</button>)}
+            {([["all", "Todas"], ["I", "I · 3×3"], ["II", "II · 5×3"], ["III", "III · 5×5"], ["3-4-3", "3-4-3"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={edition === id} onClick={() => filter(() => setEdition(id))} className={chip(edition === id)}>{label}</button>)}
           </div>
         </fieldset>
         <label className="flex flex-col gap-1.5 text-xs text-[#a5a0b9]">Estado

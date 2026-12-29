@@ -7,7 +7,7 @@ export type TallerRow = { key: string; name: string; family: TallerFamily; detai
 
 export const familyLabels: Record<TallerFamily, string> = { jokers: "Jokers", themes: "Temáticas", special: "Especiales" };
 
-const editionLabel = (game: SlotGame) => game.engine === "5x5" ? "III · 5×5" : game.engine === "5x3" ? "II · 5×3" : "I · 3×3";
+const editionLabel = (game: SlotGame) => game.engine === "5x5" ? "III · 5×5" : game.engine === "5x3" ? "II · 5×3" : game.engine === "3-4-3" ? "3-4-3 · 10 líneas" : "I · 3×3";
 const themeSlugs = new Set(slotGames.map(game => game.slug));
 const jokersSlugs = new Set(jokersGames.map(game => game.slug));
 

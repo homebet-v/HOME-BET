@@ -7,7 +7,7 @@ export const slotProviderName = "C Play";
 
 export type SlotGame = {
   artStyle?: "jewel" | "pixel" | "comic" | "neon"; fanArt?: boolean;
-  engine?: "3x3" | "5x3" | "5x5"; themeSlug?: string;
+  engine?: "3x3" | "3-4-3" | "5x3" | "5x5"; themeSlug?: string;
   slug: string; name: string; tagline: string; accent: string; providerSlug: "lumen";
   batch: number; version: string; banner: string; cover: string; loading: string; sprite: string; icon: string;
   scene?: string;
@@ -570,8 +570,8 @@ const pinata: SlotGame = {
 const tigerFortune: SlotGame = {
   slug: "tiger-fortune",
   name: "Tiger Fortune",
-  tagline: "El tigre blanco del bosque de jade · 3×3 y cinco líneas fijas.",
-  engine: "3x3",
+  tagline: "El tigre blanco del bosque de jade · 3-4-3 y diez líneas fijas.",
+  engine: "3-4-3",
   providerSlug: "lumen",
   batch: 5,
   version: "1.0.0",
@@ -589,8 +589,8 @@ const tigerFortune: SlotGame = {
 const snakeFortune: SlotGame = {
   slug: "snake-fortune",
   name: "Snake Fortune",
-  tagline: "La serpiente cantante ilumina el escenario de neón · 3×3 y cinco líneas fijas.",
-  engine: "3x3",
+  tagline: "La serpiente cantante ilumina el escenario de neón · 3-4-3 y diez líneas fijas.",
+  engine: "3-4-3",
   providerSlug: "lumen",
   batch: 5,
   version: "1.0.0",
@@ -608,8 +608,8 @@ const snakeFortune: SlotGame = {
 const hiphopPanda: SlotGame = {
   slug: "hiphop-panda",
   name: "HipHop Panda",
-  tagline: "El panda mezcla sus mejores ritmos bajo las luces de la ciudad · 3×3 y cinco líneas fijas.",
-  engine: "3x3",
+  tagline: "El panda mezcla sus mejores ritmos bajo las luces de la ciudad · 3-4-3 y diez líneas fijas.",
+  engine: "3-4-3",
   providerSlug: "lumen",
   batch: 5,
   version: "1.0.0",
@@ -627,8 +627,8 @@ const hiphopPanda: SlotGame = {
 const rabbitFortune: SlotGame = {
   slug: "rabbit-fortune",
   name: "Rabbit Fortune",
-  tagline: "El conejo patina entre las luces de la ciudad · 3×3 y cinco líneas fijas.",
-  engine: "3x3",
+  tagline: "El conejo patina entre las luces de la ciudad · 3-4-3 y diez líneas fijas.",
+  engine: "3-4-3",
   providerSlug: "lumen",
   batch: 5,
   version: "1.0.0",
