@@ -67,7 +67,9 @@ export function spinCharge(before: SlotSession, after: SlotSession, allowedBets:
   const round = after.lastRound;
   if (!round || before.pendingBonus) throw new Error("La ronda no tiene resultado.");
   const played = round.betCents;
-  if (!allowedBets.includes(played) && !(round.isFree && BETS.some(bet => bet === played))) throw new Error("Apuesta no permitida.");
+  const carriedBet = round.isFree && played === before.featureBetCents
+    && (BETS.some(bet => bet === played) || played === 2_500_000);
+  if (!allowedBets.includes(played) && !carriedBet) throw new Error("Apuesta no permitida.");
   const stakeCents = round.isFree ? 0 : played;
   if (round.isFree !== before.freeSpins > 0) throw new Error("La ronda no coincide con los giros gratis.");
   if (after.freeSpins === FREE_SPINS_AWARD && before.freeSpins === 0 && after.featureBetCents !== stakeCents) throw new Error("La apuesta de los giros gratis no es válida.");

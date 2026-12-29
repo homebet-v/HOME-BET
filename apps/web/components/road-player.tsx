@@ -106,7 +106,7 @@ export function RoadPlayer({ slug, name, onExit }: { slug: string; name: string;
         setSession(result.state);
         if (result.state.round) {
           setRisk(result.state.round.risk);
-          setStake(result.state.round.wagerCents);
+          if (ROAD_BETS.includes(result.state.round.wagerCents)) setStake(result.state.round.wagerCents);
         }
       } else {
         setError(result.message);
@@ -237,6 +237,7 @@ export function RoadPlayer({ slug, name, onExit }: { slug: string; name: string;
           <span>Apuesta</span>
           <select aria-label="Apuesta en fichas" value={playing ? currentStake : stake} disabled={stakeDisabled}
             onChange={event => setStake(Number(event.target.value))}>
+            {playing && !ROAD_BETS.includes(currentStake) && <option value={currentStake}>{number.format(currentStake / 100)}</option>}
             {ROAD_BETS.map(amount => <option key={amount} value={amount} disabled={amount > session.balance && amount !== (playing ? currentStake : stake)}>{number.format(amount / 100)}</option>)}
           </select>
         </label>

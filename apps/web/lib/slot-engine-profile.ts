@@ -1,3 +1,5 @@
+import { HOUSE_BETS } from "@homebet/proveedores/house-bets";
+import { featuredSlugs } from "./featured-games.ts";
 import * as classic from "@homebet/proveedores/engine";
 import * as editionII from "@homebet/proveedores/engine-5x3";
 import * as editionIII from "@homebet/proveedores/engine-5x5";
@@ -27,42 +29,32 @@ const editionIIProfile = {
     editionII.spin(session, bet, rtp, wideRandomInt, classic.BETS, plan),
   rules: "25 líneas fijas, siempre activas. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La línea solo avanza a la misma fila o a una vecina. Cada línea paga la mejor combinación una sola vez; los premios de distintas líneas se suman. Los multiplicadores se aplican a la apuesta total, sin dividirla entre 25.",
 };
-const jokersBets = [500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 75_000, 100_000].map(chips => chips * 100);
-const festProfile = {
+const featuredClassicProfile = {
   ...classicProfile,
-  bets: jokersBets,
+  bets: HOUSE_BETS,
   spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
-    classic.spin(session, bet, rtp, classic.secureRandomInt, undefined, 0, jokersBets, plan),
+    classic.spin(session, bet, rtp, classic.secureRandomInt, undefined, 0, HOUSE_BETS, plan),
 };
-const buffaloProfile = {
+const featuredEditionIIProfile = {
   ...editionIIProfile,
-  bets: jokersBets,
+  bets: HOUSE_BETS,
   spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
-    editionII.spin(session, bet, rtp, wideRandomInt, jokersBets, plan),
+    editionII.spin(session, bet, rtp, wideRandomInt, HOUSE_BETS, plan),
 };
 const jokersProfile = {
-  ...editionIIProfile,
-  bets: jokersBets,
+  ...featuredEditionIIProfile,
   paylines: editionII.jokersEngine.PAYLINES,
   paytable: editionII.jokersEngine.PAYTABLE, counts: [2, 3, 4, 5],
   initialGrid: [0, 1, 2, 3, 4, 5, 6, 0, 7, 2, 3, 4, 5, 1, 0], odds: editionII.jokersEngine.ODDS,
   spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
-    editionII.jokersEngine.spin(session, bet, rtp, wideRandomInt, jokersBets, plan),
+    editionII.jokersEngine.spin(session, bet, rtp, wideRandomInt, HOUSE_BETS, plan),
   rules: "Cinco líneas fijas: la del medio, la de arriba, la de abajo, la V y la V invertida. Pagan 3, 4 o 5 símbolos consecutivos desde el primer rodillo, de izquierda a derecha. La tabla indica qué símbolo también paga con 2. Se paga la mejor combinación de cada línea y se suman las líneas ganadoras.",
 };
 const jokersCashProfile = {
   ...jokersProfile, odds: editionII.jokersCashEngine.ODDS,
   spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
-    editionII.jokersCashEngine.spin(session, bet, rtp, wideRandomInt, jokersBets, plan),
+    editionII.jokersCashEngine.spin(session, bet, rtp, wideRandomInt, HOUSE_BETS, plan),
 };
-const olympusBets = [500, 1000, 5000, 10_000, 25_000, 50_000, 100_000].map(chips => chips * 100);
-const olympusProfile = {
-  ...editionIIProfile,
-  bets: olympusBets,
-  spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
-    editionII.spin(session, bet, rtp, classic.secureRandomInt, olympusBets, plan),
-};
-
 const editionIIIProfile = {
   bets: classic.BETS,
   id: "5x5", edition: "III", columns: 5, rows: 5, paylines: editionIII.PAYLINES,
@@ -80,22 +72,28 @@ export const pilotMechanics = {
   "aurora-glacial": { kind: "ice", rules: "En cada giro gratis elegí un rodillo de hielo. Sus tres símbolos quedan fijos mientras giran los otros dos." },
 } as const;
 export function slotEngineProfile(game: Pick<SlotGame, "engine" | "slug" | "themeSlug">, iceChoice = 0, olympusPreview = false) {
-  if (game.slug === "clover-fest") return festProfile;
-  if (game.slug === "buffalo-thunder-ii") return buffaloProfile;
+  const featured = featuredSlugs.includes(game.slug);
   if (game.engine === "5x5") return editionIIIProfile;
   if (game.engine === "5x3") {
     if ((game.themeSlug ?? game.slug) === "bufon-de-onix") return jokersCashJackpotSlugs.has(game.slug) ? jokersCashProfile : jokersProfile;
-    if (game.slug !== "olympus-gold-ii") return editionIIProfile;
-    return olympusPreview ? {
-      ...olympusProfile,
-      // The Olympus preview adds its wheel and cascade on top of the base table.
-      spin: (session: classic.SlotSession, bet: number, rtp: number) => editionII.spinOlympus(session, bet, rtp, olympusBets),
-    } : olympusProfile;
+    if (game.slug === "olympus-gold-ii") return {
+      ...featuredEditionIIProfile,
+      spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) => {
+        // Una tanda iniciada con la ficha anterior de 25.000 debe poder terminar.
+        const bets = session.freeSpins > 0 && session.featureBetCents === 2_500_000
+          ? [...HOUSE_BETS, session.featureBetCents] : HOUSE_BETS;
+        return olympusPreview
+          ? editionII.spinOlympus(session, bet, rtp, bets)
+          : editionII.spin(session, bet, rtp, wideRandomInt, bets, plan);
+      },
+    };
+    return featured ? featuredEditionIIProfile : editionIIProfile;
   }
   const pilot = Object.hasOwn(pilotMechanics, game.slug) ? pilotMechanics[game.slug as keyof typeof pilotMechanics] : undefined;
-  if (!pilot) return classicProfile;
-  return { ...classicProfile, paylines: pilot.kind === "forge" ? classic.FORGE_AXES : classic.PAYLINES, initialGrid: pilot.kind === "forge" ? [0,1,2,3,6,4,5,2,1] : classicProfile.initialGrid, rules: pilot.rules,
+  const profile = featured ? featuredClassicProfile : classicProfile;
+  if (!pilot) return profile;
+  return { ...profile, paylines: pilot.kind === "forge" ? classic.FORGE_AXES : classic.PAYLINES, initialGrid: pilot.kind === "forge" ? [0,1,2,3,6,4,5,2,1] : classicProfile.initialGrid, rules: pilot.rules,
     odds: pilot.kind === "center" ? centerOdds : classicOdds,
     spin: (session: classic.SlotSession, bet: number, rtp: number, plan?: Plan) =>
-      classic.spin(session, bet, rtp, classic.secureRandomInt, pilot.kind, iceChoice, classic.BETS, plan) };
+      classic.spin(session, bet, rtp, classic.secureRandomInt, pilot.kind, iceChoice, profile.bets, plan) };
 }

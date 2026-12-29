@@ -6,6 +6,7 @@ import { FORGE_AXES, ICE_COLUMNS, FREE_SPINS_AWARD, MULTIPLIERS, effectiveRtp, n
 import { OLYMPUS_WHEEL_MULTIPLIERS } from "@homebet/proveedores/engine-5x3";
 import { secureRandomInt as wideRandomInt } from "@homebet/proveedores/engine-five-reels";
 import { createCashJackpotDemoBoard, isCashJackpotTrigger, type CashJackpotTier } from "@homebet/proveedores/jokers-cash-jackpot";
+import { HOUSE_BETS } from "@homebet/proveedores/house-bets";
 import { HOUSE_RTP_BPS, viewToSession, type HouseCashJackpotView, type HouseSlotView } from "@/lib/house-play";
 import { jokersCashJackpotSlugs, jokersDiceSlugs, slotThemes, defaultSlotTheme, slotProviderName, type SlotGame } from "@homebet/proveedores/catalog";
 import { slotEngineProfile } from "@/lib/slot-engine-profile";
@@ -249,10 +250,13 @@ function SlotReel({ game, column, columns, rows, grid, motion, winningCells, onS
   return <div className="slot-reel" aria-label={`Rodillo ${column + 1}`}>
     <div ref={track} className={`slot-reel-track ${motion && !motion.reduced ? "slot-reel-moving" : ""}`} style={offset ? { transform: `translateY(${offset}%)` } : undefined} aria-hidden={!!motion}>
       {symbols.map((symbol, index) => {
-        const fall = !motion && cascadeFall ? cascadeFall[index * columns + column] : 0;
+        const cell = index * columns + column;
+        const winning = !motion && winningCells.has(cell);
+        const fall = !motion && cascadeFall ? cascadeFall[cell] : 0;
         return <div key={index} className="slot-reel-step" data-offering-fall={fall || undefined}
+          data-chilli-jump={(chilli && winning && symbol < 4) || undefined}
           style={fall ? { "--offering-fall": fall } as CSSProperties : undefined}>
-          <div className={`slot-cell ${!motion && winningCells.has(index * columns + column) ? "slot-winning" : ""}`}>
+          <div className={`slot-cell ${winning ? "slot-winning" : ""}`}>
             <SymbolTile game={game} symbol={symbol} />
             {(!motion || motion.reduced) && symbol >= 6 && <span className="slot-reel-label">{symbol === 6 ? "WILD" : (game.themeSlug ?? game.slug) === "bufon-de-onix" ? "BONUS" : "GIROS"}</span>}
           </div>
@@ -354,7 +358,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const [prizeReadyRound, setPrizeReadyRound] = useState<number | null>(null);
   const sessionRef = useRef(session);
   const visualRound = useRef(0);
-  const [bet, setBet] = useState<number>(engine.bets[visual.integratedTitle ? 0 : 2]);
+  const [bet, setBet] = useState<number>(engine.bets[visual.integratedTitle || engine.bets === HOUSE_BETS ? 0 : 2]);
   const [betOpen, setBetOpen] = useState(false);
   const availableBets: readonly number[] = engine.bets;
   const [speed, setSpeed] = useState<1 | 2 | 3>(1);

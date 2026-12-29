@@ -1,10 +1,11 @@
+export { HOUSE_BETS as MINES_HOUSE_BETS } from "@homebet/proveedores/house-bets";
 import { randomUint32, uniformIndex, type NextUint32 } from "@homebet/proveedores/game-random";
 
 export const MINES_BOARD_SIZE = 25;
 export const MINES_OPTIONS = [3, 5, 8] as const;
 export const MAX_MINES_WAGER_CENTS = 10_000_000;
 export const MINES_CASHOUT_INTERVAL = 5;
-export const MINES_HOUSE_BETS = [500, 1_000, 2_500, 5_000, 7_500, 10_000, 20_000, 50_000, 100_000].map(chips => chips * 100);
+
 export type MineCount = typeof MINES_OPTIONS[number];
 
 export type MinesRound = {

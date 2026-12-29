@@ -5,12 +5,7 @@ import { useState } from "react";
 import type { SlotGame } from "@homebet/proveedores/catalog";
 import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
-
-const featuredSlugs = [
-  "bufon-de-onix", "cruce-dorado", "chilli-heat", "jokers-2", "rabbit-fortune", "olympus-gold-ii", "jokers-swells-hot", "pinata", "chicken-road-2", "tiger-fortune",
-  "clover-fest", "hiphop-panda", "snake-fortune", "jokers-swells-winter", "jokers-swells-midnight", "buffalo-thunder-ii", "minas", "salon-esmeralda", "caravana-solar", "pharaohs-vault", "golden-sevens",
-  "diamond-fever", "wild-west-gold", "royal-flush", "dragon-fortune", "guardian-jade", "jungle-riches", "aurora-glacial",
-];
+import { featuredSlugs } from "@/lib/featured-games";
 
 type CollectionGame = Omit<CatalogGame, "status" | "version"> & { demo?: SlotGame };
 

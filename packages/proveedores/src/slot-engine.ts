@@ -166,7 +166,7 @@ export function spin(session: SlotSession, requestedBetCents: number, rtpBps: nu
   if (!safe(requestedBetCents) || requestedBetCents === 0 || !allowedBets.includes(requestedBetCents)) throw new Error("Apuesta no permitida.");
   if (!Number.isInteger(session.freeSpins) || session.freeSpins < 0 || session.freeSpins > FREE_SPINS_AWARD || ![session.balanceCents, session.rounds, session.totalBetCents, session.totalPaidCents].every(safe)) throw new Error("La sesión demo no es válida.");
   const isFree = session.freeSpins > 0;
-  if (isFree && (!safe(session.featureBetCents) || session.featureBetCents === 0 || !allowedBets.includes(session.featureBetCents))) throw new Error("La apuesta de los giros gratis no es válida.");
+  if (isFree && (!safe(session.featureBetCents) || session.featureBetCents === 0 || (!allowedBets.includes(session.featureBetCents) && !BETS.some(value => value === session.featureBetCents)))) throw new Error("La apuesta de los giros gratis no es válida.");
   const bet = isFree ? session.featureBetCents : requestedBetCents;
   const rtp = isFree ? session.featureRtpBps : rtpBps;
   validateRtp(rtp);

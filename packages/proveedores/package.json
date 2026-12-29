@@ -22,6 +22,7 @@
     "./dice-engine": "./src/dice-engine.ts",
     "./plinko-engine": "./src/plinko-engine.ts",
     "./mines-engine": "./src/mines-engine.ts",
+    "./house-bets": "./src/house-bets.ts",
     "./road-engine": "./src/road-engine.ts",
     "./higher-lower-engine": "./src/higher-lower-engine.ts"
   }
