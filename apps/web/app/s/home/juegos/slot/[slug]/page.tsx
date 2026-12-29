@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { baseOdds, validateOdds } from "@homebet/proveedores/odds";
 import { GameOdds } from "@/components/slot-odds-workshop";
+import { GameShowcasePicker } from "@/components/game-showcase-picker";
 import { GameSoundFields } from "@/components/game-sound-fields";
 import { JokersFrameFields } from "@/components/jokers-frame-fields";
 import { SlotDemoLauncher } from "@/components/slot-demo-launcher";
@@ -111,6 +112,7 @@ export default async function TallerGamePage({ params, searchParams }: { params:
       <li>El juego entra al catálogo con &quot;Publicar catálogo incluido&quot;. Después, cada casa decide si lo activa.</li>
     </ul>
     <Link href="/catalogo" className="inline-flex min-h-11 w-fit items-center rounded-xl border border-[#3a3350] px-4 text-sm hover:bg-white/5">Ir al catálogo</Link>
+    <div className="border-t border-[#2c263b] pt-4"><GameShowcasePicker slug={game.slug} current={data.showcase} /></div>
   </section>;
 
   return <div className="flex flex-col gap-6" data-screen="home-juego">

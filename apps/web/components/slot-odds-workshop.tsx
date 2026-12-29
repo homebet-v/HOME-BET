@@ -42,6 +42,8 @@ export function GameOdds({ view }: { view: OddsGameView }) {
   const profile = useMemo(() => slotEngineProfile(game), [game]);
   const table = profile.odds;
   const base = useMemo(() => baseOdds(table), [table]);
+  const localRtp = process.env.NODE_ENV === "development" && game.slug === "chilli-heat"
+    ? validateOdds(table, base).rtpBps / 100 : null;
   const current = view.versions[0];
   const published = usable(table, current?.odds) ?? base;
   const broken = Boolean(current) && !usable(table, current?.odds);
@@ -98,9 +100,14 @@ export function GameOdds({ view }: { view: OddsGameView }) {
     setMessage(`Listo: los premios chicos salen ${factor > 1 ? "más" : "menos"} seguido. Quedaron fijos los premios más altos y las filas que editaste a mano. Revisá la tabla antes de publicar.`);
   }
 
-  function reset() {
-    setDraft(Object.fromEntries(table.combos.map(combo => [combo.id, String(published[combo.id])])));
+  function reset(source: "published" | "original") {
+    const odds = source === "original" ? base : published;
+    simRun.current++;
+    setSimulation(null);
+    setSimProgress(null);
+    setDraft(Object.fromEntries(table.combos.map(combo => [combo.id, String(odds[combo.id])])));
     setManual(new Set());
+    setTarget(String(source === "original" ? localRtp : (current?.rtpBps ?? 9600) / 100));
     setMessage("");
   }
 
@@ -163,7 +170,7 @@ export function GameOdds({ view }: { view: OddsGameView }) {
       <section aria-labelledby="odds-table" className={`${card} min-w-0 flex-[999_1_640px] overflow-hidden`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
           <h2 id="odds-table" className="font-semibold">Tabla de combinaciones · {game.name}</h2>
-          <button type="button" onClick={reset} className="min-h-9 rounded-lg border border-white/15 px-3 text-xs hover:bg-white/10">Volver a la versión publicada</button>
+          <button type="button" onClick={() => reset("published")} className="min-h-9 rounded-lg border border-white/15 px-3 text-xs hover:bg-white/10">Volver a la versión publicada</button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
@@ -237,6 +244,12 @@ export function GameOdds({ view }: { view: OddsGameView }) {
       <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
         <section aria-labelledby="odds-adjust" className={`${card} flex flex-col gap-3 p-4`}>
           <h2 id="odds-adjust" className="font-semibold">Ajuste rápido</h2>
+          {localRtp !== null && <div className="grid gap-1">
+            <button type="button" onClick={() => reset("original")} className="min-h-10 rounded-lg border border-violet-400/50 text-sm font-semibold hover:bg-violet-400/10">
+              Cargar tabla original · {percent(localRtp)}
+            </button>
+            <p className="text-xs text-zinc-400">Reemplaza el borrador de esta pestaña. Podés simular los giros sin publicar.</p>
+          </div>}
           <p className="text-xs leading-5 text-zinc-400">Deja fijos los premios más altos y las filas que editaste a mano, y reparte el resto para llegar al RTP que elijas.</p>
           <label className="flex flex-col gap-1 text-xs text-zinc-300">RTP objetivo (%)
             <input type="text" inputMode="decimal" value={target} onChange={event => setTarget(event.target.value)} className={`${field} min-h-10`} />

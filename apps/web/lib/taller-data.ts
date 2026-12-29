@@ -29,7 +29,9 @@ type VersionRow = { version: number; odds: Record<string, number>; rtp_bps: numb
 /** Everything the game sheet shows that lives in the database. */
 export async function tallerGameData(auth: { token: string }, slug: string) {
   const [game] = await supabaseRequest<GameRow[]>(`/rest/v1/games?select=id,slug,status&slug=eq.${encodeURIComponent(slug)}&limit=1`, auth);
-  if (!game) return { id: null, status: null, versions: [] as OddsVersion[], activeHouses: 0 };
+  const showcase = await supabaseRequest<{ kind: "new" | "soon" }[]>(`/rest/v1/game_showcase?select=kind&slug=eq.${encodeURIComponent(slug)}&limit=1`, auth)
+    .then(rows => rows[0]?.kind ?? null, () => undefined);
+  if (!game) return { id: null, status: null, versions: [] as OddsVersion[], activeHouses: 0, showcase };
   const [versions, links] = await Promise.all([
     supabaseRequest<VersionRow[]>(
       `/rest/v1/game_odds_versions?select=version,odds,rtp_bps,note,created_at,profiles(display_name)&game_id=eq.${game.id}&order=version.desc&limit=50`, auth,
@@ -37,7 +39,7 @@ export async function tallerGameData(auth: { token: string }, slug: string) {
     supabaseRequest<{ casino_id: string }[]>(`/rest/v1/casino_games?select=casino_id&game_id=eq.${game.id}&enabled=is.true&limit=5000`, auth).catch(() => []),
   ]);
   return {
-    id: game.id, status: game.status, activeHouses: links.length,
+    id: game.id, status: game.status, activeHouses: links.length, showcase,
     versions: versions.map((row): OddsVersion => ({
       version: row.version, odds: row.odds, rtpBps: row.rtp_bps, note: row.note, createdAt: row.created_at, author: row.profiles?.display_name ?? null,
     })),

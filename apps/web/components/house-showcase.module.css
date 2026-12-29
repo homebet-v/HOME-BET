@@ -1,0 +1,9 @@
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.bar { transform-origin: left; animation: fill var(--belt-interval) linear forwards; }
+.full { transform: scaleX(1); }
+.paused { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; transform: scaleX(1); }
+  .track { transition: none !important; }
+}

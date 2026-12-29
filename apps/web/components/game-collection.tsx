@@ -1,7 +1,7 @@
 "use client";
 
 import { GameEntry } from "@/components/game-entry";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { SlotGame } from "@homebet/proveedores/catalog";
 import type { CatalogGame } from "@/lib/game-library";
 import { providers } from "@/lib/game-library";
@@ -9,7 +9,7 @@ import { featuredSlugs } from "@/lib/featured-games";
 
 type CollectionGame = Omit<CatalogGame, "status" | "version"> & { demo?: SlotGame };
 
-export function GameCollection({ games, upcoming, featuredDemos, accent, rounded, showProviders, highlightBorder, playOnCover = false }: { games: readonly CatalogGame[]; upcoming?: CatalogGame; featuredDemos: readonly SlotGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean }) {
+export function GameCollection({ games, featuredDemos, accent, rounded, showProviders, highlightBorder, playOnCover = false, before }: { games: readonly CatalogGame[]; featuredDemos: readonly SlotGame[]; accent: string; rounded: boolean; showProviders: boolean; highlightBorder?: string; playOnCover?: boolean; before?: ReactNode }) {
   const borderStyle = highlightBorder ? { border: `1px solid ${highlightBorder}` } : undefined;
   const headingStyle = highlightBorder ? {
     borderInlineStart: "2px solid var(--kairo-violet, #961aff)",
@@ -23,17 +23,11 @@ export function GameCollection({ games, upcoming, featuredDemos, accent, rounded
   }));
   const gamesBySlug = new Map<string, CollectionGame>([...games, ...demoTiles].map(game => [game.slug, game]));
   const featured: CollectionGame[] = featuredSlugs.flatMap(slug => {
-    const game = gamesBySlug.get(slug) ?? (upcoming?.slug === slug ? upcoming : undefined);
+    const game = gamesBySlug.get(slug);
     return game ? [game] : [];
   });
   featured.push(...demoTiles.filter(game => !featuredSlugs.includes(game.slug)));
   function tile(game: CollectionGame, section: string) {
-    if (game === upcoming) {
-      return <article className={`house-game-tile relative overflow-hidden border border-white/10 ${rounded ? "rounded-xl" : ""}`} style={borderStyle}>
-        <img src={game.coverImage} alt={game.name} className="aspect-[3/2] w-full object-contain" />
-        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-black/90 px-2 py-1 text-xs font-semibold text-white">Próximamente</span>
-      </article>;
-    }
     const coverId = `${section}:${game.slug}`;
     const provider = providers.find((item) => item.slug === game.providerSlug);
     const favorite = favorites.includes(game.slug);
@@ -59,6 +53,7 @@ export function GameCollection({ games, upcoming, featuredDemos, accent, rounded
     </article>;
   }
   return <div className="house-game-collection space-y-7 p-4 sm:p-5">
+    {before}
     {featured.length > 0 ? <section><h3 className="mb-3 text-sm font-semibold" style={headingStyle}>Destacados de la casa</h3><div className="kairo-home-game-grid grid grid-cols-2 gap-3">{featured.map((game) => <div key={game.slug} className="min-w-0">{tile(game, "featured")}</div>)}</div></section>
       : <p className="py-6 text-xs text-[color:var(--lobby-muted)]">No hay juegos destacados para esta selección.</p>}
   </div>;

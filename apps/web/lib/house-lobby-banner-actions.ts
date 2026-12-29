@@ -107,3 +107,18 @@ export async function saveLoginBanner(form: FormData) {
     return { ok: false as const, message: "No se pudo guardar el banner. Volvé a intentar." };
   }
 }
+
+/** Turns the timer bar under "Juegos nuevos" on the house's home page on or off. */
+export async function saveShowcaseTimer(visible: boolean) {
+  const account = await bannerAdmin();
+  if (!account || typeof visible !== "boolean") return { ok: false as const, message: "No tenés permiso para cambiar la apariencia de esta casa." };
+  const { casino, session } = account;
+  try {
+    await supabaseRequest<boolean>("/rest/v1/rpc/set_house_showcase_timer", session.auth, { target_casino: casino.id, visible });
+    revalidatePath(`/s/admin/${casino.slug}/apariencia`);
+    revalidatePath(`/s/casa/${casino.slug}`);
+    return { ok: true as const, message: visible ? "La barra de tiempo se muestra en el inicio." : "La barra de tiempo quedó oculta." };
+  } catch {
+    return { ok: false as const, message: "No se pudo guardar. Volvé a intentar." };
+  }
+}
