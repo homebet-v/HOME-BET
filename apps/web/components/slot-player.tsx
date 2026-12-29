@@ -13,6 +13,7 @@ import { SlotEditionRules } from "./slot-edition-rules";
 import { preloadGameImage } from "@/lib/preload-game-image";
 import { slotStartupImages, slotSymbolStyle, slotVisualProfile } from "@/lib/slot-visual-profile";
 import { JokersSpinFace, SkinRoundMetrics, SkinSoundGlyph, SkinSpinGlyph } from "./slot-skin-parts";
+import { ChilliHeatTitle } from "./chilli-heat-title";
 import { SlotGameTitle } from "./slot-game-title";
 import { useSlotViewport } from "@/lib/use-slot-viewport";
 import { emptyGameSounds, type GameSoundSet } from "@/lib/game-sound-files";
@@ -42,8 +43,34 @@ const autoSpinCounts = [10, 20, 50, 100] as const;
 const jokersAutoSpinCounts = [...autoSpinCounts, 250] as const;
 type AutoLimits = { start: number; loss: number; profit: number };
 const jokersFeatureSymbols: Partial<Record<SlotRound["kind"], number>> = { bonus: 6, "free-spins": 7 };
+type SymbolStrip = { className: string; src: string };
+const chilliSymbolStrips: Partial<Record<number, SymbolStrip>> = {
+  4: { className: "chilli-chihuahua", src: "/images/slots/chilli-heat/chihuahua.webp" },
+  5: { className: "chilli-mariachi", src: "/images/slots/chilli-heat/mariachi.webp" },
+};
+
+function ChilliSymbol({ strip, fallback }: { strip: SymbolStrip; fallback: CSSProperties }) {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    // La grilla sigue disponible con el símbolo original si falla la animación.
+    void preloadGameImage(strip.src).then(
+      () => { if (active) setLoaded(true); },
+      () => { if (active) setLoaded(false); },
+    );
+    return () => { active = false; };
+  }, [strip.src]);
+
+  if (!loaded) return <span className="block h-full w-full" style={fallback} />;
+  return <span className={strip.className} style={{ backgroundImage: `url("${strip.src}")` }} />;
+}
+
 function SymbolTile({ game, symbol, className = "" }: { game: SlotGame; symbol: number; className?: string }) {
-  return <span role="img" aria-label={game.symbols[symbol]} className={`slot-symbol ${className}`} style={slotSymbolStyle(game, symbol)} />;
+  const strip = game.slug === "chilli-heat" ? chilliSymbolStrips[symbol] : undefined;
+  return <span role="img" aria-label={game.symbols[symbol]} className={`slot-symbol ${className}`}
+    style={strip ? undefined : slotSymbolStyle(game, symbol)}>
+    {strip && <ChilliSymbol key={symbol} strip={strip} fallback={slotSymbolStyle(game, symbol)} />}
+  </span>;
 }
 
 const forgeGuideAxes = ["Horizontal", "Vertical", "Diagonal ↘", "Diagonal ↗"] as const;
@@ -763,9 +790,10 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
   const quickRight = availableBets[betIndex < availableBets.length - 1 ? (betIndex === 0 ? 2 : betIndex + 1) : betIndex - 2];
   const showPrize = !jackpot && wins.length > 0 && prizeReadyRound === session.lastRound?.id && dismissedPrizeRound !== session.lastRound?.id && !betOpen;
   const prizeDuration = (autoRemaining ? 350 : 1400) / speed;
-  const gameTitle = islandHeader ? <h1 className="sr-only">{game.name}</h1>
+  const gameTitle = chilliHeat ? <ChilliHeatTitle art={titleArt} name={game.name} />
+    : islandHeader ? <h1 className="sr-only">{game.name}</h1>
     : <SlotGameTitle game={game} theme={theme} art={titleArt} />;
-  const noticeClass = jokers ? "jokers-game-status" : "slot-grid-notice";
+  const noticeClass = jokers ? "jokers-game-status" : chilliHeat ? "chilli-notice" : "slot-grid-notice";
   const roundNotices = <>
     {!ice && !offering && !wheelRound && session.freeSpins > 0 && <p className={`slot-free-spins ${noticeClass}`} role="status"><span>{theme.emblem}</span> {session.freeSpins} giros gratis restantes · apuesta {chips(session.featureBetCents)}</p>}
     {offering && <p className={noticeClass} role="status">Ofrenda del Olimpo</p>}
@@ -850,10 +878,6 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
       </div>
     ) : <>
       <div className="game-entry slot-play-area mx-auto w-full max-w-xl flex-1 space-y-3 px-3 py-4 sm:px-6">
-        {chilliHeat && <div className="chilli-banner" aria-hidden="true">
-          <img src={sceneArt} alt="" className="chilli-banner-scene" />
-          <img src={titleArt} alt="" className="chilli-banner-logo" />
-        </div>}
         {visual.integratedTitle ? <div className="slot-cover-header" style={{ backgroundImage: `url("${titleArt}")` }}>
           <header className="slot-cover-controls">{headerControls}</header>
           <h1 className="sr-only">{game.name}</h1>
@@ -973,7 +997,7 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
             {Array.from({ length: 12 }, (_, index) => <i key={index} style={{ "--particle-x": `${5 + (index * 37) % 90}%`, "--particle-y": `${8 + (index * 23) % 80}%`, "--particle-delay": `${-index * 0.67}s`, "--particle-size": `${3 + index % 4}px` } as CSSProperties} />)}
           </div>
         </div>
-          {!jokers && roundNotices}
+          {!jokers && !chilliHeat && roundNotices}
           {wheelRound?.wheel && <OlympusWheel multiplier={wheelRound.wheel.multiplier} speed={speed} />}
           {!chilliHeat && showPrize && <div className={visual.prizeCard ? "slot-prize-overlay has-illustrated-card" : "slot-prize-overlay"}><SlotPrizeCard onDismiss={() => { setDismissedPrizeRound(session.lastRound!.id); stopWin(); spinButton.current?.focus({ preventScroll: true }); }} art={visual.prizeCard} badge={prizeBadges[session.lastRound!.payoutCents >= session.lastRound!.betCents * 20 ? 2 : session.lastRound!.payoutCents >= session.lastRound!.betCents * 5 ? 1 : 0]} key={session.lastRound!.id} game={game} theme={theme} amount={session.lastRound!.payoutCents} format={chips} duration={prizeDuration} unit={cash ? "fichas" : "fichas demo"}>
           {jokers ? wins.map(win => <p key={win.line}>
@@ -995,12 +1019,12 @@ export default function SlotPlayer({ game, onExit, house, initialHouseBalance = 
         </div>
 
 
-        {chilliHeat && <div className="chilli-win-amount" role="status" aria-atomic="true">
-          {showPrize && session.lastRound && <>
+        {chilliHeat && <div className="chilli-win-amount" role={showPrize ? "status" : undefined} aria-atomic="true">
+          {showPrize && session.lastRound ? <>
             <span className="chilli-win-label" aria-hidden="true">GANADO</span>
             <span className="sr-only">Premio ganado en fichas: </span>
             <AnimatedPrizeAmount key={session.lastRound.id} amount={session.lastRound.payoutCents} format={chips} duration={prizeDuration} />
-          </>}
+          </> : roundNotices}
         </div>}
         {isPolished && !visual.integratedTitle && !islandHeader && <SkinRoundMetrics bet={activeBet} payout={session.lastRound?.payoutCents ?? 0} spinning={spinning} lines={centerOnly ? 1 : PAYLINES.length} cluster={clusters} format={chips} />}
         {autoOpen && !autoRemaining && <form ref={autoForm} className="slot-settings-panel slot-auto-panel grid grid-cols-2 gap-3 rounded-2xl border border-white/15 bg-[#101522] p-4 text-xs" onSubmit={(event) => { event.preventDefault(); startAuto(); }}>

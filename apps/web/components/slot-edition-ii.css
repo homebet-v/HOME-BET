@@ -292,6 +292,26 @@
   flex-shrink: 0;
 }
 
+.slot-player[data-game="chilli-heat"] .chilli-title {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(38px, 10dvh, 102px);
+  margin: 0 auto 8px;
+  width: min(100%, 410px);
+  filter: drop-shadow(0 3px 4px #35020b88);
+}
+
+.chilli-title :is(img, canvas) {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.chilli-title:has(canvas:not([hidden])) img {
+  opacity: 0;
+}
+
 .slot-player[data-game="chilli-heat"] .slot-board-stage {
   margin-top: 0;
   margin-inline: auto;
@@ -302,12 +322,28 @@
   align-items: center;
   justify-content: center;
   gap: clamp(10px, 3vw, 16px);
-  height: clamp(34px, 5dvh, 48px);
+  min-height: clamp(34px, 5dvh, 48px);
   container-type: inline-size;
   color: #ffdf65;
   font-weight: 900;
   line-height: 1;
   text-shadow: 0 2px 0 #650e13, 0 0 5px #370608, 0 0 12px #80120b;
+}
+
+.slot-player[data-game="chilli-heat"] .chilli-notice {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid #ffbe5680;
+  border-radius: 12px;
+  background: #400d18eb;
+  color: #fff4d4;
+  font-size: clamp(11px, 3.2vw, 13px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: none;
 }
 
 .chilli-win-label {
@@ -359,6 +395,90 @@
 
 .slot-player[data-game="chilli-heat"] .slot-reel .slot-symbol {
   filter: drop-shadow(0 2px 3px #280509aa);
+}
+
+.chilli-chihuahua,
+.chilli-mariachi {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: 0% 50% / 300% 100% no-repeat;
+}
+
+.chilli-mariachi {
+  background-size: 400% 100%;
+}
+
+/* El pulso de premio queda en el contenedor y los gestos en el símbolo interior. */
+.slot-player[data-game="chilli-heat"] .slot-reel .slot-symbol:has(.chilli-chihuahua, .chilli-mariachi) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.slot-reel .slot-symbol:has(.chilli-chihuahua)::before {
+  content: "";
+  position: absolute;
+  inset: 11% 2% 2%;
+  border: 3px solid transparent;
+  border-radius: 5%;
+  background:
+    radial-gradient(ellipse at 50% 20%, #2589ed, #133794 65%, #071852) padding-box,
+    repeating-conic-gradient(from 45deg, #2bfbff 0 25%, #008ca9 0 50%) 0 0 / 8px 8px border-box;
+  box-shadow: 0 0 0 1px #003c53, inset 0 0 0 1px #073349;
+}
+
+.slot-reel:has(.slot-reel-track[aria-hidden="false"] :is(.chilli-chihuahua, .chilli-mariachi)),
+.slot-reel-track[aria-hidden="false"] .slot-cell:has(.chilli-chihuahua, .chilli-mariachi) {
+  overflow: visible;
+}
+
+.slot-reel-track[aria-hidden="false"] .slot-cell .slot-symbol:has(.chilli-chihuahua, .chilli-mariachi) {
+  scale: 1.2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Vista previa temporal: volver a .slot-winning en los tres selectores tras la revisión. */
+  .slot-reel-track[aria-hidden="false"] .slot-cell .chilli-chihuahua {
+    animation: chilli-bark 2s step-end infinite;
+  }
+
+  .slot-reel-track[aria-hidden="false"] .slot-cell .chilli-mariachi {
+    animation: chilli-strum 2s step-end infinite;
+  }
+
+  .slot-reel-track[aria-hidden="false"] .slot-cell .chilli-mariachi::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    top: 77%;
+    left: 49%;
+    translate: -50% -50%;
+    width: 32%;
+    aspect-ratio: 1;
+    background: radial-gradient(#fff 10%, #fff59b 26%, #ffb000 65%);
+    clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%);
+    animation: chilli-strum-spark 2s ease-out infinite;
+  }
+}
+
+@keyframes chilli-strum {
+  0%, 16%, 34%, 100% { background-position-x: 0%; }
+  3% { background-position-x: 33.3333%; }
+  8%, 26% { background-position-x: 66.6667%; }
+  21% { background-position-x: 100%; }
+}
+
+@keyframes chilli-strum-spark {
+  0%, 25%, 36%, 100% { opacity: 0; transform: scale(.25) rotate(-15deg); }
+  29% { opacity: 1; transform: scale(1.1) rotate(12deg); }
+}
+
+@keyframes chilli-bark {
+  0%, 15%, 34%, 100% { background-position-x: 0%; }
+  3%, 12%, 22%, 31% { background-position-x: 50%; }
+  6%, 25% { background-position-x: 100%; }
 }
 
 .slot-player[data-game="chilli-heat"] .slot-reels:has(.slot-winning) {
