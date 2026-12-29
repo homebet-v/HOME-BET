@@ -31,6 +31,8 @@ export function GameEntry({ name, slug, runtime, demo, duplicate = false, cover 
   const actionContainer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (revealed) actionContainer.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
+    // Closed on its own (another cover opened or 15 s passed): keep keyboard focus on this cover.
+    else if (actionContainer.current?.contains(document.activeElement)) coverButton.current?.focus({ preventScroll: true });
   }, [revealed]);
   const actionClass = cover ? "house-cover-action min-w-[min(100%,6rem)] max-w-full rounded-lg border px-3 py-2 text-center text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" : undefined;
   if (!demo && !roulette && !slot && !mines && !road && !dice) return null;

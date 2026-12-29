@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveCover } from "@/lib/active-cover";
 import { GameEntry } from "@/components/game-entry";
 import { useState, type ReactNode } from "react";
 import type { SlotGame } from "@homebet/proveedores/catalog";
@@ -15,7 +16,7 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
     borderInlineStart: "2px solid var(--kairo-violet, #961aff)",
     paddingInlineStart: ".55rem",
   } : undefined;
-  const [activeCover, setActiveCover] = useState<string | null>(null);
+  const [activeCover, toggleCover] = useActiveCover();
   const [favorites, setFavorites] = useState<string[]>([]);
   const demoTiles: CollectionGame[] = featuredDemos.map((game) => ({
     slug: game.slug, name: game.name, providerSlug: game.providerSlug,
@@ -36,7 +37,7 @@ export function GameCollection({ games, featuredDemos, accent, rounded, showProv
 
       {playOnCover && <GameEntry name={game.name} slug={game.slug} runtime={game.runtime} demo={game.demo} cover={{
         revealed: activeCover === coverId,
-        onToggle: () => setActiveCover((current) => current === coverId ? null : coverId),
+        onToggle: () => toggleCover(coverId),
       }} />}
       {game.demo && (game.demo.themeSlug ?? game.slug) !== "bufon-de-onix" && game.slug !== "clover-fest" && <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Demo</span>}
       {game.edition && !game.editionOnCover && <span className={`edition-cover-badge edition-cover-badge-${game.edition.toLowerCase()}`}>Edición {game.edition}</span>}

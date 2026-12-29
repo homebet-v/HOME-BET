@@ -1,5 +1,6 @@
 "use client";
 
+import { useActiveCover } from "@/lib/active-cover";
 import { useState } from "react";
 import { useInfiniteCarousel } from "@/components/use-infinite-carousel";
 import { GameEntry } from "@/components/game-entry";
@@ -26,7 +27,7 @@ export function GameCatalog({ games }: { games: readonly CatalogGame[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [provider, setProvider] = useState("");
-  const [activeCover, setActiveCover] = useState<string | null>(null);
+  const [activeCover, toggleCover] = useActiveCover();
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   const filtered = games.filter((game) => {
     const providerName = providers.find((item) => item.slug === game.providerSlug)?.name ?? game.providerSlug;
@@ -57,8 +58,8 @@ export function GameCatalog({ games }: { games: readonly CatalogGame[] }) {
             return studio && <img src={studio.iconImage} alt={studio.name} title={studio.name} className="pointer-events-none absolute top-1 left-1 z-10 size-6 object-contain drop-shadow-[0_1px_2px_#000]" loading="lazy" />;
           })()}
           <GameEntry name={game.name} slug={game.slug} runtime={game.runtime} cover={{
-            revealed: activeCover === game.slug,
-            onToggle: () => setActiveCover((current) => current === game.slug ? null : game.slug ?? null),
+            revealed: activeCover === `catalogo:${game.slug}`,
+            onToggle: () => toggleCover(`catalogo:${game.slug}`),
           }} />
         </div>}
         <h2 className="sr-only">{game.name}</h2>
