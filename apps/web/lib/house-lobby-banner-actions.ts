@@ -108,16 +108,22 @@ export async function saveLoginBanner(form: FormData) {
   }
 }
 
-/** Turns the timer bar under "Juegos nuevos" on the house's home page on or off. */
-export async function saveShowcaseTimer(visible: boolean) {
+const homeOptionLabels = {
+  timer: ["La barra de tiempo se muestra en el inicio.", "La barra de tiempo quedó oculta."],
+  providers: ["Los proveedores se muestran en el inicio.", "Los proveedores quedaron ocultos en el inicio."],
+} as const;
+
+/** Turns one of the home page options on or off: the timer bar under "Juegos nuevos" or the provider strip. */
+export async function saveHomeOption(option: keyof typeof homeOptionLabels, visible: boolean) {
   const account = await bannerAdmin();
-  if (!account || typeof visible !== "boolean") return { ok: false as const, message: "No tenés permiso para cambiar la apariencia de esta casa." };
+  if (!account || typeof visible !== "boolean" || !Object.hasOwn(homeOptionLabels, option))
+    return { ok: false as const, message: "No tenés permiso para cambiar la apariencia de esta casa." };
   const { casino, session } = account;
   try {
-    await supabaseRequest<boolean>("/rest/v1/rpc/set_house_showcase_timer", session.auth, { target_casino: casino.id, visible });
+    await supabaseRequest<boolean>("/rest/v1/rpc/set_house_home_option", session.auth, { target_casino: casino.id, home_option: option, visible });
     revalidatePath(`/s/admin/${casino.slug}/apariencia`);
     revalidatePath(`/s/casa/${casino.slug}`);
-    return { ok: true as const, message: visible ? "La barra de tiempo se muestra en el inicio." : "La barra de tiempo quedó oculta." };
+    return { ok: true as const, message: homeOptionLabels[option][visible ? 0 : 1] };
   } catch {
     return { ok: false as const, message: "No se pudo guardar. Volvé a intentar." };
   }

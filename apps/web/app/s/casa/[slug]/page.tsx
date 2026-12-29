@@ -4,7 +4,7 @@ import { HouseGate } from "@/components/house-gate";
 import { HouseHomeSkeleton } from "@/components/house-skeletons";
 import { MissingHouse } from "@/components/missing-house";
 import { PlayerLogin } from "@/components/player-profile";
-import { houseShowcase } from "@/lib/game-showcase";
+import { houseHomeDefaults, houseHomeSettings, houseShowcase } from "@/lib/game-showcase";
 import { houseLobbyBanners, houseLoginBanner } from "@/lib/house-lobby-banners";
 import { casinoBySlug, publicHouseCatalog } from "@/lib/platform";
 import { portalPlayer } from "@/lib/player-support";
@@ -20,8 +20,9 @@ async function Lobby({ slug }: { slug: string }) {
     player ? null : houseLoginBanner(house.id, "service").catch(() => null),
   ]);
   const appearance = defaultAppearance(house.name);
-  const showcase = player ? await houseShowcase(house.id, games) : undefined;
-  return <CasinoLobby showcase={showcase} appearance={{ ...appearance, banners: settings?.banners ?? appearance.banners }} games={games} framed={false}>
+  const home = player ? await houseHomeSettings(house.id, "service").catch(() => houseHomeDefaults) : houseHomeDefaults;
+  const showcase = player ? await houseShowcase(games, home.showTimer) : undefined;
+  return <CasinoLobby showcase={showcase} showProviderStrip={home.showProviders} appearance={{ ...appearance, banners: settings?.banners ?? appearance.banners }} games={games} framed={false}>
     {!player && <PlayerLogin appearance={appearance} bannerImage={loginBanner} lead="Ingresá o registrate para acceder a los juegos de la casa." />}
   </CasinoLobby>;
 }

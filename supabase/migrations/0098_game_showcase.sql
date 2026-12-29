@@ -26,32 +26,42 @@ revoke all on public.game_showcase from public, anon, authenticated, service_rol
 grant select, insert, update, delete on public.game_showcase to authenticated;
 grant select on public.game_showcase to service_role;
 
--- Each house decides from Apariencia whether "Juegos nuevos" shows its timer bar. Off by default.
-create table public.house_showcase_settings (
+-- Each house decides from Apariencia what its home page shows. Everything here is off by default:
+--   show_timer: the timer bar under "Juegos nuevos".
+--   show_providers: the provider strip above the games (the games page keeps it).
+create table public.house_home_settings (
   casino_id uuid primary key references public.casinos (id),
   show_timer boolean not null default false,
+  show_providers boolean not null default false,
   updated_at timestamptz not null default now()
 );
 
-alter table public.house_showcase_settings enable row level security;
-revoke all on public.house_showcase_settings from public, anon, authenticated, service_role;
-grant select on public.house_showcase_settings to authenticated, service_role;
+alter table public.house_home_settings enable row level security;
+revoke all on public.house_home_settings from public, anon, authenticated, service_role;
+grant select on public.house_home_settings to authenticated, service_role;
 
-create policy house_showcase_settings_read on public.house_showcase_settings
+create policy house_home_settings_read on public.house_home_settings
 for select to authenticated using (public.can_manage_house(casino_id));
 
-create function public.set_house_showcase_timer(target_casino uuid, visible boolean)
+create function public.set_house_home_option(target_casino uuid, home_option text, visible boolean)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
-  if visible is null or not public.can_manage_house(target_casino)
+  if visible is null or home_option is null or home_option not in ('timer', 'providers') then
+    raise sqlstate 'PT400' using message = 'Opción inválida';
+  end if;
+  if not public.can_manage_house(target_casino)
     or not exists (select 1 from public.casinos where id = target_casino and status = 'active') then
     raise sqlstate 'PT403' using message = 'Casa sin acceso';
   end if;
-  insert into public.house_showcase_settings (casino_id, show_timer) values (target_casino, visible)
-  on conflict (casino_id) do update set show_timer = excluded.show_timer, updated_at = now();
+  insert into public.house_home_settings (casino_id, show_timer, show_providers)
+  values (target_casino, home_option = 'timer' and visible, home_option = 'providers' and visible)
+  on conflict (casino_id) do update set
+    show_timer = case when home_option = 'timer' then visible else public.house_home_settings.show_timer end,
+    show_providers = case when home_option = 'providers' then visible else public.house_home_settings.show_providers end,
+    updated_at = now();
   return true;
 end;
 $$;
 
-revoke all on function public.set_house_showcase_timer(uuid, boolean) from public, anon, authenticated, service_role;
-grant execute on function public.set_house_showcase_timer(uuid, boolean) to authenticated;
+revoke all on function public.set_house_home_option(uuid, text, boolean) from public, anon, authenticated, service_role;
+grant execute on function public.set_house_home_option(uuid, text, boolean) to authenticated;
