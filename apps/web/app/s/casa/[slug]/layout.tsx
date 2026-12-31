@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { portalPath } from "@/lib/support-path";
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
@@ -78,6 +80,11 @@ async function CasaContent({ house, player, account: accountPromise, sessionRepl
         <main className="min-w-0 pb-24">
           {account && !support && <PlayerCashbackCards key={account.session.profile.id} />}
           {children}
+          <footer className="px-4 pt-8 pb-2 text-center text-xs text-[color:var(--lobby-muted)]">
+            <Link href={portalPath("/terminos", support)} className="inline-flex min-h-11 items-center underline underline-offset-4">Términos y condiciones</Link>
+            <p>Simulador de juegos · Solo entretenimiento</p>
+            <p className="mt-2 inline-flex items-center gap-2"><span className="inline-flex size-7 items-center justify-center rounded-full border-2 border-current text-[10px] font-bold" aria-hidden="true">+18</span>Solo para mayores de 18 años</p>
+          </footer>
         </main>
         {!support && <PlayerChatBubble key={player?.session.profile.id ?? "guest"} houseName={house.name} slug={house.slug} />}
       </HouseFrame>

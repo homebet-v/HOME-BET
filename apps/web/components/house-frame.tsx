@@ -15,9 +15,9 @@ import { portalPath } from "@/lib/support-path";
 const houseNav = [
   { href: "/", label: "Inicio", icon: "/inicio" },
   { href: "/juegos", label: "Juegos", icon: "/casino-juegos" },
-  { href: "/cargar", label: "Cargar", icon: "/cargar" },
-  { href: "/retiros", label: "Retiros", icon: "/casa-retiros" },
-  { href: "/bonos", label: "Bonos", icon: "/bonos" },
+  { href: "/cargar", label: "Recargas", icon: "/cargar" },
+  { href: "/retiros", label: "Bóveda", icon: "/casa-retiros" },
+  { href: "/bonos", label: "Regalos", icon: "/bonos" },
 ] as const;
 
 function HouseNav({ appearance, preview, palette, account, pathname }: {
@@ -116,17 +116,13 @@ export function HouseFrame({ appearance, preview = false, loginBanner, children 
           className={`flex items-center font-semibold text-white tabular-nums ${kairoViolet
             ? "min-h-9 gap-1 text-sm"
             : "gap-1.5 px-1 py-1 text-sm"}`}>
-          <svg width={kairoViolet ? "18" : "22"} height={kairoViolet ? "18" : "22"} viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ color: palette.accent }}>
-            <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity=".15" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M14.5 8.5h-3.8a1.8 1.8 0 0 0 0 3.5h2.6a1.8 1.8 0 0 1 0 3.5h-3.8M12 6.5v11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
           <span className="whitespace-nowrap">{new Intl.NumberFormat("es-PY").format(total / 100)}</span>
         </Link>
         <Link href={chargeHref} prefetch={!account.supportBase}
           className={`house-charge relative overflow-hidden rounded-full text-[11px] font-semibold ${kairoViolet
             ? "inline-flex min-h-9 items-center px-2.5"
             : "px-2.5 py-1 sm:px-3"}`} style={chargeStyle}>
-          <span className="load-chip-shine" aria-hidden="true" /><span className="relative z-10">Cargar</span>
+          <span className="load-chip-shine" aria-hidden="true" /><span className="relative z-10">Recargar</span>
         </Link>
       </div> : preview ? <span className="shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold" style={{ background: palette.accent, color: palette.ink }}>Ingresar</span>
         : account ? null
